@@ -5,6 +5,9 @@
   'use strict';
 
   var bySku = Object.create(null);
+  var items = [];
+  var matches = [];
+  var active = -1;
   var stream = null;
   var detector = null;
   var detectTimer = null;
@@ -15,9 +18,72 @@
 
   function indexCatalog() {
     bySku = Object.create(null);
-    (catalog().items || []).forEach(function (item) {
+    items = catalog().items || [];
+    items.forEach(function (item) {
       bySku[String(item.sku || '').trim().toUpperCase()] = item;
     });
+  }
+
+  function esc(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function cleanSku(raw) {
+    return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  }
+
+  function findMatches(q) {
+    if (q.length < 4) return [];
+    var exact = bySku[q] ? [bySku[q]] : [];
+    var ends = [];
+    var rest = [];
+    items.forEach(function (item) {
+      var sku = String(item.sku).toUpperCase();
+      if (sku === q) return;
+      if (sku.slice(-q.length) === q) ends.push(item);
+      else if (sku.indexOf(q) >= 0) rest.push(item);
+    });
+    return exact.concat(ends, rest).slice(0, 8);
+  }
+
+  function hideSuggest() {
+    var suggest = $('udmSuggest');
+    var preview = $('udmPreview');
+    if (suggest) {
+      suggest.classList.remove('is-on');
+      suggest.innerHTML = '';
+    }
+    matches = [];
+    active = -1;
+    if (preview) {
+      preview.hidden = true;
+      preview.textContent = '';
+    }
+  }
+
+  function paintSuggest(opts) {
+    var suggest = $('udmSuggest');
+    var preview = $('udmPreview');
+    if (!suggest) return;
+    suggest.innerHTML = matches.map(function (item, i) {
+      return '<button type="button" role="option" data-i="' + i + '" class="' + (i === active ? 'is-active' : '') + '">' +
+        '<span class="udm-sug-sku">' + esc(item.sku) + '</span>' +
+        '<span class="udm-sug-name">' + esc(item.name) + '</span></button>';
+    }).join('');
+    suggest.classList.toggle('is-on', matches.length > 0);
+    if (!preview) return;
+    if (!matches.length) {
+      preview.hidden = true;
+      return;
+    }
+    if (opts && opts.catalog) {
+      preview.hidden = false;
+      preview.textContent = matches.length + ' SKUs';
+      return;
+    }
+    var top = matches[Math.max(active, 0)];
+    preview.hidden = false;
+    preview.innerHTML = esc(top.sku) + ' <span>· ' + esc(top.name) + '</span>';
   }
 
   function $(id) { return document.getElementById(id); }
@@ -49,19 +115,14 @@
     if (result && on) result.classList.remove('is-on');
   }
 
-  function lookup(raw) {
-    var key = String(raw || '').trim().toUpperCase();
+  function showItem(item) {
+    hideSuggest();
+    var input = $('udmSkuInput');
+    if (input) input.value = item.sku;
     var result = $('udmResult');
     var empty = $('udmEmpty');
-    if (result) result.classList.remove('is-on');
     if (empty) empty.classList.remove('is-on');
-    if (!key) return;
-
-    var item = bySku[key];
-    if (!item) {
-      showEmpty(true);
-      return;
-    }
+    if (!result) return;
 
     $('udmResSku').textContent = item.sku;
     $('udmResName').textContent = item.name;
@@ -90,13 +151,30 @@
     result.classList.add('is-on');
   }
 
-  function demoScan() {
-    var samples = catalog().sampleSkus || [];
-    if (!samples.length) return;
-    var sku = samples[Math.floor(Math.random() * samples.length)];
-    var input = $('udmSkuInput');
-    if (input) input.value = sku;
-    lookup(sku);
+  function lookup(raw) {
+    var key = cleanSku(raw);
+    var result = $('udmResult');
+    var empty = $('udmEmpty');
+    if (result) result.classList.remove('is-on');
+    if (empty) empty.classList.remove('is-on');
+    if (!key) return;
+    if (bySku[key]) {
+      showItem(bySku[key]);
+      return;
+    }
+    var list = findMatches(key);
+    if (list.length === 1) {
+      showItem(list[0]);
+      return;
+    }
+    if (list.length > 1) {
+      matches = list;
+      active = 0;
+      paintSuggest();
+      return;
+    }
+    hideSuggest();
+    showEmpty(true);
   }
 
   function stopCamera() {
@@ -135,10 +213,7 @@
       stopCamera();
       return;
     }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      demoScan();
-      return;
-    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
     navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: 'environment' } },
       audio: false
@@ -163,57 +238,62 @@
           detector = null;
         }
       }
-    }).catch(function () {
-      demoScan();
-    });
+    }).catch(function () { /* sin cámara */ });
   }
 
-  function renderChips() {
-    var chips = $('udmChips');
-    if (!chips) return;
-    chips.innerHTML = '';
-    (catalog().sampleSkus || []).slice(0, 6).forEach(function (sku) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'udm-chip';
-      b.textContent = sku;
-      b.addEventListener('click', function () {
-        var input = $('udmSkuInput');
-        if (input) input.value = sku;
-        lookup(sku);
-      });
-      chips.appendChild(b);
-    });
+  function onType() {
+    var input = $('udmSkuInput');
+    if (!input) return;
+    var q = cleanSku(input.value);
+    if (input.value !== q) input.value = q;
+    matches = findMatches(q);
+    active = matches.length ? 0 : -1;
+    if (q.length < 4) hideSuggest();
+    else paintSuggest();
   }
 
   function bind() {
     indexCatalog();
     var meta = $('udmMeta');
-    var c = catalog();
-    if (meta) {
-      meta.textContent = (c.totals.skus || 0) + ' SKUs · ' +
-        (c.totals.completos || 0) + ' con conversión completa';
-    }
-    renderChips();
+    if (meta) meta.textContent = (catalog().totals.skus || items.length) + ' SKUs Disponible';
 
     var input = $('udmSkuInput');
+    var suggest = $('udmSuggest');
     $('udmBtnLookup') && $('udmBtnLookup').addEventListener('click', function () {
       lookup(input && input.value);
     });
-    $('udmBtnDemo') && $('udmBtnDemo').addEventListener('click', demoScan);
     $('udmBtnCamera') && $('udmBtnCamera').addEventListener('click', toggleCamera);
     $('udmBtnClear') && $('udmBtnClear').addEventListener('click', function () {
       if (input) input.value = '';
+      hideSuggest();
       showEmpty(false);
       var result = $('udmResult');
       if (result) result.classList.remove('is-on');
       if (input) input.focus();
     });
+    input && input.addEventListener('input', onType);
     input && input.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter') {
+      if (ev.key === 'ArrowDown' && matches.length) {
         ev.preventDefault();
-        lookup(input.value);
+        active = Math.min(matches.length - 1, active + 1);
+        paintSuggest();
+      } else if (ev.key === 'ArrowUp' && matches.length) {
+        ev.preventDefault();
+        active = Math.max(0, active - 1);
+        paintSuggest();
+      } else if (ev.key === 'Enter') {
+        ev.preventDefault();
+        if (matches.length && active >= 0) showItem(matches[active]);
+        else lookup(input.value);
+      } else if (ev.key === 'Escape') {
+        hideSuggest();
       }
+    });
+    suggest && suggest.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button');
+      if (!btn) return;
+      var i = parseInt(btn.getAttribute('data-i'), 10);
+      if (matches[i]) showItem(matches[i]);
     });
     $('udmDockScan') && $('udmDockScan').addEventListener('click', function () {
       if (input) input.focus();
@@ -223,16 +303,15 @@
       global.location.href = 'index.html';
     });
     $('udmDockList') && $('udmDockList').addEventListener('click', function () {
-      if (c.sampleSkus && c.sampleSkus[0]) {
-        if (input) input.value = c.sampleSkus[0];
-        lookup(c.sampleSkus[0]);
-      }
+      if (input) input.value = '';
+      matches = items.slice().sort(function (a, b) {
+        return String(a.name || '').localeCompare(String(b.name || ''), 'es', { sensitivity: 'base' });
+      });
+      active = 0;
+      paintSuggest({ catalog: true });
+      if (suggest) suggest.scrollTop = 0;
+      if (input) input.focus();
     });
-
-    if (c.sampleSkus && c.sampleSkus[0]) {
-      if (input) input.value = c.sampleSkus[0];
-      lookup(c.sampleSkus[0]);
-    }
 
     global.addEventListener('pagehide', stopCamera);
   }

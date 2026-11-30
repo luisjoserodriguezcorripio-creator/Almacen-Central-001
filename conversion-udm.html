@@ -8,7 +8,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Conversión UDM — Almacén Central 001</title>
   <link rel="icon" type="image/png" href="assets/img/ac001-logo.svg?v=4">
-  <link rel="stylesheet" href="css/conversion-udm.css?v=1">
+  <link rel="stylesheet" href="css/conversion-udm.css?v=udm30a">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -35,18 +35,20 @@
           </div>
         </div>
         <div class="udm-row">
-          <input id="udmSkuInput" type="text" inputmode="numeric" autocomplete="off" placeholder="SKU o código de barras" aria-label="SKU">
+          <div class="udm-field">
+            <input id="udmSkuInput" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="SKU alfanumérico o últimos 4" aria-label="SKU" aria-autocomplete="list" aria-controls="udmSuggest">
+          </div>
           <button type="button" class="udm-btn udm-btn-primary" id="udmBtnLookup">Buscar</button>
         </div>
+        <p class="udm-preview-line" id="udmPreview" hidden></p>
+        <div class="udm-suggest" id="udmSuggest" role="listbox"></div>
         <div class="udm-row">
           <button type="button" class="udm-btn udm-btn-amber" id="udmBtnCamera" style="flex:1">Abrir cámara</button>
-          <button type="button" class="udm-btn udm-btn-ghost" id="udmBtnDemo">Demo</button>
-          <button type="button" class="udm-btn udm-btn-ghost" id="udmBtnClear">Limpiar</button>
+          <button type="button" class="udm-btn udm-btn-ghost" id="udmBtnClear" style="flex:1">Limpiar</button>
         </div>
       </section>
 
       <p class="udm-meta" id="udmMeta">Cargando catálogo…</p>
-      <div class="udm-chips" id="udmChips" aria-label="SKUs de ejemplo"></div>
 
       <div class="udm-result" id="udmResult" aria-live="polite">
         <article class="udm-product">
@@ -97,7 +99,7 @@
     </nav>
   </div>
 
-  <script src="js/conversion-udm-catalog.js?v=1"></script>
-  <script src="js/platform-conversion-udm.js?v=1"></script>
+  <script src="js/conversion-udm-catalog.js?v=udm30a"></script>
+  <script src="js/platform-conversion-udm.js?v=udm30a"></script>
 </body>
 </html>

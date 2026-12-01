@@ -585,9 +585,17 @@
       if (!isSingleDayPeriod() && (row.daysReal || row.daysPlan)) {
         extra = ' · ' + Math.max(row.daysReal || 0, row.daysPlan || 0) + ' días';
       }
-      var noteBit = (!compact && row.note) ? ' · ' + row.note : '';
-      var alcance = calcAlcance(m, row.plan, row.real);
-      var alcanceBit = alcance == null ? '' : ' · Alcance ' + alcance + '%';
+      if (compact) {
+        var alcance = calcAlcance(m, row.plan, row.real);
+        var alcanceTxt = alcance == null ? '—' : alcance + '%';
+        return '<article class="kpi-card is-' + st + '">' +
+          '<h3>' + m.name + '</h3>' +
+          '<div class="kpi-alcance-xl">' + alcanceTxt + '</div>' +
+          '<p class="kpi-meta">Desafío ' + m.desafio + ' · Plan ' + formatVal(m, row.plan) + ' · Real ' + formatVal(m, row.real) + '</p></article>';
+      }
+      var noteBit = row.note ? ' · ' + row.note : '';
+      var alcanceSide = calcAlcance(m, row.plan, row.real);
+      var alcanceBit = alcanceSide == null ? '' : ' · Alcance ' + alcanceSide + '%';
       return '<article class="kpi-card is-' + st + '">' +
         '<h3>' + m.name + '</h3>' +
         '<span class="kpi-badge">' + badge + '</span>' +

@@ -9,9 +9,12 @@
   var DEMO_PURGE_FLAG = 'ac001_kpi_demo_purged_v1';
   var MONTHS_SHORT = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
+  var DESPACHO_KEY = 'almacen_platform_data_despacho';
   var METRICS = [
     { id: 'facturacion', name: 'Facturación', unit: 'RD$', rule: 'gte', agg: 'sum', owner: 'Despacho', desafio: '90%' },
     { id: 'fill_rate', name: 'Fill Rate', unit: '%', rule: 'gte', agg: 'avg', owner: 'Despacho', desafio: '95%' },
+    { id: 'ov_vencidas', name: 'OV Vencidas', unit: '%', rule: 'gte', agg: 'avg', owner: 'Despacho', desafio: '100%', planFixed: 100 },
+    { id: 'camiones_cargados', name: 'Camiones cargados', unit: 'camiones', rule: 'gte', agg: 'sum', owner: 'Despacho', desafio: '40', planFixed: 30, realAuto: 'polanco' },
     { id: 'descarga_contenedores', name: 'Descarga de contenedores', unit: 'contenedores', rule: 'gte', agg: 'sum', owner: 'Recepción', desafio: '95%' },
     { id: 'diferencias_inventario', name: 'Diferencias de Inventario', unit: 'ratio', rule: 'lte', agg: 'avg', owner: 'Inventario', desafio: '0.0001', desafioHint: 'Valor inventario vs valor diferencia', decimals: 4 },
     { id: 'acuracidad', name: 'Acuracidad', unit: '%', rule: 'gte', agg: 'avg', owner: 'Inventario', desafio: '95%' },
@@ -25,7 +28,10 @@
     dateFrom: '',
     dateTo: '',
     period: 'day',
-    monthCursor: ''
+    monthCursor: '',
+    pedidos: [],
+    despachoReady: false,
+    firebaseUrl: ''
   };
 
   function $(id) { return document.getElementById(id); }
@@ -305,6 +311,143 @@
     if ($('kpiDateTo')) $('kpiDateTo').value = state.dateTo;
   }
 
+  function dayKeyRD(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    try {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Santo_Domingo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(d);
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function isPolanco(name) {
+    return /polanco/i.test(String(name || ''));
+  }
+
+  /** Camiones que Jose Polanco marcó cargados ese día (1 por IDC si no hay cantidad). */
+  function camionesOnDay(dayKey) {
+    var total = 0;
+    (state.pedidos || []).forEach(function (p) {
+      if (!p || p.estado !== 'listo_despacho') return;
+      var hist = (p.historial || []).filter(function (h) {
+        return h && h.at && h.hacia === 'listo_despacho';
+      });
+      if (!hist.length) return;
+      hist.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
+      var first = hist[0];
+      if (dayKeyRD(first.at) !== dayKey) return;
+      if (!isPolanco(first.usuario)) return;
+      var unidades = 0;
+      (p.cargasEquipo || []).forEach(function (c) {
+        unidades += (c && c.camiones) || 0;
+      });
+      total += unidades > 0 ? unidades : 1;
+    });
+    return total;
+  }
+
+  function overlayCamiones(result, keys) {
+    var metric = METRICS.filter(function (m) { return m.realAuto === 'polanco'; })[0];
+    if (!metric || !state.despachoReady) return;
+    var sum = 0;
+    keys.forEach(function (k) { sum += camionesOnDay(k); });
+    var plan = metric.planFixed * keys.length;
+    var prev = result[metric.id] || {};
+    result[metric.id] = {
+      plan: plan,
+      real: sum,
+      note: prev.note || '',
+      daysPlan: keys.length,
+      daysReal: keys.length,
+      status: evalMetric(metric, plan, sum)
+    };
+  }
+
+  function ingestDespacho(data) {
+    var pedidos = data && data.pedidos;
+    if (!Array.isArray(pedidos) && data && data.data && Array.isArray(data.data.pedidos)) {
+      pedidos = data.data.pedidos;
+    }
+    if (!Array.isArray(pedidos)) return;
+    state.pedidos = pedidos;
+    state.despachoReady = true;
+  }
+
+  function loadDespachoLocal() {
+    try {
+      var raw = localStorage.getItem(DESPACHO_KEY);
+      if (raw) ingestDespacho(JSON.parse(raw));
+    } catch (e) { /* ignore */ }
+  }
+
+  function refreshDespachoLive() {
+    if (!state.firebaseUrl) return;
+    fetch(state.firebaseUrl + '/despacho/snapshot.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (!data) return;
+        ingestDespacho(data);
+        applyLockedFields();
+        if (isCaptureEditable()) withFormDraft(renderViews);
+        else renderViews();
+      })
+      .catch(function () { /* sigue con lo local */ });
+  }
+
+  function startDespachoLive() {
+    loadDespachoLocal();
+    window.addEventListener('storage', function (ev) {
+      if (ev.key !== DESPACHO_KEY || !ev.newValue) return;
+      try { ingestDespacho(JSON.parse(ev.newValue)); } catch (e) { return; }
+      applyLockedFields();
+      if (isCaptureEditable()) withFormDraft(renderViews);
+      else renderViews();
+    });
+    fetch('data/site-config.json', { cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (cfg) {
+        var fb = cfg && cfg.firebase;
+        if (!fb || !fb.databaseURL) return;
+        state.firebaseUrl = String(fb.databaseURL).replace(/\/+$/, '');
+        refreshDespachoLive();
+        setInterval(function () {
+          if (document.hidden) return;
+          refreshDespachoLive();
+        }, 10000);
+      })
+      .catch(function () { /* sin nube */ });
+  }
+
+  function applyLockedFields() {
+    var single = isSingleDayPeriod();
+    METRICS.forEach(function (m) {
+      var planEl = $('plan_' + m.id);
+      var realEl = $('real_' + m.id);
+      if (m.planFixed != null && planEl) {
+        planEl.readOnly = true;
+        planEl.classList.add('is-locked');
+        if (single) planEl.value = formatMetricInput(m, m.planFixed);
+      }
+      if (m.realAuto === 'polanco' && realEl) {
+        realEl.readOnly = true;
+        realEl.classList.add('is-locked');
+        if (single && state.despachoReady) {
+          realEl.value = formatMetricInput(m, camionesOnDay(state.dateTo));
+        }
+      }
+      if (planEl || realEl) {
+        setAlcanceEl(m, planEl ? num(planEl.value) : null, realEl ? num(realEl.value) : null);
+      }
+    });
+  }
+
   function aggregatePeriod() {
     var keys = daysInPeriod();
     var result = {};
@@ -334,6 +477,8 @@
         if (plans.length) planAgg = plans.reduce(function (a, b) { return a + b; }, 0);
         if (reals.length) realAgg = reals.reduce(function (a, b) { return a + b; }, 0);
       }
+      if (m.planFixed != null && planAgg == null) planAgg = m.planFixed;
+      if (m.planFixed != null && m.agg === 'avg' && realAgg != null) planAgg = m.planFixed;
       result[m.id] = {
         plan: planAgg,
         real: realAgg,
@@ -343,6 +488,7 @@
         status: evalMetric(m, planAgg, realAgg)
       };
     });
+    overlayCamiones(result, keys);
     return {
       keys: keys,
       daysWithData: Object.keys(daysCounted).length,
@@ -483,6 +629,7 @@
       var rowEl = document.querySelector('.kpi-row[data-id="' + m.id + '"]');
       if (rowEl) rowEl.classList.toggle('is-readonly', !editable);
     });
+    applyLockedFields();
   }
 
   function fillFormFromAggregate(agg) {
@@ -511,6 +658,7 @@
       var rowEl = document.querySelector('.kpi-row[data-id="' + m.id + '"]');
       if (rowEl) rowEl.classList.add('is-readonly');
     });
+    applyLockedFields();
   }
 
   function refreshRowAlcance(metricId) {
@@ -750,6 +898,7 @@
     renderRows();
     syncPeriodButtons();
     loadPeriodIntoUI();
+    startDespachoLive();
 
     if ($('kpiDateFrom')) $('kpiDateFrom').addEventListener('change', onRangeChange);
     if ($('kpiDateTo')) $('kpiDateTo').addEventListener('change', onRangeChange);

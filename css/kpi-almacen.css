@@ -274,6 +274,10 @@ body.kpi-portal {
 .kpi-row input.kpi-num {
   font-variant-numeric: tabular-nums;
 }
+.kpi-num.is-locked {
+  background: #eef2f6;
+  color: var(--kpi-muted);
+}
 .kpi-alcance {
   text-align: center;
   font-family: var(--kpi-font);
@@ -518,7 +522,7 @@ body.kpi-meeting .kpi-projection {
 
 .kpi-proj-board {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-rows: 1fr 1fr;
   gap: 0.85rem;
   width: 100%;
@@ -536,14 +540,15 @@ body.kpi-meeting .kpi-projection {
   align-content: stretch;
 }
 .kpi-proj-board .kpi-card h3 {
-  font-size: clamp(0.92rem, 1.7vw, 1.15rem);
+  font-size: clamp(0.86rem, 1.4vw, 1.05rem);
+  color: var(--kpi-text);
 }
 .kpi-proj-board .kpi-alcance-xl {
   align-self: center;
   margin: 0.15rem 0;
   font-family: var(--kpi-font);
   font-weight: 800;
-  font-size: clamp(2.4rem, 5.4vw, 4.2rem);
+  font-size: clamp(2rem, 4.2vw, 3.6rem);
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--kpi-muted);
@@ -558,11 +563,16 @@ body.kpi-meeting .kpi-projection {
   grid-column: auto;
 }
 
-@media (max-width: 800px) {
+@media (max-width: 1100px) {
   .kpi-proj-board {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
     grid-template-rows: none;
     overflow: auto;
+  }
+}
+@media (max-width: 700px) {
+  .kpi-proj-board {
+    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 560px) {

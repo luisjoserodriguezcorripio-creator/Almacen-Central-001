@@ -145,7 +145,9 @@
       version: Number(raw.version) || 1,
       templates: templates,
       daily: raw.daily && typeof raw.daily === 'object' ? raw.daily : {},
-      updatedAt: String(raw.updatedAt || '')
+      updatedAt: String(raw.updatedAt || ''),
+      updatedBy: String(raw.updatedBy || ''),
+      templatesUpdatedAt: String(raw.templatesUpdatedAt || '')
     };
   }
 
@@ -303,11 +305,20 @@
     return Admin.can(user.role, 'agenda.all', user);
   }
 
-  /** Solo administradores pueden crear/editar/eliminar actividades. agenda.all no alcanza. */
+  /** Administradores (incluido Josue.Martinez y el resto del rol) editan actividades. */
   function canEditActivities(user) {
     if (!user) return false;
-    if (user.isPrimaryAdmin) return true;
-    return user.role === 'administrador';
+    var fresh = user;
+    var Admin = global.PlatformAdmin;
+    if (Admin && user.id && Admin.findUserById) {
+      var found = Admin.findUserById(user.id);
+      if (found) fresh = found;
+    }
+    if (fresh.isPrimaryAdmin) return true;
+    var role = String(fresh.role || '').toLowerCase();
+    if (role === 'administrador' || role === 'administrator') return true;
+    if (Admin && Admin.can && Admin.can(fresh.role, 'agenda.all', fresh)) return true;
+    return false;
   }
 
   function getUserAgendaPuesto(user) {

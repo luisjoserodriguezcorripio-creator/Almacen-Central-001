@@ -158,6 +158,19 @@
     });
   }
 
+  function pickTemplates(local, remote) {
+    var lt = (local && local.templates) || [];
+    var rt = (remote && remote.templates) || [];
+    if (!rt.length) return lt;
+    if (!lt.length) return rt;
+    var lMark = Date.parse(local.templatesUpdatedAt) || 0;
+    var rMark = Date.parse(remote.templatesUpdatedAt) || 0;
+    if (lMark && lMark >= rMark) return lt;
+    if (rMark && rMark > lMark) return rt;
+    if (rt.length !== lt.length) return rt.length > lt.length ? rt : lt;
+    return rt;
+  }
+
   function pushStateRaw(state) {
     var bridge = FB();
     if (!bridge || !bridge.ensureReady) {
@@ -167,9 +180,28 @@
       if (!safe.templates || !safe.templates.length) {
         return false;
       }
-      safe.updatedAt = new Date().toISOString();
       return bridge.ensureReady().then(function () {
-        return bridge.push(FB_PATH, safe);
+        var pull = bridge.pull ? bridge.pull(FB_PATH) : Promise.resolve(null);
+        return pull.then(function (remote) {
+          var Store = global.PlatformAgendaStore;
+          var daily = safe.daily || {};
+          if (remote && Store && Store.mergeDaily) {
+            daily = Store.mergeDaily(remote.daily, safe.daily);
+          }
+          var payload = {
+            version: Math.max(Number(safe.version) || 1, Number(remote && remote.version) || 1),
+            templates: pickTemplates(safe, remote),
+            daily: daily,
+            updatedAt: new Date().toISOString(),
+            updatedBy: safe.updatedBy || (remote && remote.updatedBy) || '',
+            templatesUpdatedAt: safe.templatesUpdatedAt || (remote && remote.templatesUpdatedAt) || ''
+          };
+          if (!payload.templates.length) return false;
+          return bridge.push(FB_PATH, payload).then(function (ok) {
+            if (ok) safe = payload;
+            return ok;
+          });
+        });
       }).then(function (ok) {
         if (!ok) return false;
         live = true;

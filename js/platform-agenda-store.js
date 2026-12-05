@@ -177,14 +177,11 @@
     function ensureSeedApplied() {
       return C().loadSeed().then(function (seed) {
         var rev = seed.revision || '';
-        var known = readSeedRev();
         var empty = !shared.state.templates || !shared.state.templates.length;
-        var stale = !!(rev && rev !== known);
-        if (empty || stale || (seed.puestos && seed.puestos.length && !C().PUESTOS.length)) {
-          applySeedPayload(seed, { force: empty || stale });
-        } else if (seed.puestos && seed.puestos.length) {
-          C().applyPuestos(seed.puestos);
-        }
+        if (seed.puestos && seed.puestos.length) C().applyPuestos(seed.puestos);
+        // La semilla solo llena una agenda vacía. Nunca pisa actividades ya guardadas.
+        if (empty) applySeedPayload(seed, { force: false });
+        if (rev) writeSeedRev(rev);
         return shared;
       });
     }
@@ -388,6 +385,7 @@
     var st = C().normalizeState(shared.state);
     st.templates = (templates || []).map(C().normalizeTemplate).filter(Boolean);
     st.updatedAt = new Date().toISOString();
+    st.templatesUpdatedAt = st.updatedAt;
     st.updatedBy = user && (user.name || user.username) || '';
     return persistAndMaybePush(st).then(function (res) {
       return { ok: true, local: !!(res && res.local), count: st.templates.length };

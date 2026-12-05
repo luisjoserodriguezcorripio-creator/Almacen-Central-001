@@ -420,7 +420,14 @@
     link.classList.toggle('is-hidden', !show);
   }
 
+  function refreshSessionUser() {
+    if (!state.user || !Auth || !Auth.findUserById) return;
+    var fresh = Auth.findUserById(state.user.id);
+    if (fresh) state.user = fresh;
+  }
+
   function render() {
+    refreshSessionUser();
     state.dayKey = state.dayKey || C().todayKey();
     if (state.view === 'no-access') renderNoAccess();
     else if (state.view === 'detail') renderDetail();

@@ -711,7 +711,11 @@
     bind();
     initAuth();
     if (!tryRestore()) setAuthVisible(true);
-    S().subscribe(function () { render(); });
+    S().subscribe(function () {
+      var active = document.activeElement;
+      if (state.editMode && active && active.closest && active.closest('.agenda-task--edit')) return;
+      render();
+    });
     setInterval(function () {
       var clock = $('agendaClock');
       if (clock) clock.textContent = C().formatClockTime().slice(0, 5);

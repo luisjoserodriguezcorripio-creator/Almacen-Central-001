@@ -36,7 +36,15 @@
     pushQueue = Rel.createPushQueue({
       name: 'agenda',
       isBlocked: function () { return applyingRemote; },
-      getPayload: function () { return currentStoreState() || pendingPush; },
+      getPayload: function () {
+        var current = currentStoreState();
+        var pending = pendingPush;
+        if (!pending) return current;
+        if (!current) return pending;
+        var cMark = Date.parse(current.templatesUpdatedAt) || Date.parse(current.updatedAt) || 0;
+        var pMark = Date.parse(pending.templatesUpdatedAt) || Date.parse(pending.updatedAt) || 0;
+        return pMark >= cMark ? pending : current;
+      },
       pushFn: function (state) {
         return pushStateRaw(state);
       },
@@ -109,28 +117,45 @@
   function mergeAgendaStates(a, b) {
     var left = normalizeSnapshot(a);
     var right = normalizeSnapshot(b);
-    var templates = (left.templates && left.templates.length)
-      ? left.templates
-      : (right.templates || []);
-    if (right.templates && right.templates.length > templates.length) {
+    var lMark = Date.parse(left.templatesUpdatedAt) || 0;
+    var rMark = Date.parse(right.templatesUpdatedAt) || 0;
+    var templates;
+    var templatesUpdatedAt = '';
+    var templateAuthor = '';
+    if (rMark > lMark && right.templates && right.templates.length) {
       templates = right.templates;
+      templatesUpdatedAt = right.templatesUpdatedAt;
+      templateAuthor = right.updatedBy || '';
+    } else if (lMark > rMark && left.templates && left.templates.length) {
+      templates = left.templates;
+      templatesUpdatedAt = left.templatesUpdatedAt;
+      templateAuthor = left.updatedBy || '';
+    } else if ((right.templates || []).length > (left.templates || []).length) {
+      templates = right.templates;
+      templatesUpdatedAt = right.templatesUpdatedAt || '';
+      templateAuthor = right.updatedBy || '';
+    } else {
+      templates = (left.templates && left.templates.length) ? left.templates : (right.templates || []);
+      templatesUpdatedAt = left.templatesUpdatedAt || right.templatesUpdatedAt || '';
+      templateAuthor = left.updatedBy || right.updatedBy || '';
     }
     var Store = global.PlatformAgendaStore;
     var daily = left.daily || {};
     if (Store && Store.mergeDaily) {
       daily = Store.mergeDaily(left.daily, right.daily);
     } else {
-      // fallback simple
       daily = Object.assign({}, left.daily || {}, right.daily || {});
     }
     var ta = Date.parse(left.updatedAt) || 0;
     var tb = Date.parse(right.updatedAt) || 0;
+    var newerRight = tb > ta;
     return {
       version: Math.max(Number(left.version) || 1, Number(right.version) || 1),
       templates: templates,
       daily: daily,
-      updatedAt: ta >= tb ? (left.updatedAt || right.updatedAt || '') : (right.updatedAt || left.updatedAt || ''),
-      updatedBy: ta >= tb ? (left.updatedBy || '') : (right.updatedBy || '')
+      updatedAt: newerRight ? (right.updatedAt || left.updatedAt || '') : (left.updatedAt || right.updatedAt || ''),
+      updatedBy: templateAuthor || (newerRight ? (right.updatedBy || '') : (left.updatedBy || '')),
+      templatesUpdatedAt: templatesUpdatedAt
     };
   }
 

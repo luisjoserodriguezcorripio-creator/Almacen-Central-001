@@ -110,6 +110,25 @@
     return out;
   }
 
+  function templateStamp(state) {
+    return Date.parse(state && state.templatesUpdatedAt) || 0;
+  }
+
+  function newestTemplates(candidates) {
+    var best = null;
+    (candidates || []).forEach(function (s) {
+      if (!s || !s.templates || !s.templates.length) return;
+      if (!best) {
+        best = s;
+        return;
+      }
+      var sb = templateStamp(s);
+      var bb = templateStamp(best);
+      if (sb > bb || (sb === bb && s.templates.length > best.templates.length)) best = s;
+    });
+    return best;
+  }
+
   function applyRemote(data, opts) {
     opts = opts || {};
     var incoming = C().normalizeState(data);
@@ -118,6 +137,12 @@
     var next = opts.force ? incoming : preferRicher(incoming, preferRicher(local, mem));
     if (!opts.force && (!next.templates || !next.templates.length) && local && local.templates && local.templates.length) {
       next = local;
+    }
+    var freshest = newestTemplates([mem, local, incoming, next]);
+    if (freshest && templateStamp(freshest) >= templateStamp(next)) {
+      next.templates = freshest.templates;
+      next.templatesUpdatedAt = freshest.templatesUpdatedAt || '';
+      if (freshest.updatedBy) next.updatedBy = freshest.updatedBy;
     }
     // Conservar avance diario: fusionar memoria + local + entrante
     next.daily = mergeDaily(mergeDaily(mem && mem.daily, local && local.daily), incoming.daily);

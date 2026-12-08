@@ -70,7 +70,7 @@
       var etapas = store && store.fechasEtapasValidador
         ? store.fechasEtapasValidador(p)
         : {};
-      return [p.idc, p.cliente, p.jaula, p.estado, p.validadorAsignado,
+      return [p.idc, p.cliente, p.jaula, p.estado, p.validadorAsignado, p.fechaEntrega || '',
         (p.cargasEquipo || []).map(function (c) { return c.validador + ':' + c.camiones; }).join(','),
         etapas.pendiente_carga, etapas.en_validacion, etapas.listo_despacho].join(':');
     }).join('|');
@@ -130,7 +130,7 @@
     return parts[2] + '/' + parts[1];
   }
 
-  var TV_BUILD = 'tv24p';
+  var TV_BUILD = 'tv25b';
 
   /**
    * Primera fecha real de carga (historial → listo_despacho).
@@ -375,9 +375,10 @@
       var cliente = p.cliente ? String(p.cliente).trim() : '—';
       var validador = p.validadorAsignado ? String(p.validadorAsignado).trim() : '—';
       if (!validador) validador = '—';
-      var cargaTxt = store && store.formatCargasEquipoResumen
-        ? store.formatCargasEquipoResumen(p, { withTotal: true })
-        : '—';
+      var fechaEntrega = store && store.formatFechaEntrega
+        ? store.formatFechaEntrega(p.fechaEntrega)
+        : String(p.fechaEntrega || '').trim();
+      if (!fechaEntrega) fechaEntrega = '-';
       var regIso = p.estado === 'listo_despacho' ? (cargadoIso(p) || registroIso(p)) : registroIso(p);
       var horas = horasEnJaula(regIso);
       var agingCls = 'desp-lista-present-aging' + (horas != null && horas >= 24 ? ' is-old' : '');
@@ -389,7 +390,7 @@
         '<td class="desp-lista-present-jaula">' + esc(p.jaula || '—') + '</td>' +
         '<td class="desp-lista-present-validador">' +
         '<span class="desp-lista-present-validador-pill">' + esc(validador) + '</span></td>' +
-        '<td class="desp-lista-present-carga">' + esc(cargaTxt) + '</td>' +
+        '<td class="desp-lista-present-carga">' + esc(fechaEntrega) + '</td>' +
         '<td class="desp-lista-present-estado-cell-only">' + estadoHtml(p.estado) + '</td>' +
         '</tr>';
     }).join('');
@@ -591,7 +592,7 @@
       '<thead><tr>' +
       '<th>Registro IDC</th><th class="desp-lista-present-th-aging">Aging</th>' +
       '<th>IDC</th><th>Cliente</th><th>Jaula</th><th>Validador</th>' +
-      '<th>Carga</th><th class="desp-lista-present-th-estado">Estado</th>' +
+      '<th class="desp-lista-present-th-entrega">Entrega</th><th class="desp-lista-present-th-estado">Estado</th>' +
       '</tr></thead>' +
       '<tbody>' + renderTableRows(pedidos) + '</tbody>' +
       renderTableFoot(counts, data.updatedAt) +

@@ -330,10 +330,10 @@ body.desp-display-mode .desp-lista-present-jaula {
 body.desp-display-mode .desp-lista-present-col-reg { width: 14%; }
 body.desp-display-mode .desp-lista-present-col-aging { width: 7%; }
 body.desp-display-mode .desp-lista-present-col-idc { width: 12%; }
-body.desp-display-mode .desp-lista-present-col-cliente { width: 26%; }
-body.desp-display-mode .desp-lista-present-col-jaula { width: 8%; }
-body.desp-display-mode .desp-lista-present-col-validador { width: 13%; }
-body.desp-display-mode .desp-lista-present-col-carga { width: 6%; }
+body.desp-display-mode .desp-lista-present-col-cliente { width: 20%; }
+body.desp-display-mode .desp-lista-present-col-jaula { width: 7%; }
+body.desp-display-mode .desp-lista-present-col-validador { width: 12%; }
+body.desp-display-mode .desp-lista-present-col-carga { width: 15%; }
 body.desp-display-mode .desp-lista-present-col-estado { width: 14%; }
 
 body.desp-display-mode .desp-lista-present-th-aging,
@@ -372,13 +372,19 @@ body.desp-display-mode .desp-lista-present-validador {
   vertical-align: middle;
 }
 
+body.desp-display-mode .desp-lista-present-th-entrega {
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+
 body.desp-display-mode .desp-lista-present-carga {
-  font-size: 0.82em;
-  color: #9a3412;
-  font-weight: 600;
+  font-size: 0.86em;
+  color: #e2e8f0;
+  font-weight: 700;
   white-space: nowrap;
   line-height: 1.15;
   vertical-align: middle;
+  text-align: center;
   overflow: hidden;
   text-overflow: ellipsis;
 }

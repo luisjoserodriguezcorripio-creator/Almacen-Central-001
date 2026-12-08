@@ -463,6 +463,7 @@
       var asigSrc = bAsig > aAsig ? b : a;
       out.validadorAsignado = asigSrc.validadorAsignado;
     }
+    if (!out.fechaEntrega) out.fechaEntrega = newer.fechaEntrega || older.fechaEntrega || '';
     return out;
   }
 
@@ -569,7 +570,7 @@
     }).sort().join('+');
     var histN = asPedidoList(p.historial).length;
     return String(p.id) + ':' + String(p.estado) + '@' + String(p.updatedAt || '') +
-      '~' + String(p.validadorAsignado || '') + '~' + cargas +
+      '~' + String(p.validadorAsignado || '') + '~' + String(p.fechaEntrega || '') + '~' + cargas +
       '~' + String(p.jaula || '') + '~' + String(p.cliente || '') +
       '~h' + histN;
   }

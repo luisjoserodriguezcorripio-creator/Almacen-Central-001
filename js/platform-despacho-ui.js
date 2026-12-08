@@ -103,6 +103,7 @@
       idc: snap.idc || (prepDraft && prepDraft.idc) || '',
       jaula: snap.jaula || (prepDraft && prepDraft.jaula) || '',
       cliente: snap.cliente || (prepDraft && prepDraft.cliente) || '',
+      fechaEntrega: snap.fechaEntrega || (prepDraft && prepDraft.fechaEntrega) || '',
       validadorAsignado: snap.validadorAsignado || (prepDraft && prepDraft.validadorAsignado) || '',
       estado: snap.estado || (prepDraft && prepDraft.estado) || ''
     };
@@ -601,6 +602,16 @@
       '</nav>';
   }
 
+  function fmtFechaEntrega(p) {
+    var raw = p && p.fechaEntrega ? String(p.fechaEntrega).trim() : '';
+    if (!raw) return '-';
+    if (DS && DS.formatFechaEntrega) {
+      var ok = DS.formatFechaEntrega(raw);
+      return ok || raw;
+    }
+    return raw;
+  }
+
   function fmtValidador(p) {
     var n = p && p.validadorAsignado ? String(p.validadorAsignado).trim() : '';
     if (!n) return '—';
@@ -818,6 +829,8 @@
       '<input type="text" id="despJaula" name="x_dc_prep_ref" placeholder="Escriba lo que necesite" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="text" aria-label="Referencia"></label>' +
       '<label class="desp-field"><span>Nombre del cliente</span>' +
       '<input type="text" id="despCliente" name="cliente" placeholder="Nombre del cliente" autocomplete="off" autocorrect="off" spellcheck="false"></label>' +
+      '<label class="desp-field"><span>Fecha de entrega</span>' +
+      '<input type="text" id="despFechaEntrega" name="fechaEntrega" placeholder="08-Dic-26" maxlength="11" autocomplete="off" spellcheck="false"></label>' +
       renderValidadorAsignadoField('') +
       renderPrepEstadoField('prepEstado') +
       '</div>' +
@@ -846,7 +859,7 @@
       '<div class="desp-table-wrap">' +
       '<table class="desp-table desp-table--registro-envios">' +
       '<thead><tr>' +
-      '<th>IDC</th><th>Cliente</th><th>Jaula</th><th>Operador</th><th>Validador</th><th>Estado validador</th><th>Vista</th><th>Registro</th><th></th>' +
+      '<th>IDC</th><th>Cliente</th><th>Jaula</th><th>Fecha de entrega</th><th>Operador</th><th>Validador</th><th>Estado validador</th><th>Vista</th><th>Registro</th><th></th>' +
       '</tr></thead><tbody>' +
       (pedidos.length ? pedidos.map(function (p) {
         var activo = p.visibleValidador !== false;
@@ -859,6 +872,7 @@
           '<td><strong class="desp-idc">' + esc(formatIdc(p.idc)) + '</strong></td>' +
           '<td class="desp-cliente">' + esc(fmtCliente(p)) + '</td>' +
           '<td>' + esc(pasillo || '—') + '</td>' +
+          '<td class="desp-fecha-entrega">' + esc(fmtFechaEntrega(p)) + '</td>' +
           '<td>' + estadoBadge(opEstado) + '</td>' +
           '<td class="desp-validador-asignado">' + esc(fmtValidador(p)) + '</td>' +
           '<td>' + estadoBadge(p.estado) + '</td>' +
@@ -867,7 +881,7 @@
           '<td><button type="button" class="btn btn-ghost desp-btn-hist" data-pedido-id="' + esc(p.id) + '">Historial</button></td>' +
           '</tr>';
       }).join('') :
-        '<tr><td colspan="9" class="desp-empty-row">Aún no hay IDC enviados al validador.</td></tr>') +
+        '<tr><td colspan="10" class="desp-empty-row">Aún no hay IDC enviados al validador.</td></tr>') +
       '</tbody></table></div></section>';
   }
 
@@ -1107,11 +1121,13 @@
     var jaula = host.querySelector('#despJaula');
     var cliente = host.querySelector('#despCliente');
     var validador = host.querySelector('#despValidador');
+    var entrega = host.querySelector('#despFechaEntrega');
     if (!idc && !jaula) return null;
     return {
       idc: idc ? idc.value : '',
       jaula: pasilloValueFromField(jaula),
       cliente: cliente ? cliente.value : '',
+      fechaEntrega: entrega ? String(entrega.value || '').trim() : '',
       validadorAsignado: validador ? String(validador.value || '').trim() : '',
       estado: prepEstadoValue(host, 'prepEstado')
     };
@@ -1124,9 +1140,11 @@
     var jaula = host.querySelector('#despJaula');
     var cliente = host.querySelector('#despCliente');
     var validador = host.querySelector('#despValidador');
+    var entrega = host.querySelector('#despFechaEntrega');
     // Siempre restaurar borrador tras re-render (el activeElement viejo ya no existe)
     if (idc) idc.value = snap.idc || '';
     if (cliente) cliente.value = snap.cliente || '';
+    if (entrega) entrega.value = snap.fechaEntrega || '';
     if (validador) validador.value = snap.validadorAsignado || '';
     if (jaula) jaula.value = snap.jaula || '';
     if (snap.estado) {
@@ -1239,10 +1257,12 @@
     var pasilloEl = host.querySelector('#despJaula');
     var clienteEl = host.querySelector('#despCliente');
     var validadorEl = host.querySelector('#despValidador');
+    var entregaEl = host.querySelector('#despFechaEntrega');
     return {
       idc: idcEl ? idcEl.value : '',
       jaula: pasilloValueFromField(pasilloEl),
       cliente: clienteEl ? clienteEl.value : '',
+      fechaEntrega: entregaEl ? String(entregaEl.value || '').trim() : '',
       validadorAsignado: validadorEl ? String(validadorEl.value || '').trim() : '',
       estado: prepEstadoValue(host, 'prepEstado')
     };
@@ -1681,7 +1701,7 @@
         btnUpdate.addEventListener('click', function () {
           rememberPrepDraft(host);
           var vals = getPrepFormValues(host);
-          var res = DS.registrarPedido(vals.idc, vals.jaula, vals.estado, userName, vals.cliente, vals.validadorAsignado);
+          var res = DS.registrarPedido(vals.idc, vals.jaula, vals.estado, userName, vals.cliente, vals.validadorAsignado, vals.fechaEntrega);
           if (!res.ok) {
             toast(res.error, 'warn');
             return;

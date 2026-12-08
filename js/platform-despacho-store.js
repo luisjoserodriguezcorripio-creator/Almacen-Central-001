@@ -397,6 +397,7 @@
       createdAt: p.createdAt || nowIso(),
       createdBy: p.createdBy || '—',
       validadorAsignado: String(p.validadorAsignado || '').trim(),
+      fechaEntrega: formatFechaEntrega(p.fechaEntrega),
       cargasEquipo: [],
       cantidadCamiones: 0,
       validadoresTrabajo: [],
@@ -742,7 +743,24 @@
     });
   }
 
-  function registrarPedido(idc, jaula, estado, usuario, cliente, validadorAsignado) {
+  var MESES_ENTREGA = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+  function formatFechaEntrega(raw) {
+    var m = String(raw || '').trim().match(/^(\d{1,2})[-\/]([A-Za-zÁÉÍÓÚáéíóú]{3})[-\/](\d{2}|\d{4})$/);
+    if (!m) return '';
+    var dia = parseInt(m[1], 10);
+    var mesTxt = m[2].slice(0, 1).toUpperCase() + m[2].slice(1, 3).toLowerCase();
+    var mes = -1;
+    var i;
+    for (i = 0; i < MESES_ENTREGA.length; i++) {
+      if (MESES_ENTREGA[i].toLowerCase() === mesTxt.toLowerCase()) mes = i;
+    }
+    if (mes < 0 || dia < 1 || dia > 31) return '';
+    var anio = m[3].length === 4 ? m[3].slice(2) : m[3];
+    return (dia < 10 ? '0' : '') + dia + '-' + MESES_ENTREGA[mes] + '-' + anio;
+  }
+
+  function registrarPedido(idc, jaula, estado, usuario, cliente, validadorAsignado, fechaEntrega) {
     idc = formatIdc(idc);
     jaula = String(jaula || '').trim();
     cliente = String(cliente || '').trim();
@@ -752,6 +770,11 @@
 
     if (!idc) return { ok: false, error: 'Ingrese el ID del pedido (IDC).' };
     if (!jaula) return { ok: false, error: 'Ingrese la jaula.' };
+    var fechaEscrita = String(fechaEntrega || '').trim();
+    fechaEntrega = formatFechaEntrega(fechaEscrita);
+    if (fechaEscrita && !fechaEntrega) {
+      return { ok: false, error: 'Use el formato de fecha 08-Dic-26, o déjela vacía.' };
+    }
     if (!validadorAsignado) return { ok: false, error: 'Seleccione el validador asignado al pedido.' };
     if (validadorAsignado !== VALIDADOR_SIN_ASIGNAR &&
         VALIDADORES_ASIGNABLES.indexOf(validadorAsignado) < 0) {
@@ -771,6 +794,7 @@
       existing.jaula = jaula;
       existing.cliente = cliente;
       existing.validadorAsignado = validadorAsignado;
+      existing.fechaEntrega = fechaEntrega;
       existing.visibleValidador = true;
       promoverASeguimientoValidador(existing, estado, usuario, ts);
       if (wasArchived) {
@@ -786,6 +810,7 @@
       jaula: jaula,
       cliente: cliente,
       validadorAsignado: validadorAsignado,
+      fechaEntrega: fechaEntrega,
       cargasEquipo: [],
       cantidadCamiones: 0,
       validadoresTrabajo: [],
@@ -809,7 +834,8 @@
       panel: 'preparador',
       desde: null,
       hacia: 'pendiente_carga',
-      nota: 'Registro operador (' + opLabel + ') → validador ' + validadorAsignado
+      nota: 'Registro operador (' + opLabel + ') → validador ' + validadorAsignado +
+        (fechaEntrega ? ' · entrega ' + fechaEntrega : '')
     });
     data.pedidos.unshift(pedido);
     save(data);
@@ -1877,6 +1903,7 @@
     load: load,
     save: save,
     registrarPedido: registrarPedido,
+    formatFechaEntrega: formatFechaEntrega,
     enviarASeguimientoValidador: enviarASeguimientoValidador,
     cambiarEstado: cambiarEstado,
     asignarValidador: asignarValidador,

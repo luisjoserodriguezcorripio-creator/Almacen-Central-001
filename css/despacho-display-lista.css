@@ -18,11 +18,43 @@ body.desp-display-mode .desp-lista-present-inner {
 }
 
 body.desp-display-mode .desp-lista-present-layout-v2 {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(0.45rem, 0.9vh, 0.75rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--desp-side-w);
+  gap: clamp(0.45rem, 0.9vw, 0.75rem);
   min-height: 0;
   flex: 1;
+  align-items: stretch;
+}
+
+body.desp-display-mode .desp-lista-main-col {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.4rem, 0.8vh, 0.65rem);
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 14px;
+  background: rgba(2, 8, 20, 0.28);
+  padding: clamp(0.35rem, 0.7vh, 0.55rem);
+  box-sizing: border-box;
+}
+
+body.desp-display-mode .desp-lista-side-col {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.35rem, 0.7vh, 0.5rem);
+  min-width: 0;
+  min-height: 0;
+  overflow: visible;
+}
+
+body.desp-display-mode .desp-lista-main-col .desp-lista-present-kpis {
+  flex: 0 0 auto;
+}
+
+body.desp-display-mode .desp-lista-main-col .desp-lista-present-table-wrap {
+  flex: 1 1 auto;
+  height: auto;
 }
 
 body.desp-display-mode .desp-lista-top-band {
@@ -295,13 +327,29 @@ body.desp-display-mode .desp-lista-present-jaula {
   text-overflow: ellipsis;
 }
 
-body.desp-display-mode .desp-lista-present-col-reg { width: 15%; }
-body.desp-display-mode .desp-lista-present-col-idc { width: 13%; }
-body.desp-display-mode .desp-lista-present-col-cliente { width: 28%; }
+body.desp-display-mode .desp-lista-present-col-reg { width: 14%; }
+body.desp-display-mode .desp-lista-present-col-aging { width: 7%; }
+body.desp-display-mode .desp-lista-present-col-idc { width: 12%; }
+body.desp-display-mode .desp-lista-present-col-cliente { width: 26%; }
 body.desp-display-mode .desp-lista-present-col-jaula { width: 8%; }
 body.desp-display-mode .desp-lista-present-col-validador { width: 13%; }
 body.desp-display-mode .desp-lista-present-col-carga { width: 6%; }
-body.desp-display-mode .desp-lista-present-col-estado { width: 17%; }
+body.desp-display-mode .desp-lista-present-col-estado { width: 14%; }
+
+body.desp-display-mode .desp-lista-present-th-aging,
+body.desp-display-mode .desp-lista-present-aging {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+body.desp-display-mode .desp-lista-present-aging {
+  font-weight: 800;
+  color: #e2e8f0;
+}
+
+body.desp-display-mode .desp-lista-present-aging.is-old {
+  color: #fca5a5;
+}
 
 body.desp-display-mode .desp-lista-present-table th {
   font-size: 0.62em;
@@ -905,12 +953,51 @@ body.desp-display-mode .desp-lista-prod-list {
   overflow: hidden;
 }
 
+body.desp-display-mode .desp-lista-side-col .desp-lista-prod-side {
+  flex: 1 1 auto;
+  height: auto;
+  overflow: auto;
+}
+
+body.desp-display-mode .desp-lista-side-col .desp-lista-filters-stack {
+  height: auto;
+  flex: 0 0 auto;
+}
+
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter-fecha,
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter-estado {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 2.6rem;
+}
+
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter-fecha .desp-lista-filter,
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter-estado .desp-lista-filter {
+  height: auto;
+}
+
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter {
+  height: auto;
+  padding: 0.32rem 0.42rem;
+}
+
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter-label {
+  font-size: 0.58rem;
+  margin-bottom: 0.12rem;
+  line-height: 1;
+}
+
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter-btn {
+  padding: 0.26rem 0.42rem;
+  font-size: 0.74rem;
+}
+
 body.desp-display-mode .desp-lista-prod-person {
   border: 1px solid rgba(148, 163, 184, 0.2);
   border-radius: 10px;
   padding: clamp(0.28rem, 0.7vh, 0.45rem) clamp(0.4rem, 0.8vw, 0.55rem);
   background: rgba(255, 255, 255, 0.03);
-  flex: 1 1 0;
+  flex: 0 0 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -931,7 +1018,7 @@ body.desp-display-mode .desp-lista-prod-name {
 }
 
 body.desp-display-mode .desp-lista-prod-stack {
-  display: flex;
+  display: block;
   width: 100%;
   height: clamp(1.35rem, 2.6vh, 1.75rem);
   border-radius: 999px;
@@ -942,7 +1029,7 @@ body.desp-display-mode .desp-lista-prod-stack {
 body.desp-display-mode .desp-lista-prod-seg {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   height: 100%;
   min-width: 1.35rem;
   font-size: clamp(0.68rem, 1.35vh, 0.82rem);
@@ -950,6 +1037,7 @@ body.desp-display-mode .desp-lista-prod-seg {
   font-variant-numeric: tabular-nums;
   line-height: 1;
   box-sizing: border-box;
+  padding-right: 0.4rem;
 }
 
 body.desp-display-mode .desp-lista-prod-seg--pend {
@@ -1032,8 +1120,8 @@ body.desp-display-mode .desp-lista-jaula-body {
 }
 
 body.desp-display-mode .desp-lista-jaula-donut {
-  width: clamp(4.6rem, 9vh, 7.4rem);
-  height: clamp(4.6rem, 9vh, 7.4rem);
+  width: clamp(6.8rem, 14vh, 9.6rem);
+  height: clamp(6.8rem, 14vh, 9.6rem);
   flex: 0 0 auto;
 }
 

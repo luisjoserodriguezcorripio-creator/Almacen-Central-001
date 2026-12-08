@@ -3007,11 +3007,17 @@ col.desp-col-carga {
 }
 
 #despValTable td.desp-cliente,
-#despValTable td.desp-validador-asignado,
-.desp-table--lista-vivo td.desp-cliente,
-.desp-table--lista-vivo td.desp-validador-asignado {
+.desp-table--lista-vivo td.desp-cliente {
   overflow: hidden;
   max-width: 0;
+}
+
+#despValTable td.desp-validador-asignado,
+.desp-table--lista-vivo td.desp-validador-asignado {
+  overflow: visible;
+  max-width: none;
+  position: relative;
+  z-index: 1;
 }
 
 #despValTable td.desp-carga-equipo-cell,

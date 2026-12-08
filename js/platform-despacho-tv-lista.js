@@ -130,7 +130,7 @@
     return parts[2] + '/' + parts[1];
   }
 
-  var TV_BUILD = 'tv24l';
+  var TV_BUILD = 'tv24p';
 
   /**
    * Primera fecha real de carga (historial → listo_despacho).
@@ -344,11 +344,18 @@
     });
   }
 
+  function horasEnJaula(iso) {
+    if (!iso) return null;
+    var ms = Date.now() - new Date(iso).getTime();
+    if (isNaN(ms) || ms < 0) ms = 0;
+    return Math.floor(ms / 3600000);
+  }
+
   function renderTableFoot(counts, updatedAt) {
     if (!counts) return '';
     var syncLbl = updatedAt ? fmtDtLista(updatedAt) : '—';
     return '<tfoot><tr class="desp-lista-present-foot">' +
-      '<td colspan="7">' +
+      '<td colspan="8">' +
       '<span class="desp-lista-present-foot-item">IDC visibles: <strong>' + esc(String(counts.total || 0)) + '</strong></span>' +
       '<span class="desp-lista-present-foot-item">Pendiente: <strong>' + esc(String(counts.pendiente_carga || 0)) + '</strong></span>' +
       '<span class="desp-lista-present-foot-item">Validado: <strong>' + esc(String(counts.en_validacion || 0)) + '</strong></span>' +
@@ -360,7 +367,7 @@
 
   function renderTableRows(pedidos) {
     if (!pedidos.length) {
-      return '<tr><td colspan="7" class="desp-lista-present-empty">Sin IDC registrados todavía.</td></tr>';
+      return '<tr><td colspan="8" class="desp-lista-present-empty">Sin IDC registrados todavía.</td></tr>';
     }
     return pedidos.map(function (p) {
       var store = DS();
@@ -372,8 +379,11 @@
         ? store.formatCargasEquipoResumen(p, { withTotal: true })
         : '—';
       var regIso = p.estado === 'listo_despacho' ? (cargadoIso(p) || registroIso(p)) : registroIso(p);
+      var horas = horasEnJaula(regIso);
+      var agingCls = 'desp-lista-present-aging' + (horas != null && horas >= 24 ? ' is-old' : '');
       return '<tr>' +
         '<td class="desp-lista-present-registro">' + esc(regIso ? fmtDtLista(regIso) : '—') + '</td>' +
+        '<td class="' + agingCls + '">' + (horas == null ? '—' : esc(String(horas)) + ' h') + '</td>' +
         '<td class="desp-lista-present-idc">' + esc(idc) + '</td>' +
         '<td class="desp-lista-present-cliente">' + esc(cliente) + '</td>' +
         '<td class="desp-lista-present-jaula">' + esc(p.jaula || '—') + '</td>' +
@@ -464,48 +474,14 @@
       '</div>';
   }
 
-  /** Barra TV: meta=P+V+C; no se llena al 100% hasta que todo esté Cargado. */
-  function prodBarWidths(pendiente, validado, cargado) {
-    var p = Math.max(0, pendiente || 0);
-    var v = Math.max(0, validado || 0);
-    var c = Math.max(0, cargado || 0);
-    var meta = p + v + c;
-    if (!meta) return { p: 0, v: 0, c: 0, done: true };
-    if (p === 0 && v === 0) return { p: 0, v: 0, c: 100, done: true };
-    var filled = 28 + 72 * (c / meta);
-    return {
-      p: +(filled * (p / meta)).toFixed(2),
-      v: +(filled * (v / meta)).toFixed(2),
-      c: +(filled * (c / meta)).toFixed(2),
-      done: false
-    };
-  }
-
-  function renderProdStackedBar(r) {
-    var p = r.pendiente != null ? r.pendiente : 0;
-    var v = r.validado != null ? r.validado : 0;
+  function renderProdCamionBar(r, max) {
     var c = r.cargado != null ? r.cargado : 0;
-    var w = prodBarWidths(p, v, c);
-    var segs = '';
-    if (w.done) {
-      segs = '<span class="desp-lista-prod-seg desp-lista-prod-seg--cam" style="width:100%">' +
-        esc(String(c)) + '</span>';
-    } else {
-      if (p > 0) {
-        segs += '<span class="desp-lista-prod-seg desp-lista-prod-seg--pend" style="width:' + w.p + '%">' +
-          esc(String(p)) + '</span>';
-      }
-      if (v > 0) {
-        segs += '<span class="desp-lista-prod-seg desp-lista-prod-seg--val" style="width:' + w.v + '%">' +
-          esc(String(v)) + '</span>';
-      }
-      if (c > 0) {
-        segs += '<span class="desp-lista-prod-seg desp-lista-prod-seg--cam" style="width:' + w.c + '%">' +
-          esc(String(c)) + '</span>';
-      }
-    }
-    return '<div class="desp-lista-prod-stack' + (w.done ? ' is-done' : '') + '" role="img" aria-label="' +
-      esc(r.nombre) + ': Pendiente ' + p + ', Validado ' + v + ', Cargado ' + c + '">' + segs + '</div>';
+    if (c <= 0) return '';
+    var width = max > 0 ? Math.max(8, Math.round((c / max) * 100)) : 100;
+    return '<div class="desp-lista-prod-stack" role="img" aria-label="' +
+      esc(r.nombre) + ': ' + c + ' camiones cargados">' +
+      '<span class="desp-lista-prod-seg desp-lista-prod-seg--cam" style="width:' + width + '%">' +
+      esc(String(c)) + '</span></div>';
   }
 
   function buildProdFilasCompletas(pedidos) {
@@ -547,21 +523,27 @@
         '<h2 class="desp-lista-prod-title">Productividad validadores</h2>' +
         '<p class="desp-lista-prod-empty">Sin datos</p></aside>';
     }
-    var filas = buildProdFilasCompletas(pedidos);
+    var filas = buildProdFilasCompletas(pedidos).filter(function (r) {
+      return (r.cargado || 0) > 0;
+    });
+    filas.sort(function (a, b) {
+      var diff = (b.cargado || 0) - (a.cargado || 0);
+      if (diff) return diff;
+      return String(a.nombre).localeCompare(String(b.nombre), 'es');
+    });
+    var max = filas.reduce(function (m, r) { return Math.max(m, r.cargado || 0); }, 0);
     var cards = filas.map(function (r) {
       return '<div class="desp-lista-prod-person">' +
         '<div class="desp-lista-prod-name">' + esc(r.nombre) + '</div>' +
-        renderProdStackedBar(r) +
+        renderProdCamionBar(r, max) +
         '</div>';
     }).join('');
     if (!cards) {
-      cards = '<p class="desp-lista-prod-empty">Sin validadores en catálogo.</p>';
+      cards = '<p class="desp-lista-prod-empty">Sin camiones cargados.</p>';
     }
     return '<aside class="desp-lista-prod-side" aria-label="Productividad validadores">' +
       '<h2 class="desp-lista-prod-title">Productividad validadores</h2>' +
       '<div class="desp-lista-prod-legend" aria-hidden="true">' +
-      '<span><i class="desp-lista-prod-swatch desp-lista-prod-swatch--pend"></i>Pendiente</span>' +
-      '<span><i class="desp-lista-prod-swatch desp-lista-prod-swatch--val"></i>Validado</span>' +
       '<span><i class="desp-lista-prod-swatch desp-lista-prod-swatch--cam"></i>Cargado</span>' +
       '</div>' +
       '<div class="desp-lista-prod-list">' + cards + '</div>' +
@@ -597,29 +579,28 @@
     mountEl.innerHTML =
       '<div class="desp-lista-present-shell" data-tv-build="' + esc(TV_BUILD) + '">' +
       '<div class="desp-lista-present-inner desp-lista-present-layout-v2">' +
-      '<div class="desp-lista-top-band">' +
-      '<div class="desp-lista-top-left">' +
+      '<div class="desp-lista-main-col">' +
       renderKpiCards(pedidos, scopedPedidos) +
-      '</div>' +
-      '<div class="desp-lista-filters-stack">' +
-      '<div class="desp-lista-filter-fecha">' + filters.fecha + '</div>' +
-      '<div class="desp-lista-filter-estado">' + filters.estado + '</div>' +
-      '</div>' +
-      '</div>' +
-      '<div class="desp-lista-body-band">' +
       '<div class="desp-lista-present-table-wrap">' +
       '<table class="desp-lista-present-table" aria-label="Lista IDC en seguimiento validador">' +
-      '<colgroup><col class="desp-lista-present-col-reg"><col class="desp-lista-present-col-idc">' +
+      '<colgroup><col class="desp-lista-present-col-reg"><col class="desp-lista-present-col-aging">' +
+      '<col class="desp-lista-present-col-idc">' +
       '<col class="desp-lista-present-col-cliente"><col class="desp-lista-present-col-jaula">' +
       '<col class="desp-lista-present-col-validador"><col class="desp-lista-present-col-carga">' +
       '<col class="desp-lista-present-col-estado"></colgroup>' +
       '<thead><tr>' +
-      '<th>Registro IDC</th><th>IDC</th><th>Cliente</th><th>Jaula</th><th>Validador</th>' +
+      '<th>Registro IDC</th><th class="desp-lista-present-th-aging">Aging</th>' +
+      '<th>IDC</th><th>Cliente</th><th>Jaula</th><th>Validador</th>' +
       '<th>Carga</th><th class="desp-lista-present-th-estado">Estado</th>' +
       '</tr></thead>' +
       '<tbody>' + renderTableRows(pedidos) + '</tbody>' +
       renderTableFoot(counts, data.updatedAt) +
-      '</table></div>' +
+      '</table></div></div>' +
+      '<div class="desp-lista-side-col">' +
+      '<div class="desp-lista-filters-stack">' +
+      '<div class="desp-lista-filter-fecha">' + filters.fecha + '</div>' +
+      '<div class="desp-lista-filter-estado">' + filters.estado + '</div>' +
+      '</div>' +
       renderProdSide(pedidos) +
       '</div></div></div>';
 
@@ -627,7 +608,8 @@
     lastSig = listaSignature(share, scopedPedidos, counts, resumen, data.updatedAt) +
       '::f=' + (filterFechas ? filterFechas.join(',') : 'all') +
       '::e=' + (filterEstados ? filterEstados.join(',') : 'all') +
-      '::hoy=' + todayKeyDespacho();
+      '::hoy=' + todayKeyDespacho() +
+      '::age=' + String(Math.floor(Date.now() / 3600000));
   }
 
   function refreshFromStore() {
@@ -651,7 +633,8 @@
     var sig = listaSignature(share, scopedPedidos, counts, resumen, data.updatedAt) +
       '::f=' + (filterFechas ? filterFechas.join(',') : 'all') +
       '::e=' + (filterEstados ? filterEstados.join(',') : 'all') +
-      '::hoy=' + todayKeyDespacho();
+      '::hoy=' + todayKeyDespacho() +
+      '::age=' + String(Math.floor(Date.now() / 3600000));
     if (sig === lastSig) return;
     renderMount(share, data);
   }

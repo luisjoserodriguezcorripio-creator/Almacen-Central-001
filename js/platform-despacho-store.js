@@ -141,6 +141,7 @@
     });
     if (exists) return { ok: false, error: 'Ese validador ya está en la lista.' };
     data.validadoresAsignables.push(nombre);
+    data.validadoresCatalogAt = nowIso();
     applyValidadoresCache(data.validadoresAsignables);
     persistData(data, { estadoPush: true });
     return { ok: true, data: data, nombre: nombre };
@@ -160,6 +161,7 @@
     if (!data.validadoresAsignables.length) {
       return { ok: false, error: 'Debe quedar al menos un validador.' };
     }
+    data.validadoresCatalogAt = nowIso();
     applyValidadoresCache(data.validadoresAsignables);
     persistData(data, { estadoPush: true });
     return { ok: true, data: data, nombre: nombre };
@@ -471,7 +473,7 @@
 
   function normalizeCargaItem(raw) {
     raw = raw || {};
-    var validador = String(raw.validador || raw.nombre || '').trim();
+    var validador = canonValidadorNombre(String(raw.validador || raw.nombre || '').trim());
     if (!validador || validador === VALIDADOR_SIN_ASIGNAR) return null;
     if (VALIDADORES_ASIGNABLES.indexOf(validador) < 0) return null;
     return {
@@ -658,6 +660,14 @@
     return unicos.length === 1 ? unicos[0] : '';
   }
 
+  /** "Jose Polanco", "José P." y "JOSE P" quedan en el nombre del catálogo. */
+  function canonValidadorNombre(nombre) {
+    nombre = String(nombre || '').trim();
+    if (!nombre || nombre === VALIDADOR_SIN_ASIGNAR) return nombre;
+    var resolved = resolverValidadorUsuario(nombre);
+    return resolved || nombre;
+  }
+
   function ensureValidadorEnTrabajo(pedido, nombre, camiones) {
     nombre = String(nombre || '').trim();
     if (!nombre || nombre === VALIDADOR_SIN_ASIGNAR) return false;
@@ -736,7 +746,7 @@
     idc = formatIdc(idc);
     jaula = String(jaula || '').trim();
     cliente = String(cliente || '').trim();
-    validadorAsignado = String(validadorAsignado || '').trim();
+    validadorAsignado = canonValidadorNombre(String(validadorAsignado || '').trim());
     estado = ESTADOS[estado] && PREPARADOR_ESTADOS.indexOf(estado) >= 0 ? estado : 'facturado';
     usuario = usuario || '—';
 
@@ -867,7 +877,7 @@
   }
 
   function asignarValidador(pedidoId, validadorAsignado, usuario) {
-    validadorAsignado = String(validadorAsignado || '').trim();
+    validadorAsignado = canonValidadorNombre(String(validadorAsignado || '').trim());
     if (!validadorAsignado) {
       return { ok: false, error: 'Seleccione el validador o «No asignado».' };
     }
@@ -904,12 +914,12 @@
         ? 'Validador reasignado: ' + prev + ' → ' + validadorAsignado
         : 'Validador asignado: ' + validadorAsignado
     });
-    save(data);
+    save(data, { estadoPush: true });
     return { ok: true, data: data, pedido: pedido };
   }
 
   function actualizarCamionesValidador(pedidoId, validadorNombre, camiones, usuario) {
-    validadorNombre = String(validadorNombre || '').trim();
+    validadorNombre = canonValidadorNombre(String(validadorNombre || '').trim());
     camiones = normalizeCantidadCamiones(camiones);
     if (!validadorNombre) return { ok: false, error: 'Validador no indicado.' };
     if (VALIDADORES_ASIGNABLES.indexOf(validadorNombre) < 0) {
@@ -956,7 +966,7 @@
         ? validadorNombre + ' salió de la carga del IDC'
         : validadorNombre + ' cargó ' + camiones + ' camión' + (camiones === 1 ? '' : 'es')
     });
-    save(data);
+    save(data, { estadoPush: true });
     return { ok: true, data: data, pedido: pedido };
   }
 
@@ -976,7 +986,7 @@
   }
 
   function agregarValidadorTrabajo(pedidoId, validadorNombre, usuario, camiones) {
-    validadorNombre = String(validadorNombre || '').trim();
+    validadorNombre = canonValidadorNombre(String(validadorNombre || '').trim());
     camiones = normalizeCantidadCamiones(camiones != null ? camiones : 1) || 1;
     if (!validadorNombre) {
       return { ok: false, error: 'Seleccione un validador del equipo.' };
@@ -1015,7 +1025,7 @@
       validadorAsignado: validadorNombre,
       nota: validadorNombre + ' sumó carga: ' + camiones + ' camión' + (camiones === 1 ? '' : 'es')
     });
-    save(data);
+    save(data, { estadoPush: true });
     return { ok: true, data: data, pedido: pedido };
   }
 

@@ -418,6 +418,30 @@
     return out.slice(0, 50);
   }
 
+  function historialLatestAt(pedido, test) {
+    var best = 0;
+    asPedidoList(pedido && pedido.historial).forEach(function (h) {
+      if (!h || !test(h)) return;
+      var t = Date.parse(h.at) || 0;
+      if (t > best) best = t;
+    });
+    return best;
+  }
+
+  function notaAsignacionValidador(h) {
+    var n = String(h.nota || '');
+    return n.indexOf('Validador asignado') >= 0 ||
+      n.indexOf('Validador reasignado') >= 0 ||
+      n.indexOf('→ validador ') >= 0;
+  }
+
+  function notaCargaValidador(h) {
+    var n = String(h.nota || '');
+    return n.indexOf('cargó') >= 0 ||
+      n.indexOf('sumó carga') >= 0 ||
+      n.indexOf('salió de la carga') >= 0;
+  }
+
   function mergePedidoPair(a, b) {
     if (!a) return b;
     if (!b) return a;
@@ -425,13 +449,46 @@
     var older = newer === b ? a : b;
     var out = Object.assign({}, older, newer);
     out.historial = mergeHistorial(a.historial, b.historial);
-    // Array vacío es intencional (quitaron validadores); no resucitar el older
-    if (newer.cargasEquipo != null) {
-      out.cargasEquipo = asPedidoList(newer.cargasEquipo);
+    var aCarga = historialLatestAt(a, notaCargaValidador);
+    var bCarga = historialLatestAt(b, notaCargaValidador);
+    var cargaSrc = bCarga > aCarga ? b : (aCarga > bCarga ? a : newer);
+    if (cargaSrc.cargasEquipo != null) {
+      out.cargasEquipo = asPedidoList(cargaSrc.cargasEquipo);
     } else {
-      out.cargasEquipo = asPedidoList(older.cargasEquipo);
+      out.cargasEquipo = asPedidoList((cargaSrc === newer ? older : newer).cargasEquipo);
+    }
+    var aAsig = historialLatestAt(a, notaAsignacionValidador);
+    var bAsig = historialLatestAt(b, notaAsignacionValidador);
+    if (aAsig !== bAsig) {
+      var asigSrc = bAsig > aAsig ? b : a;
+      out.validadorAsignado = asigSrc.validadorAsignado;
     }
     return out;
+  }
+
+  function mergeListaValidadores(local, remote) {
+    var lAt = Date.parse(local && local.validadoresCatalogAt) || 0;
+    var rAt = Date.parse(remote && remote.validadoresCatalogAt) || 0;
+    if (lAt || rAt) {
+      var stamped = rAt >= lAt ? remote : local;
+      return {
+        validadoresAsignables: asPedidoList(stamped && stamped.validadoresAsignables),
+        validadoresCatalogAt: stamped && stamped.validadoresCatalogAt
+      };
+    }
+    var seen = {};
+    var out = [];
+    asPedidoList(local && local.validadoresAsignables)
+      .concat(asPedidoList(remote && remote.validadoresAsignables))
+      .forEach(function (name) {
+        name = String(name || '').trim();
+        if (!name) return;
+        var key = name.toLowerCase();
+        if (seen[key]) return;
+        seen[key] = true;
+        out.push(name);
+      });
+    return { validadoresAsignables: out, validadoresCatalogAt: '' };
   }
 
   function mergeDespacho(local, remote) {
@@ -470,6 +527,11 @@
     var tLocal = Date.parse(local.updatedAt) || 0;
     var tRemote = Date.parse(remote.updatedAt) || 0;
     merged.updatedAt = new Date(Math.max(tLocal, tRemote)).toISOString();
+    var catalogo = mergeListaValidadores(local, remote);
+    if (catalogo.validadoresAsignables.length) {
+      merged.validadoresAsignables = catalogo.validadoresAsignables;
+    }
+    if (catalogo.validadoresCatalogAt) merged.validadoresCatalogAt = catalogo.validadoresCatalogAt;
     return retainAllPedidos(local, merged);
   }
 
@@ -522,7 +584,9 @@
     var ll = data.liveShareLista && data.liveShareLista.active
       ? 'L@' + String(data.liveShareLista.updatedAt) + '#' + String(data.liveShareSeq || 0)
       : 'Loff#' + String(data.liveShareSeq || 0);
-    return ped + '||' + ls + '||' + ll + '||' + String(data.updatedAt || '');
+    var cat = asPedidoList(data.validadoresAsignables).join(',') +
+      '@' + String(data.validadoresCatalogAt || '');
+    return ped + '||' + ls + '||' + ll + '||' + String(data.updatedAt || '') + '||' + cat;
   }
 
   function hasLiveContent(data) {

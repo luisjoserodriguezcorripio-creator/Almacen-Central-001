@@ -33,8 +33,9 @@
   var KPI_LABELS = {
     pendiente_carga: 'Pendiente',
     en_validacion: 'Validado',
-    listo_despacho: 'Cargado'
+    listo_despacho: 'Camiones cargados'
   };
+  var JAULA_CAPACIDAD = 22;
 
   function DS() {
     return global.PlatformDespachoStore;
@@ -129,7 +130,7 @@
     return parts[2] + '/' + parts[1];
   }
 
-  var TV_BUILD = 'tv24j';
+  var TV_BUILD = 'tv24l';
 
   /**
    * Primera fecha real de carga (historial → listo_despacho).
@@ -384,7 +385,55 @@
     }).join('');
   }
 
-  function renderKpiCards(pedidos) {
+  function jaulaClave(raw) {
+    return String(raw || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  }
+
+  /** Jaulas distintas en pendiente y validado. Cargado libera la jaula. */
+  function ocupacionJaulas(pedidos) {
+    var seen = {};
+    var ocupadas = 0;
+    (pedidos || []).forEach(function (p) {
+      if (!p || (p.estado !== 'pendiente_carga' && p.estado !== 'en_validacion')) return;
+      var key = jaulaClave(p.jaula);
+      if (!key || seen[key]) return;
+      seen[key] = true;
+      ocupadas += 1;
+    });
+    var cap = JAULA_CAPACIDAD;
+    var pct = cap ? Math.round((ocupadas / cap) * 100) : 0;
+    var libres = cap - ocupadas;
+    if (libres < 0) libres = 0;
+    return { ocupadas: ocupadas, libres: libres, capacidad: cap, pct: pct, full: pct >= 100 };
+  }
+
+  function renderJaulaPie(occ) {
+    var used = occ.full ? 100 : Math.max(0, Math.min(100, (occ.ocupadas / occ.capacidad) * 100));
+    var free = occ.full ? 0 : (100 - used);
+    var usedDash = used.toFixed(1) + ' ' + (100 - used).toFixed(1);
+    var freeDash = free.toFixed(1) + ' ' + (100 - free).toFixed(1);
+    var freeOffset = (25 - used).toFixed(1);
+    var stroke = occ.full ? '#f87171' : '#38bdf8';
+    return '<article class="desp-lista-jaula-card' + (occ.full ? ' is-full' : '') + '" aria-label="Capacidad de jaulas">' +
+      '<h2 class="desp-lista-jaula-title">Capacidad de jaulas</h2>' +
+      '<div class="desp-lista-jaula-body">' +
+      '<svg class="desp-lista-jaula-donut" viewBox="0 0 42 42" aria-hidden="true">' +
+      '<circle cx="21" cy="21" r="15.915" fill="none" stroke="#334155" stroke-width="6.2"></circle>' +
+      '<circle class="occ" cx="21" cy="21" r="15.915" fill="none" stroke="' + stroke + '" stroke-width="6.2" ' +
+      'stroke-dasharray="' + usedDash + '" stroke-dashoffset="25"></circle>' +
+      (free > 0.4
+        ? '<circle cx="21" cy="21" r="15.915" fill="none" stroke="#94a3b8" stroke-width="6.2" stroke-dasharray="' +
+          freeDash + '" stroke-dashoffset="' + freeOffset + '"></circle>'
+        : '') +
+      '<text x="21" y="23" text-anchor="middle" fill="#f8fafc" font-size="7.4" font-weight="800" font-family="DM Sans, sans-serif">' +
+      esc(String(occ.pct)) + '%</text></svg>' +
+      '<div class="desp-lista-jaula-copy">' +
+      '<p class="desp-lista-jaula-free">' + esc(String(occ.libres)) + ' Jaulas libres</p>' +
+      '<p class="desp-lista-jaula-used">' + esc(String(occ.ocupadas)) + ' Jaulas ocupadas</p>' +
+      '</div></div></article>';
+  }
+
+  function renderKpiCards(pedidos, jaulaPedidos) {
     if (!displayMode) return '';
     var store = DS();
     if (!store) return '';
@@ -411,6 +460,7 @@
           '<span class="desp-lista-present-kpi-num" title="' + esc(title) + '">' + esc(String(num)) + '</span>' +
           '<span class="desp-lista-present-kpi-lbl" title="' + esc(title) + '">' + esc(lbl) + '</span></div>';
       }).join('') +
+      renderJaulaPie(ocupacionJaulas(jaulaPedidos || pedidos)) +
       '</div>';
   }
 
@@ -549,10 +599,12 @@
       '<div class="desp-lista-present-inner desp-lista-present-layout-v2">' +
       '<div class="desp-lista-top-band">' +
       '<div class="desp-lista-top-left">' +
-      renderKpiCards(pedidos) +
-      '<div class="desp-lista-filter-fecha">' + filters.fecha + '</div>' +
+      renderKpiCards(pedidos, scopedPedidos) +
       '</div>' +
+      '<div class="desp-lista-filters-stack">' +
+      '<div class="desp-lista-filter-fecha">' + filters.fecha + '</div>' +
       '<div class="desp-lista-filter-estado">' + filters.estado + '</div>' +
+      '</div>' +
       '</div>' +
       '<div class="desp-lista-body-band">' +
       '<div class="desp-lista-present-table-wrap">' +

@@ -34,10 +34,23 @@ body.desp-display-mode .desp-lista-top-band {
 }
 
 body.desp-display-mode .desp-lista-top-left {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--desp-fecha-w);
-  gap: clamp(0.45rem, 0.9vw, 0.75rem);
+  display: block;
   min-width: 0;
+}
+
+body.desp-display-mode .desp-lista-filters-stack {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.35rem, 0.7vh, 0.55rem);
+  min-width: 0;
+  height: 100%;
+}
+
+body.desp-display-mode .desp-lista-filters-stack .desp-lista-filter-fecha,
+body.desp-display-mode .desp-lista-filters-stack .desp-lista-filter-estado {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
 }
 
 body.desp-display-mode .desp-lista-body-band {
@@ -55,7 +68,7 @@ body.desp-display-mode .desp-lista-present-toolbar {
 
 body.desp-display-mode .desp-lista-present-kpis {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   flex: 1;
   width: auto;
   max-width: none;
@@ -969,4 +982,79 @@ body.desp-display-mode .desp-live-present-lista,
 body.desp-display-mode.desp-live-lista-on .desp-lista-present-shell {
   height: 100vh;
   height: 100dvh;
+}
+
+body.desp-display-mode .desp-lista-jaula-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 0;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0.35rem 0.4rem 0.3rem;
+  border-radius: 14px;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  background: rgba(14, 165, 233, 0.08);
+}
+
+body.desp-display-mode .desp-lista-jaula-card.is-full {
+  border-color: rgba(248, 113, 113, 0.75);
+  background: rgba(248, 113, 113, 0.1);
+}
+
+body.desp-display-mode .desp-lista-jaula-card.is-full .occ {
+  stroke: #f87171;
+}
+
+body.desp-display-mode .desp-lista-jaula-card.is-full .desp-lista-jaula-used {
+  color: #fca5a5;
+}
+
+body.desp-display-mode .desp-lista-jaula-title {
+  margin: 0;
+  width: 100%;
+  text-align: center;
+  color: #f8fafc;
+  font-size: clamp(0.72rem, 1.25vmin, 0.95rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+body.desp-display-mode .desp-lista-jaula-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
+}
+
+body.desp-display-mode .desp-lista-jaula-donut {
+  width: clamp(4.6rem, 9vh, 7.4rem);
+  height: clamp(4.6rem, 9vh, 7.4rem);
+  flex: 0 0 auto;
+}
+
+body.desp-display-mode .desp-lista-jaula-copy {
+  min-width: 0;
+}
+
+body.desp-display-mode .desp-lista-jaula-free,
+body.desp-display-mode .desp-lista-jaula-used {
+  margin: 0;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+body.desp-display-mode .desp-lista-jaula-free {
+  color: #f8fafc;
+  font-size: clamp(0.82rem, 1.45vmin, 1.05rem);
+}
+
+body.desp-display-mode .desp-lista-jaula-used {
+  margin-top: 0.18rem;
+  color: #cbd5e1;
+  font-size: clamp(0.68rem, 1.15vmin, 0.86rem);
 }

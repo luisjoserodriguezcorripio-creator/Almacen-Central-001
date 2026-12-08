@@ -310,6 +310,15 @@
       }
       if (!pedidosList.length && !data.updatedAt) return emptyPayload();
       data.module = 'despacho';
+      if (!Array.isArray(data.validadoresAsignables) || !data.validadoresAsignables.length) {
+        data.validadoresAsignables = DEFAULT_VALIDADORES_ASIGNABLES.slice();
+      } else {
+        var normalizedList = normalizeValidadoresAsignables(data.validadoresAsignables);
+        data.validadoresAsignables = normalizedList.length
+          ? normalizedList
+          : DEFAULT_VALIDADORES_ASIGNABLES.slice();
+      }
+      applyValidadoresCache(data.validadoresAsignables);
       var migrated = !Array.isArray(data.pedidos);
       data.pedidos = pedidosList.map(function (p) {
         var before = p.estado;
@@ -331,16 +340,6 @@
       if (data.liveShare && data.liveShare.active && !data.liveShareBarcodeSeq) {
         data.liveShareBarcodeSeq = 1;
         migrated = true;
-      }
-      if (!Array.isArray(data.validadoresAsignables) || !data.validadoresAsignables.length) {
-        data.validadoresAsignables = DEFAULT_VALIDADORES_ASIGNABLES.slice();
-        migrated = true;
-      } else {
-        var normalizedList = normalizeValidadoresAsignables(data.validadoresAsignables);
-        if (normalizedList.length !== data.validadoresAsignables.length) migrated = true;
-        data.validadoresAsignables = normalizedList.length
-          ? normalizedList
-          : DEFAULT_VALIDADORES_ASIGNABLES.slice();
       }
       applyValidadoresCache(data.validadoresAsignables);
       if (migrated) persistData(data, { silent: true });
@@ -628,18 +627,35 @@
     });
   }
 
+  function normValidadorClave(nombre) {
+    return String(nombre || '').trim().toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\./g, '').replace(/\s+/g, ' ');
+  }
+
   function resolverValidadorUsuario(usuario) {
     usuario = String(usuario || '').trim();
-    if (!usuario || usuario === '—') return '';
+    if (!usuario || usuario === '—' || usuario === VALIDADOR_SIN_ASIGNAR) return '';
     if (VALIDADORES_ASIGNABLES.indexOf(usuario) >= 0) return usuario;
-    var lower = usuario.toLowerCase();
-    for (var i = 0; i < VALIDADORES_ASIGNABLES.length; i++) {
-      var name = VALIDADORES_ASIGNABLES[i];
-      if (lower === name.toLowerCase()) return name;
-      var first = name.split(' ')[0].toLowerCase();
-      if (first && lower.indexOf(first) >= 0) return name;
+    var clave = normValidadorClave(usuario);
+    var i;
+    for (i = 0; i < VALIDADORES_ASIGNABLES.length; i++) {
+      if (normValidadorClave(VALIDADORES_ASIGNABLES[i]) === clave) return VALIDADORES_ASIGNABLES[i];
     }
-    return '';
+    // El login es "Jose Polanco" y el catálogo de piso es "JOSE P".
+    // No usar solo "jose": también coincide con JOSE M.
+    if (clave.indexOf('polanco') >= 0) {
+      for (i = 0; i < VALIDADORES_ASIGNABLES.length; i++) {
+        var claveCat = normValidadorClave(VALIDADORES_ASIGNABLES[i]);
+        if (claveCat === 'jose p' || claveCat.indexOf('polanco') >= 0) return VALIDADORES_ASIGNABLES[i];
+      }
+    }
+    var unicos = [];
+    for (i = 0; i < VALIDADORES_ASIGNABLES.length; i++) {
+      var name = VALIDADORES_ASIGNABLES[i];
+      var first = normValidadorClave(name).split(' ')[0];
+      if (first && first.length > 2 && clave.indexOf(first) >= 0) unicos.push(name);
+    }
+    return unicos.length === 1 ? unicos[0] : '';
   }
 
   function ensureValidadorEnTrabajo(pedido, nombre, camiones) {
@@ -1459,15 +1475,7 @@
   }
 
   function resolverValidadorEnHistorial(usuario) {
-    var u = String(usuario || '').trim();
-    if (!u || u === VALIDADOR_SIN_ASIGNAR) return '';
-    if (esValidadorContable(u)) return u;
-    var uNorm = normalizarNombreValidador(u);
-    for (var i = 0; i < VALIDADORES_ASIGNABLES.length; i++) {
-      var v = VALIDADORES_ASIGNABLES[i];
-      if (normalizarNombreValidador(v) === uNorm) return v;
-    }
-    return '';
+    return resolverValidadorUsuario(usuario);
   }
 
   function validadorAsignadoContable(nombre) {

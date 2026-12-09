@@ -1,0 +1,263 @@
+{
+  "title": "Checklist Reglas de Oro del supervisor",
+  "heading": "Checklist de supervisores",
+  "subtitle": "Reglas de Oro del Almacén",
+  "purpose": "Con este checklist se busca garantizar se confirme en cada momento que la mercancía se movió siguiendo las reglas de oro: proceso completo, registro en el sistema y coincidencia entre el físico y lo registrado. Así el estándar se verifica todos los días y se levantan acciones en cuanto una regla no se cumple.",
+  "seek": "Este Excel sirve para monitorear las Reglas de Oro del Almacén",
+  "frequency": "Diario durante el turno",
+  "cumple": [
+    "Sí",
+    "No",
+    "N/A"
+  ],
+  "turnos": [
+    "Mañana",
+    "Tarde",
+    "Noche"
+  ],
+  "areas": [
+    {
+      "id": "recepcion",
+      "title": "Supervisor de recepción",
+      "items": [
+        {
+          "n": 1,
+          "fase": "Recibir",
+          "regla": "Toda recepción está respaldada por remisión, OT o documento correspondiente.",
+          "verifica": "El documento existe, está vigente y corresponde a la mercancía en piso.",
+          "evidencia": "Remisión, OT o soporte"
+        },
+        {
+          "n": 2,
+          "fase": "Recibir",
+          "regla": "Cada recepción permanece identificada y separada por remisión u OT.",
+          "verifica": "No hay mercancía mezclada entre documentos.",
+          "evidencia": "Separación física en recepción"
+        },
+        {
+          "n": 3,
+          "fase": "Identificar",
+          "regla": "La etiqueta queda visible en la parte superior izquierda.",
+          "verifica": "Etiqueta presente, legible y en esa posición.",
+          "evidencia": "Etiqueta en la mercancía"
+        },
+        {
+          "n": 4,
+          "fase": "Validar físico",
+          "regla": "Se valida con handheld: artículo, cantidad, matrícula, lote, vencimiento y condición.",
+          "verifica": "Los seis datos coinciden con el físico.",
+          "evidencia": "Lectura en handheld"
+        },
+        {
+          "n": 5,
+          "fase": "Registrar",
+          "regla": "En el sistema se confirma únicamente lo que realmente se recibió.",
+          "verifica": "No hay confirmaciones de más, de menos ni de mercancía no recibida.",
+          "evidencia": "Transacción en sistema"
+        },
+        {
+          "n": 6,
+          "fase": "Registrar",
+          "regla": "Cero procesos manuales: la operación queda registrada en el sistema.",
+          "verifica": "No hay registros fuera del sistema ni pasos saltados.",
+          "evidencia": "Historial del documento"
+        },
+        {
+          "n": 7,
+          "fase": "Imprimir",
+          "regla": "Se imprime el reporte de recepción generado por el sistema.",
+          "verifica": "El reporte corresponde a esa recepción.",
+          "evidencia": "Reporte impreso"
+        },
+        {
+          "n": 8,
+          "fase": "Revalidar",
+          "regla": "El reporte se compara contra el físico recibido.",
+          "verifica": "Artículo, cantidad, matrícula, lote, vencimiento y condición cuadran.",
+          "evidencia": "Reporte marcado contra físico"
+        },
+        {
+          "n": 9,
+          "fase": "Revalidar",
+          "regla": "Físico = reporte = sistema antes de autorizar el siguiente paso.",
+          "verifica": "Las tres fuentes coinciden.",
+          "evidencia": "Cruce de las tres fuentes"
+        },
+        {
+          "n": 10,
+          "fase": "Diferencias",
+          "regla": "Si hay diferencia, se detiene el proceso y se corrige antes de continuar.",
+          "verifica": "La recepción queda detenida hasta cerrar la diferencia.",
+          "evidencia": "Reporte de incidencia"
+        },
+        {
+          "n": 11,
+          "fase": "Retención",
+          "regla": "La mercancía permanece en recepción hasta completar validación, revisión y autorización de salida.",
+          "verifica": "No sale a ubicación ni a consumo antes de la liberación.",
+          "evidencia": "Ubicación física en recepción"
+        },
+        {
+          "n": 12,
+          "fase": "Revisión",
+          "regla": "El digitador inicia solo con una recepción ya validada por el supervisor.",
+          "verifica": "Hay autorización previa del supervisor.",
+          "evidencia": "Visto bueno del supervisor"
+        },
+        {
+          "n": 13,
+          "fase": "Revisión",
+          "regla": "El digitador trabaja con el reporte impreso y registra solo información ya validada.",
+          "verifica": "La revisión usa el reporte revalidado, sin datos nuevos no verificados.",
+          "evidencia": "Reporte en mano del digitador"
+        },
+        {
+          "n": 14,
+          "fase": "Revisión",
+          "regla": "Si el digitador detecta una diferencia, detiene la revisión y la reporta al supervisor.",
+          "verifica": "La diferencia vuelve al supervisor antes de seguir.",
+          "evidencia": "Reporte al supervisor"
+        },
+        {
+          "n": 15,
+          "fase": "Liberar",
+          "regla": "El supervisor autoriza la revisión y la liberación solo cuando la revisión coincide con el físico.",
+          "verifica": "El digitador notificó el cierre y el cruce sigue cuadrando.",
+          "evidencia": "Autorización de liberación"
+        },
+        {
+          "n": 16,
+          "fase": "Liberar",
+          "regla": "Después de liberar, la mercancía se ubica con handheld y solo se utiliza cuando quedó liberada correctamente.",
+          "verifica": "La salida de recepción ocurre con trabajo en handheld, a la ubicación del sistema.",
+          "evidencia": "Movimiento de ubicación en sistema"
+        },
+        {
+          "n": 17,
+          "fase": "Disciplina",
+          "regla": "Se garantiza la 5s en todo momento.",
+          "verifica": "Cada palet debe estar posicionado en ubicaciones piso o en tramerias, evitando colocar en pasillos",
+          "evidencia": "Limpieza y Organización de las áreas"
+        }
+      ]
+    },
+    {
+      "id": "despacho",
+      "title": "Supervisor de despacho",
+      "items": [
+        {
+          "n": 1,
+          "fase": "Documento",
+          "regla": "Cada despacho está respaldado por su documento asentado.",
+          "verifica": "Hay documento asentado antes de operar.",
+          "evidencia": "Documento de despacho"
+        },
+        {
+          "n": 2,
+          "fase": "Asignación",
+          "regla": "La jaula destino se asigna a cada ID de carga liberada antes de iniciar el pickeo.",
+          "verifica": "Ningún pickeo arranca sin jaula destino.",
+          "evidencia": "Asignación de jaula por ID"
+        },
+        {
+          "n": 3,
+          "fase": "Inicio",
+          "regla": "Todo movimiento y todo pickeo inician con un trabajo activo.",
+          "verifica": "Pickeador y montacarguista trabajan sobre un trabajo abierto en sistema.",
+          "evidencia": "Trabajo activo en handheld"
+        },
+        {
+          "n": 4,
+          "fase": "Pickeo",
+          "regla": "Se utiliza siempre la matrícula física correcta.",
+          "verifica": "La matrícula leída es la de la mercancía movida.",
+          "evidencia": "Lectura de matrícula"
+        },
+        {
+          "n": 5,
+          "fase": "Pickeo",
+          "regla": "Se confirma en el sistema únicamente lo que se pickeó físicamente.",
+          "verifica": "Cantidad y artículo confirmados igualan lo tomado.",
+          "evidencia": "Confirmación de pickeo"
+        },
+        {
+          "n": 6,
+          "fase": "Pickeo",
+          "regla": "Se revisa la fecha de vencimiento antes de pickear y otra vez antes de autorizar el despacho.",
+          "verifica": "El lote está vigente para salir.",
+          "evidencia": "Fecha en etiqueta / sistema"
+        },
+        {
+          "n": 7,
+          "fase": "Pickeo",
+          "regla": "El trabajo iniciado se completa. Si hay incidencia, se informa de inmediato.",
+          "verifica": "No quedan trabajos abiertos sin cierre ni aviso.",
+          "evidencia": "Estado del trabajo"
+        },
+        {
+          "n": 8,
+          "fase": "Devoluciones",
+          "regla": "Las devoluciones se mueven solo con autorización.",
+          "verifica": "Hay autorización previa al movimiento.",
+          "evidencia": "Autorización registrada"
+        },
+        {
+          "n": 9,
+          "fase": "Movimiento",
+          "regla": "La mercancía va a la ubicación indicada por el sistema.",
+          "verifica": "Si la ubicación está errada, se reporta antes de mover.",
+          "evidencia": "Ubicación confirmada"
+        },
+        {
+          "n": 10,
+          "fase": "Movimiento",
+          "regla": "El movimiento se confirma solo cuando ocurrió físicamente. Físico y sistema quedan juntos.",
+          "verifica": "No hay confirmación anticipada ni movimiento sin registro.",
+          "evidencia": "Confirmación posterior al movimiento"
+        },
+        {
+          "n": 11,
+          "fase": "Validación",
+          "regla": "La validación con handheld se completa antes de facturar.",
+          "verifica": "La facturación ocurre después del cierre en handheld.",
+          "evidencia": "Validación previa a factura"
+        },
+        {
+          "n": 12,
+          "fase": "Trazabilidad",
+          "regla": "Todo trabajo queda concluido y trazable.",
+          "verifica": "Documento, ID de carga, matrícula y jaula se pueden seguir.",
+          "evidencia": "Cierre del trabajo"
+        },
+        {
+          "n": 13,
+          "fase": "Diferencias",
+          "regla": "Si el físico no coincide con el sistema, se detiene el proceso y se informa al supervisor o coordinador.",
+          "verifica": "Pickeador o montacarguista reporta; el supervisor valida y gestiona la corrección.",
+          "evidencia": "Incidencia registrada"
+        },
+        {
+          "n": 14,
+          "fase": "Bancada",
+          "regla": "Si una diferencia impide continuar, se reporta antes de liberar el despacho. Primero se valida; después se corrige.",
+          "verifica": "El despacho no se libera con diferencia abierta. Responsable en bancada: coordinador de despacho.",
+          "evidencia": "Liberación posterior a la corrección"
+        },
+        {
+          "n": 15,
+          "fase": "Disciplina",
+          "regla": "El proceso se cumple completo: sin atajos, sin pasos omitidos y sin operación manual.",
+          "verifica": "Cada despacho recorre documento, jaula, pickeo, validación y facturación en ese orden.",
+          "evidencia": "Secuencia del despacho"
+        },
+        {
+          "n": 16,
+          "fase": "Disciplina",
+          "regla": "Se garantiza la 5s en todo momento.",
+          "verifica": "Cada palet debe estar posicionado en ubicaciones piso o en tramerias, evitando colocar en pasillos",
+          "evidencia": "Limpieza y Organización de las áreas"
+        }
+      ]
+    }
+  ]
+}

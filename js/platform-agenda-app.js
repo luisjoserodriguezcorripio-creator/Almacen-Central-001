@@ -51,20 +51,34 @@
     } catch (e) { return null; }
   }
 
-  function setAuthVisible(visible) {
+  function setShell(mode) {
     var overlay = $('agendaAuthOverlay');
     var app = $('agendaApp');
+    var check = $('agendaChecklist');
+    document.body.classList.toggle('auth-locked', mode !== 'app');
+    document.body.classList.toggle('agenda-dash-view', mode === 'app');
+    document.body.classList.toggle('agenda-gate-view', mode === 'gate');
+    document.body.classList.toggle('agenda-check-view', mode === 'check');
     if (overlay) {
-      overlay.classList.toggle('is-hidden', !visible);
-      overlay.setAttribute('aria-hidden', visible ? 'false' : 'true');
+      var showAuth = mode === 'auth';
+      overlay.classList.toggle('is-hidden', !showAuth);
+      overlay.setAttribute('aria-hidden', showAuth ? 'false' : 'true');
     }
     if (app) {
-      app.classList.toggle('is-hidden', visible);
-      if (visible) app.setAttribute('aria-hidden', 'true');
-      else app.removeAttribute('aria-hidden');
+      app.classList.toggle('is-hidden', mode !== 'app');
+      if (mode === 'app') app.removeAttribute('aria-hidden');
+      else app.setAttribute('aria-hidden', 'true');
     }
-    document.body.classList.toggle('auth-locked', visible);
-    document.body.classList.toggle('agenda-dash-view', !visible);
+    if (check) check.hidden = mode !== 'check';
+  }
+
+  function showGate() { setShell('gate'); }
+  function showAuth() { setShell('auth'); }
+
+  function showChecklist() {
+    setShell('check');
+    var body = $('agendaChecklistBody');
+    if (global.PlatformAgendaChecklist && body) global.PlatformAgendaChecklist.open(body);
   }
 
   function allowedPuestos() {
@@ -87,7 +101,7 @@
   function enterApp(user) {
     state.user = user;
     state.dayKey = C().todayKey();
-    setAuthVisible(false);
+    setShell('app');
     S().init().then(function () {
       state.view = resolveInitialView();
       render();
@@ -143,7 +157,7 @@
     closeMenu();
     clearSession();
     state.user = null;
-    setAuthVisible(true);
+    showGate();
   }
 
   function statusClass(estado) {
@@ -710,7 +724,17 @@
     if (!PC || !Auth || !C() || !S()) return;
     bind();
     initAuth();
-    if (!tryRestore()) setAuthVisible(true);
+    showGate();
+    var openCheck = $('agendaOpenChecklist');
+    var openEval = $('agendaOpenEval');
+    var backChoice = $('agendaAuthBack');
+    var backCheck = $('agendaChecklistBack');
+    if (openCheck) openCheck.addEventListener('click', showChecklist);
+    if (openEval) openEval.addEventListener('click', function () {
+      if (!tryRestore()) showAuth();
+    });
+    if (backChoice) backChoice.addEventListener('click', showGate);
+    if (backCheck) backCheck.addEventListener('click', showGate);
     S().subscribe(function () {
       var active = document.activeElement;
       if (state.editMode && active && active.closest && active.closest('.agenda-task--edit')) return;

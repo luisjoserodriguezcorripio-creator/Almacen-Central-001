@@ -42,7 +42,17 @@
 }
 
 .agenda-body.auth-locked .agenda-app { display: none; }
-.agenda-body.agenda-dash-view .agenda-auth-overlay { display: none; }
+.agenda-body.agenda-dash-view .agenda-auth-overlay,
+.agenda-body.agenda-gate-view .agenda-auth-overlay,
+.agenda-body.agenda-check-view .agenda-auth-overlay { display: none; }
+.agenda-body.agenda-gate-view .agenda-check,
+.agenda-body.agenda-dash-view .agenda-check,
+.agenda-body.agenda-dash-view .agenda-gate,
+.agenda-body.agenda-check-view .agenda-gate { display: none; }
+.agenda-gate,
+.agenda-check { display: none; }
+.agenda-body.agenda-gate-view .agenda-gate { display: flex; }
+.agenda-body.agenda-check-view .agenda-check { display: block; }
 
 /* —— Login —— */
 .agenda-auth-overlay {
@@ -860,6 +870,267 @@
 .agenda-edit-actividad textarea {
   resize: vertical;
   min-height: 2.8rem;
+}
+
+.agenda-gate {
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: linear-gradient(180deg, #ffffff 0%, var(--ag-bg) 100%);
+}
+
+.agenda-gate__card {
+  width: min(560px, 100%);
+}
+
+.agenda-gate__choices {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0 1.1rem;
+}
+
+.agenda-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.95rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--ag-border);
+  background: var(--ag-surface);
+  color: var(--ag-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.agenda-choice strong {
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.agenda-choice span {
+  color: var(--ag-muted);
+  font-size: 0.92rem;
+}
+
+.agenda-choice:hover,
+.agenda-choice:focus-visible {
+  border-color: var(--ag-blue);
+  background: var(--ag-blue-soft);
+}
+
+.agenda-auth-back {
+  display: block;
+  width: 100%;
+  margin-top: 0.85rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.agenda-check {
+  min-height: 100vh;
+  background: var(--ag-bg);
+}
+
+.agenda-check__bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  border-bottom: 1px solid var(--ag-border);
+}
+
+.agenda-check__back {
+  border: 0;
+  background: transparent;
+  color: var(--ag-blue-dark);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.agenda-check__wrap {
+  width: min(980px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 1.25rem 0 2.5rem;
+}
+
+.agenda-check__head h1 {
+  margin: 0.2rem 0 0.35rem;
+  font-size: 1.55rem;
+  color: var(--ag-text);
+}
+
+.agenda-check__kicker {
+  margin: 0;
+  color: var(--ag-blue);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.agenda-check__purpose {
+  margin: 0 0 1rem;
+  color: var(--ag-muted);
+}
+
+.agenda-check__meta {
+  display: grid;
+  grid-template-columns: 1.4fr 0.8fr 0.8fr;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.agenda-check__meta label,
+.oro-item label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ag-muted);
+}
+
+.agenda-check__meta input,
+.agenda-check__meta select,
+.oro-item input,
+.oro-item textarea {
+  border: 1px solid var(--ag-border);
+  border-radius: 8px;
+  padding: 0.55rem 0.65rem;
+  font: inherit;
+  color: var(--ag-text);
+  background: #fff;
+}
+
+.agenda-check__tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.85rem;
+}
+
+.agenda-check__tab {
+  border: 1px solid var(--ag-border);
+  background: #fff;
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.agenda-check__tab.is-on {
+  background: var(--ag-blue);
+  border-color: var(--ag-blue);
+  color: #fff;
+}
+
+.oro-item {
+  background: #fff;
+  border: 1px solid var(--ag-border);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  margin-bottom: 0.7rem;
+}
+
+.oro-item__top {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  margin-bottom: 0.35rem;
+}
+
+.oro-item__n,
+.oro-item__fase {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.oro-item__n {
+  color: var(--ag-blue-dark);
+}
+
+.oro-item__fase {
+  color: var(--ag-muted);
+}
+
+.oro-item h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.02rem;
+  line-height: 1.35;
+  color: var(--ag-text);
+}
+
+.oro-item p {
+  margin: 0 0 0.25rem;
+  color: var(--ag-text-soft);
+}
+
+.oro-item__ev {
+  color: var(--ag-muted);
+  font-size: 0.9rem;
+}
+
+.oro-item__row {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+  align-items: end;
+}
+
+.oro-cumple {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.oro-cumple button {
+  min-width: 3.1rem;
+  min-height: 2.4rem;
+  border-radius: 8px;
+  border: 1px solid var(--ag-border);
+  background: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.oro-cumple button.is-si { background: var(--ag-done-soft); border-color: var(--ag-done); color: var(--ag-done); }
+.oro-cumple button.is-no { background: var(--ag-pending-soft); border-color: var(--ag-pending); color: var(--ag-pending); }
+.oro-cumple button.is-na { background: #f1f5f9; border-color: #64748b; color: #334155; }
+
+.agenda-check__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.agenda-check__status {
+  margin: 0;
+  color: var(--ag-done);
+  font-weight: 700;
+}
+
+@media (max-width: 800px) {
+  .agenda-check__meta,
+  .oro-item__row {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 900px) {

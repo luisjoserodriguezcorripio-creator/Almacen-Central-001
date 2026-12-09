@@ -16,18 +16,44 @@
   <link rel="stylesheet" href="css/auth-security.css?v=3">
   <link rel="stylesheet" href="css/dc-brand.css?v=11">
   <link rel="stylesheet" href="css/ac001-brand.css?v=1">
-  <link rel="stylesheet" href="css/agenda-portal.css?v=11">
+  <link rel="stylesheet" href="css/agenda-portal.css?v=12">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
-<body class="agenda-body auth-locked">
+<body class="agenda-body auth-locked agenda-gate-view">
   <noscript><p class="noscript-msg">Activa JavaScript para usar la Agenda.</p></noscript>
+
+  <div class="agenda-gate" id="agendaGate">
+    <div class="agenda-auth-card agenda-gate__card">
+      <img class="jc-logo-img jc-logo-img--portal" src="assets/img/ac001-logo.svg?v=1" alt="AC" width="48" height="48">
+      <h2>Agenda operativa</h2>
+      <p class="agenda-auth-sub">Elige cómo deseas entrar</p>
+      <div class="agenda-gate__choices">
+        <button type="button" class="agenda-choice" id="agendaOpenChecklist">
+          <strong>Checklist Reglas de Oro del supervisor</strong>
+          <span>Completar el checklist del turno</span>
+        </button>
+        <button type="button" class="agenda-choice" id="agendaOpenEval">
+          <strong>Evaluación Agenda del Supervisor</strong>
+          <span>Entrar con usuario y contraseña</span>
+        </button>
+      </div>
+      <a href="index.html" class="auth-portal-back">← Volver al portal</a>
+    </div>
+  </div>
+
+  <div class="agenda-check" id="agendaChecklist" hidden>
+    <div class="agenda-check__bar">
+      <button type="button" class="agenda-check__back" id="agendaChecklistBack">← Menú de agenda</button>
+    </div>
+    <div id="agendaChecklistBody"></div>
+  </div>
 
   <div class="agenda-auth-overlay agenda-auth-overlay" id="agendaAuthOverlay" role="dialog" aria-labelledby="agendaAuthTitle">
     <div class="agenda-auth-card">
       <img class="jc-logo-img jc-logo-img--portal" src="assets/img/ac001-logo.svg?v=1" alt="AC" width="48" height="48">
-      <h2 id="agendaAuthTitle">Agenda operativa</h2>
+      <h2 id="agendaAuthTitle">Evaluación Agenda del Supervisor</h2>
       <p class="agenda-auth-sub">Gestión y seguimiento de tareas por puesto — Almacén Central 001</p>
       <form id="agendaAuthForm" class="auth-form" novalidate action="#" method="post">
         <label class="auth-field"><span>Usuario</span>
@@ -37,10 +63,11 @@
         <label class="auth-field auth-field-password"><span>Contraseña</span>
           <input id="agendaAuthPassword" class="auth-field-input" type="password" autocomplete="current-password" maxlength="128" required>
           <button type="button" class="auth-pwd-toggle" id="agendaBtnTogglePassword">Ver</button></label>
-        <button type="submit" class="btn btn-primary" id="agendaAuthSubmit">Entrar a Agenda</button>
+        <button type="submit" class="btn btn-primary" id="agendaAuthSubmit">Entrar a la evaluación</button>
         <p id="agendaAuthError" class="auth-form-error" role="alert" hidden></p>
       </form>
-      <a href="index.html" class="auth-portal-back" style="display:block;margin-top:1rem;text-align:center">← Volver al mando</a>
+      <button type="button" class="auth-portal-back agenda-auth-back" id="agendaAuthBack">← Elegir otra opción</button>
+      <a href="index.html" class="auth-portal-back" style="display:block;margin-top:0.65rem;text-align:center">← Volver al portal</a>
     </div>
   </div>
 
@@ -94,6 +121,7 @@
   <script src="js/platform-agenda-core.js?v=11"></script>
   <script src="js/platform-agenda-sync.js?v=8"></script>
   <script src="js/platform-agenda-store.js?v=11"></script>
-  <script src="js/platform-agenda-app.js?v=18"></script>
+  <script src="js/platform-agenda-checklist.js?v=1"></script>
+  <script src="js/platform-agenda-app.js?v=19"></script>
 </body>
 </html>

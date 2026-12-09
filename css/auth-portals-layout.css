@@ -254,8 +254,10 @@ body.auth-locked:has(.auth-layout--hub-news) .auth-video-scrim {
 .auth-portal-card--udm .auth-portal-icon--udm,
 .auth-layout--hub.auth-layout--portals-only .auth-portal-card--udm .auth-portal-icon--udm,
 .hub-drawer .auth-portal-card--udm .auth-portal-icon--udm {
-  font-size: 1.45rem !important;
-  background: linear-gradient(145deg, #92400e 0%, #d97706 55%, #b45309 100%);
+  font-size: 0 !important;
+  background:
+    linear-gradient(135deg, rgba(0, 0, 0, 0.16), rgba(217, 119, 6, 0.12)),
+    url('../assets/img/portal-udm.jpg') center / cover no-repeat;
   border-color: rgba(251, 191, 36, 0.5);
   box-shadow: 0 4px 16px rgba(217, 119, 6, 0.28);
 }
@@ -1004,6 +1006,16 @@ html[data-theme="light"] .auth-hub-link {
   gap: 0.75rem;
   margin-bottom: 1rem;
   text-align: left;
+}
+body.executive-ui .hub-drawer .auth-welcome-line,
+.hub-drawer .auth-welcome-line {
+  margin: 0 0 0.12rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.01em !important;
+  text-transform: none;
+  color: #f0a202 !important;
 }
 .hub-drawer .auth-portals-grid--hub {
   grid-template-columns: 1fr;

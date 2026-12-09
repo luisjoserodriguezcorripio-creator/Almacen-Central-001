@@ -37,7 +37,7 @@ jobs:
             --exclude '.mock-*' \
             ./ _site/
           mkdir -p _site/mockups
-          cp mockups/reporte-incidencias-preview.html _site/mockups/reporte-incidencias-preview.html
+          printf '%s\n' '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../reporte-incidencias.html"><script>location.replace("../reporte-incidencias.html");</script>' > _site/mockups/reporte-incidencias-preview.html
 
       - name: Configurar Pages
         uses: actions/configure-pages@v5

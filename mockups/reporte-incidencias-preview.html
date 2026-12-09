@@ -329,7 +329,7 @@
 <body>
   <div class="banner">Preview · <strong>Reporte de Incidencias</strong> todavía no está publicado en el portal</div>
 
-  <section class="view is-on" id="view-menu">
+  <section class="view" id="view-menu">
     <div class="hub">
       <aside class="drawer" aria-label="Menú desplegable de portales">
         <div class="drawer-head">
@@ -356,7 +356,7 @@
     </div>
   </section>
 
-  <section class="view" id="view-home">
+  <section class="view is-on" id="view-home">
     <div class="shell">
       <div class="top">
         <div>
@@ -837,7 +837,7 @@
     });
 
     document.getElementById("openPortal").addEventListener("click", function () { show("view-home"); });
-    document.getElementById("backMenu").addEventListener("click", function () { show("view-menu"); });
+    document.getElementById("backMenu").addEventListener("click", function () { location.href = "../index.html"; });
     document.getElementById("goQr").addEventListener("click", function () { show("view-qr"); });
     document.getElementById("qrBack").addEventListener("click", function () { show("view-home"); });
     document.getElementById("goAdmin").addEventListener("click", function () {

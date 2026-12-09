@@ -163,7 +163,11 @@
     }
     textarea { height: 96px; padding: 0.65rem 0.75rem; resize: vertical; }
     .field--bloque { margin-bottom: 2.15rem; }
-    .field--bloque > span { display: block; text-align: center; }
+    .field--bloque > span {
+      display: block; text-align: left; margin-bottom: 0.95rem;
+      font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em;
+      text-transform: uppercase; color: var(--muted);
+    }
     .blocks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; }
     .block {
       display: flex; align-items: center; justify-content: center; gap: 0.45rem;

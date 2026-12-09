@@ -194,7 +194,23 @@
     .pill.sugerido { color: var(--plan); }
     .pill.wait { color: var(--wait); }
     .pill.ok { color: var(--ok); }
-    .row-actions { display: flex; gap: 0.35rem; }
+    .admin-filters { display: flex; gap: 0.7rem; align-items: flex-end; margin-bottom: 0.8rem; }
+    .admin-filters label {
+      display: flex; flex-direction: column; gap: 0.25rem;
+      font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .admin-filters select {
+      height: 42px; min-width: 8.5rem; border-radius: 10px; border: 1px solid var(--line);
+      background: #fff; padding: 0 0.65rem; font-size: 0.92rem; font-weight: 600;
+      text-transform: none; letter-spacing: 0; color: var(--ink);
+    }
+    td.aging, th.aging { text-align: center; white-space: nowrap; }
+    td.aging { font-weight: 800; }
+    td.aging-naranja { color: #d97706; }
+    td.aging-rojo { color: #dc2626; }
+    .del-btn { font-size: 0.75rem; padding: 0.35rem 0.55rem; color: #b91c1c; border-color: #fecaca; background: #fff; }
+    .row-actions { display: flex; gap: 0.35rem; flex-wrap: wrap; }
     .status-btn { font-size: 0.75rem; padding: 0.35rem 0.5rem; background: #f8fafc; border: 1px solid var(--line); }
     .status-btn.is-on.wait { background: #fff7ed; color: #9a3412; border-color: #fdba74; }
     .status-btn.is-on.ok { background: #ecfdf5; color: #047857; border-color: #6ee7b7; }
@@ -456,11 +472,19 @@
         </div>
       </div>
       <div class="kpis" id="adminKpis"></div>
+      <div class="admin-filters">
+        <label>Mes
+          <select id="adminMes"></select>
+        </label>
+        <label>Año
+          <select id="adminAnio"></select>
+        </label>
+      </div>
       <div class="card" style="padding:0;overflow:auto">
         <table>
           <thead>
             <tr>
-              <th>Fecha y hora</th><th>Área</th><th>Ubicación</th><th>Bloque</th><th>Detalle</th><th>Reporta</th><th>Seguimiento</th>
+              <th>Fecha y hora</th><th class="aging">Aging</th><th>Área</th><th>Ubicación</th><th>Bloque</th><th>Detalle</th><th>Reporta</th><th>Seguimiento</th><th></th>
             </tr>
           </thead>
           <tbody id="adminRows"></tbody>
@@ -539,9 +563,9 @@
     function load() {
       try {
         var raw = localStorage.getItem(KEY);
-        if (!raw) return seed();
+        if (raw == null) return seed();
         var data = JSON.parse(raw);
-        return Array.isArray(data) && data.length ? data : seed();
+        return Array.isArray(data) ? data : seed();
       } catch (e) { return seed(); }
     }
     function save(list) { localStorage.setItem(KEY, JSON.stringify(list)); }
@@ -556,9 +580,9 @@
       return bloqueDe(id).label;
     }
     var MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
-    function fechaHora(iso) {
+    function partesSD(iso) {
       var d = new Date(iso);
-      if (!iso || isNaN(d.getTime())) return "—";
+      if (!iso || isNaN(d.getTime())) return null;
       var parts = {};
       new Intl.DateTimeFormat("en-GB", {
         timeZone: "America/Santo_Domingo",
@@ -567,6 +591,11 @@
       }).formatToParts(d).forEach(function (p) {
         if (p.type !== "literal") parts[p.type] = p.value;
       });
+      return parts;
+    }
+    function fechaHora(iso) {
+      var parts = partesSD(iso);
+      if (!parts) return "—";
       return parts.day + "-" + MESES[Number(parts.month) - 1] + "-" + String(parts.year).slice(-2) + " " + parts.hour + ":" + parts.minute;
     }
     function agingNumero(iso) {
@@ -683,24 +712,79 @@
       show("view-admin");
     });
 
+    var adminFiltroListo = false;
+    function llenarFiltroAdmin(list) {
+      var mesSel = document.getElementById("adminMes");
+      var anioSel = document.getElementById("adminAnio");
+      var now = partesSD(new Date().toISOString());
+      if (!mesSel.options.length) {
+        mesSel.innerHTML = '<option value="">Todos</option>' + MESES.map(function (m, i) {
+          return '<option value="' + (i + 1) + '">' + m + '</option>';
+        }).join("");
+        mesSel.value = String(Number(now.month));
+      }
+      var years = {};
+      years[now.year] = true;
+      list.forEach(function (r) {
+        var p = partesSD(r.at);
+        if (p) years[p.year] = true;
+      });
+      var chosen = adminFiltroListo ? anioSel.value : now.year;
+      var ys = Object.keys(years).sort(function (a, b) { return Number(b) - Number(a); });
+      anioSel.innerHTML = '<option value="">Todos</option>' + ys.map(function (y) {
+        return '<option value="' + y + '">' + y + '</option>';
+      }).join("");
+      anioSel.value = chosen === "" || years[chosen] ? chosen : now.year;
+      adminFiltroListo = true;
+    }
+    function porReciente(list) {
+      return list.slice().sort(function (a, b) {
+        return new Date(b.at || 0) - new Date(a.at || 0);
+      });
+    }
+    function filtrarAdmin(list) {
+      var mes = document.getElementById("adminMes").value;
+      var anio = document.getElementById("adminAnio").value;
+      return porReciente(list).filter(function (r) {
+        var p = partesSD(r.at);
+        if (!p) return !mes && !anio;
+        if (anio && p.year !== anio) return false;
+        if (mes && String(Number(p.month)) !== mes) return false;
+        return true;
+      });
+    }
     function renderAdmin() {
-      var list = load();
+      var todos = load();
+      llenarFiltroAdmin(todos);
+      var list = filtrarAdmin(todos);
       var c = counts(list);
       document.getElementById("adminKpis").innerHTML =
         '<article class="kpi"><b>' + c.total + '</b><span>Reportes</span></article>' +
         '<article class="kpi"><b>' + c.proceso + '</b><span>En proceso</span></article>' +
         '<article class="kpi"><b>' + c.resuelta + '</b><span>Resueltas</span></article>';
-      document.getElementById("adminRows").innerHTML = list.map(function (r) {
+      var vacio = '<tr><td colspan="9">Sin reportes en ese mes y año.</td></tr>';
+      document.getElementById("adminRows").innerHTML = list.length ? list.map(function (r) {
         var b = bloqueDe(r.bloque);
-        return '<tr><td>' + fechaHora(r.at) + '</td><td>' + (r.nave || "—") + '</td><td>' + (r.ubicacion || "—") + '</td>' +
+        return '<tr><td>' + fechaHora(r.at) + '</td><td class="aging' + agingClase(r.at) + '">' + agingDias(r.at) +
+          '</td><td>' + (r.nave || "—") + '</td><td>' + (r.ubicacion || "—") + '</td>' +
           '<td class="pill ' + r.bloque + '">' + b.label + '</td><td>' + r.detalle + '</td><td>' + r.nombre + '</td>' +
           '<td><div class="row-actions">' +
           '<button type="button" class="status-btn wait' + (r.estado === "proceso" ? " is-on" : "") + '" data-id="' + r.id + '" data-estado="proceso">En proceso</button>' +
           '<button type="button" class="status-btn ok' + (r.estado === "resuelta" ? " is-on" : "") + '" data-id="' + r.id + '" data-estado="resuelta">Resuelta</button>' +
-          '</div></td></tr>';
-      }).join("");
+          '</div></td><td><button type="button" class="del-btn" data-del="' + r.id + '">Eliminar</button></td></tr>';
+      }).join("") : vacio;
     }
+    document.getElementById("adminMes").addEventListener("change", renderAdmin);
+    document.getElementById("adminAnio").addEventListener("change", renderAdmin);
     document.getElementById("adminRows").addEventListener("click", function (ev) {
+      var del = ev.target.closest("[data-del]");
+      if (del) {
+        if (!window.confirm("¿Eliminar este reporte?")) return;
+        var id = del.getAttribute("data-del");
+        save(load().filter(function (r) { return r.id !== id; }));
+        renderAdmin();
+        return;
+      }
       var btn = ev.target.closest("[data-id]");
       if (!btn) return;
       var list = load();

@@ -200,17 +200,34 @@
     .status-btn.is-on.ok { background: #ecfdf5; color: #047857; border-color: #6ee7b7; }
 
     /* TV */
+    body:has(#view-tv.is-on) .banner { display: none; }
+    #view-tv.is-on { position: fixed; inset: 0; z-index: 20; min-height: 100vh; height: 100vh; }
     .tv {
-      background: #07111f; color: #e2e8f0; min-height: calc(100vh - 34px); padding: 1rem 1.1rem 1.4rem;
+      background: #07111f; color: #e2e8f0; height: 100%; min-height: 0;
+      padding: 0.85rem 1rem 1rem; box-sizing: border-box;
+      display: flex; flex-direction: column;
     }
-    .tv-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; }
+    .tv-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.7rem; flex: 0 0 auto; }
     .tv-top h1 { margin: 0; font-size: 1.4rem; }
     .tv .ghost { background: transparent; color: #e2e8f0; border-color: rgba(255,255,255,0.2); }
-    .tv-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 0.8rem; }
+    .tv-stage {
+      flex: 1; min-height: 0;
+      display: grid;
+      grid-template-rows: minmax(10.5rem, 30vh) minmax(0, 1fr);
+      gap: 0.75rem;
+    }
+    .tv-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; min-height: 0; }
     .tv-card {
       background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148,163,184,0.18);
-      border-radius: 16px; padding: 0.9rem 1rem;
+      border-radius: 16px; padding: 0.9rem 1rem; min-height: 0;
     }
+    .tv-card--list {
+      display: flex; flex-direction: column; overflow: auto;
+      background: #f8fafc; color: #0f172a;
+    }
+    .tv-card--list h2 { color: #0f172a; }
+    .tv-card--list .tv-table th { color: #64748b; background: #f8fafc; }
+    .tv-card--list .tv-table td { color: #0f172a; background: #fff; }
     .tv-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem; margin-bottom: 0.8rem; }
     .tv-kpi { border-radius: 16px; padding: 0.85rem 1rem; background: #111827; }
     .tv-kpi b { display: block; font-size: 2rem; }
@@ -229,7 +246,7 @@
     .tv-table th, .tv-table td { border-bottom: 1px solid rgba(148,163,184,0.15); color: #e2e8f0; background: transparent; }
     .tv-table th { color: #93c5fd; }
     @media (max-width: 900px) {
-      .hub, .report-layout, .split, .tv-grid, .pair { grid-template-columns: 1fr; }
+      .hub, .report-layout, .split, .pair { grid-template-columns: 1fr; }
       .kpis, .tv-kpis { grid-template-columns: 1fr; }
     }
   </style>
@@ -405,23 +422,26 @@
         </div>
         <button type="button" class="ghost" id="tvBack">Volver al admin</button>
       </div>
-      <div class="tv-kpis" id="tvKpis"></div>
-      <div class="tv-grid">
-        <div class="tv-card">
-          <h2 style="margin:0 0 0.6rem;font-size:1rem">Por bloque</h2>
-          <div id="tvBars"></div>
-          <h2 style="margin:1rem 0 0.4rem;font-size:1rem">Abiertas</h2>
+      <div class="tv-stage">
+        <div class="tv-charts">
+          <div class="tv-card">
+            <h2 style="margin:0 0 0.6rem;font-size:1rem">Por bloque</h2>
+            <div id="tvBars"></div>
+          </div>
+          <div class="tv-card">
+            <h2 style="margin:0 0 0.6rem;font-size:1rem">En proceso y resueltas</h2>
+            <div class="donut-wrap">
+              <svg class="donut" viewBox="0 0 42 42" id="donut" aria-hidden="true"></svg>
+              <div class="legend" id="donutLegend"></div>
+            </div>
+          </div>
+        </div>
+        <div class="tv-card tv-card--list">
+          <h2 style="margin:0 0 0.45rem;font-size:1rem">Abiertas</h2>
           <table class="tv-table">
             <thead><tr><th>Área</th><th>Ubicación</th><th>Bloque</th><th>Detalle</th><th>Estado</th></tr></thead>
             <tbody id="tvRows"></tbody>
           </table>
-        </div>
-        <div class="tv-card">
-          <h2 style="margin:0 0 0.6rem;font-size:1rem">En proceso y resueltas</h2>
-          <div class="donut-wrap">
-            <svg class="donut" viewBox="0 0 42 42" id="donut" aria-hidden="true"></svg>
-            <div class="legend" id="donutLegend"></div>
-          </div>
         </div>
       </div>
     </div>
@@ -588,10 +608,6 @@
     function renderTv() {
       var list = load();
       var c = counts(list);
-      document.getElementById("tvKpis").innerHTML =
-        '<article class="tv-kpi"><b>' + c.total + '</b><span>Reportes</span></article>' +
-        '<article class="tv-kpi proceso"><b>' + c.proceso + '</b><span>En proceso</span></article>' +
-        '<article class="tv-kpi resuelta"><b>' + c.resuelta + '</b><span>Resueltas</span></article>';
       var max = Math.max(c.seguridad, c.inventario, c.sugerido, 1);
       document.getElementById("tvBars").innerHTML = BLOQUES.map(function (b) {
         var n = c[b.id] || 0;

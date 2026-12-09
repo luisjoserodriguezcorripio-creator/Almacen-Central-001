@@ -19,6 +19,7 @@
     {
       "id": "recepcion",
       "title": "Supervisor de recepción",
+      "supervisores": ["Wandel Jerez", "Eliezer Ravelo"],
       "items": [
         {
           "n": 1,
@@ -144,6 +145,7 @@
     {
       "id": "despacho",
       "title": "Supervisor de despacho",
+      "supervisores": ["Anthony Sanchez", "Cesar Astacio"],
       "items": [
         {
           "n": 1,

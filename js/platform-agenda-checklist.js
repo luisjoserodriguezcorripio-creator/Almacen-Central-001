@@ -39,7 +39,7 @@
   function blankState() {
     return {
       area: 'recepcion',
-      supervisor: '',
+      supervisores: { recepcion: '', despacho: '' },
       turno: 'Mañana',
       fecha: todayKey(),
       respuestas: {}
@@ -61,7 +61,7 @@
 
   function loadCatalog() {
     if (catalog) return Promise.resolve(catalog);
-    return fetch('data/checklist-reglas-oro.json?v=1', { cache: 'no-store' })
+    return fetch('data/checklist-reglas-oro.json?v=2', { cache: 'no-store' })
       .then(function (res) { if (!res.ok) throw new Error('checklist'); return res.json(); })
       .then(function (data) { catalog = data; return data; });
   }
@@ -79,7 +79,8 @@
     var sup = hostEl.querySelector('[data-oro="supervisor"]');
     var turno = hostEl.querySelector('[data-oro="turno"]');
     var fecha = hostEl.querySelector('[data-oro="fecha"]');
-    if (sup) state.supervisor = sup.value.trim();
+    if (!state.supervisores) state.supervisores = { recepcion: '', despacho: '' };
+    if (sup && state.area) state.supervisores[state.area] = sup.value;
     if (turno) state.turno = turno.value;
     if (fecha) state.fecha = fecha.value;
     hostEl.querySelectorAll('[data-oro-item]').forEach(function (row) {
@@ -106,6 +107,11 @@
   function render() {
     if (!hostEl || !catalog || !state) return;
     var area = areaById(state.area);
+    var nombres = area.supervisores || [];
+    var elegido = (state.supervisores && state.supervisores[area.id]) || '';
+    var opciones = '<option value="">Seleccione su nombre</option>' + nombres.map(function (nombre) {
+      return '<option value="' + esc(nombre) + '"' + (elegido === nombre ? ' selected' : '') + '>' + esc(nombre) + '</option>';
+    }).join('');
     var tabs = (catalog.areas || []).map(function (a) {
       return '<button type="button" class="agenda-check__tab' + (a.id === area.id ? ' is-on' : '') + '" data-oro-area="' + esc(a.id) + '">' + esc(a.title) + '</button>';
     }).join('');
@@ -140,7 +146,7 @@
           '<p class="agenda-check__purpose">Frecuencia: ' + esc(catalog.frequency) + '</p>' +
         '</header>' +
         '<div class="agenda-check__meta">' +
-          '<label>Supervisor<input data-oro="supervisor" type="text" maxlength="80" value="' + esc(state.supervisor) + '" required></label>' +
+          '<label>Supervisor<select data-oro="supervisor" required>' + opciones + '</select></label>' +
           '<label>Turno<select data-oro="turno">' + turnos + '</select></label>' +
           '<label>Fecha<input data-oro="fecha" type="date" value="' + esc(state.fecha) + '"></label>' +
         '</div>' +
@@ -156,6 +162,7 @@
   function pendingCount() {
     var n = 0;
     (catalog.areas || []).forEach(function (area) {
+      if (!state.supervisores || !state.supervisores[area.id]) return;
       (area.items || []).forEach(function (item) {
         var ans = state.respuestas[itemKey(area.id, item.n)];
         if (!ans || !ans.cumple) n += 1;
@@ -176,10 +183,22 @@
   function save() {
     capture();
     var status = hostEl.querySelector('[data-oro-status]');
-    if (!state.supervisor) {
+    var faltante = '';
+    (catalog.areas || []).forEach(function (area) {
+      if (faltante) return;
+      var marcado = (area.items || []).some(function (item) {
+        var ans = state.respuestas[itemKey(area.id, item.n)];
+        return ans && (ans.cumple || ans.observacion || ans.accion);
+      });
+      var pideNombre = area.id === state.area || marcado;
+      if (pideNombre && !(state.supervisores && state.supervisores[area.id])) {
+        faltante = area.id === 'despacho' ? 'despacho' : 'recepción';
+      }
+    });
+    if (faltante) {
       if (status) {
         status.hidden = false;
-        status.textContent = 'Escriba el nombre del supervisor.';
+        status.textContent = 'Seleccione su nombre en ' + faltante + '.';
         status.style.color = '#b91c1c';
       }
       return;
@@ -189,7 +208,8 @@
       at: new Date().toISOString(),
       fecha: state.fecha,
       turno: state.turno,
-      supervisor: state.supervisor,
+      supervisor: state.supervisores[state.area] || '',
+      supervisores: state.supervisores,
       respuestas: state.respuestas
     };
     var list = readJson(LIST_KEY);
@@ -237,10 +257,12 @@
       if (!state.fecha) state.fecha = todayKey();
       if (!state.area) state.area = 'recepcion';
       if (!state.respuestas) state.respuestas = {};
+      if (!state.supervisores) state.supervisores = { recepcion: '', despacho: '' };
       render();
       if (!hostEl._oroBound) {
         hostEl.addEventListener('click', onClick);
         hostEl.addEventListener('input', function () { capture(); });
+        hostEl.addEventListener('change', function () { capture(); });
         hostEl._oroBound = true;
       }
     }).catch(function () {

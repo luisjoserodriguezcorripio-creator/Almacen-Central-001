@@ -1113,16 +1113,16 @@ body.executive-ui .hub-drawer .auth-welcome-line,
 }
 
 .auth-layout--hub.auth-layout--portals-only.auth-layout--hub-news {
-  width: min(100%, 1320px);
-  max-width: min(1320px, calc(100vw - 2rem));
-  min-height: calc(100vh - 1.5rem);
-  min-height: calc(100dvh - 1.5rem);
-  max-height: calc(100vh - 1.5rem);
-  max-height: calc(100dvh - 1.5rem);
-  padding: clamp(0.5rem, 1vw, 0.85rem);
+  width: min(78vw, 1040px);
+  max-width: min(1040px, calc(100vw - 4rem));
+  min-height: 0;
+  max-height: none;
+  height: auto;
+  margin: auto;
+  padding: 0;
   justify-content: center;
   align-items: center;
-  overflow: hidden;
+  overflow: visible;
 }
 .auth-layout--hub.auth-layout--login-open .hub-main-web {
   display: none;

@@ -822,7 +822,7 @@
         var pend = contarBloque(list, b.id, "proceso");
         var res = contarBloque(list, b.id, "resuelta");
         var segs = "";
-        if (pend) segs += '<i style="width:' + Math.round((pend / max) * 100) + '%;background:' + b.color + '"><b>' + pend + '</b></i>';
+        if (pend) segs += '<i style="width:' + Math.round((pend / max) * 100) + '%;background:#d97706"><b>' + pend + '</b></i>';
         if (res) segs += '<i style="width:' + Math.round((res / max) * 100) + '%;background:#34d399"><b>' + res + '</b></i>';
         return '<div class="bar"><span>' + nombreBloque(b.id) + '</span>' +
           '<div class="track">' + segs + '</div></div>';

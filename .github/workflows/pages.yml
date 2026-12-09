@@ -36,6 +36,8 @@ jobs:
             --exclude 'pages-job.log' \
             --exclude '.mock-*' \
             ./ _site/
+          mkdir -p _site/mockups
+          cp mockups/reporte-incidencias-preview.html _site/mockups/reporte-incidencias-preview.html
 
       - name: Configurar Pages
         uses: actions/configure-pages@v5

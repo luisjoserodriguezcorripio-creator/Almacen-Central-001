@@ -271,11 +271,29 @@
     .tv-card--list .tv-table td.bloque-sugerido { color: #7c3aed; font-weight: 800; }
     .tv-card--list .tv-table td.pill.wait { color: #d97706; font-weight: 800; }
     .tv-card--list .tv-table td.pill.ok { color: #059669; font-weight: 800; }
+    .tv-card--list .tv-table { table-layout: fixed; }
+    .tv-card--list .tv-table th.fecha,
+    .tv-card--list .tv-table td.fecha {
+      width: 7.4rem; font-size: 0.72rem; font-weight: 600;
+      white-space: nowrap; padding-right: 0.15rem;
+    }
     .tv-card--list .tv-table th.aging,
-    .tv-card--list .tv-table td.aging { text-align: center; white-space: nowrap; font-weight: 800; }
+    .tv-card--list .tv-table td.aging {
+      width: 3.1rem; text-align: center; white-space: nowrap; font-weight: 800;
+      padding-left: 0.1rem; padding-right: 0.35rem;
+    }
     .tv-card--list .tv-table td.aging-naranja { color: #d97706; }
     .tv-card--list .tv-table td.aging-rojo { color: #dc2626; }
-    .tv-card--list .tv-table td.fecha { white-space: nowrap; }
+    .tv-card--list .tv-table th.area,
+    .tv-card--list .tv-table td.area { width: 6.2rem; }
+    .tv-card--list .tv-table th.ubic,
+    .tv-card--list .tv-table td.ubic { width: 6.6rem; }
+    .tv-card--list .tv-table th.bloque,
+    .tv-card--list .tv-table td.bloque { width: 8.4rem; }
+    .tv-card--list .tv-table th.estado,
+    .tv-card--list .tv-table td.estado { width: 6.4rem; }
+    .tv-card--list .tv-table th.detalle,
+    .tv-card--list .tv-table td.detalle { width: auto; }
     .donut { width: 7.2rem; height: 7.2rem; }
     .legend { font-size: 0.9rem; }
     .legend p { margin: 0.25rem 0; }
@@ -492,7 +510,7 @@
         <div class="tv-card tv-card--list">
           <h2 style="margin:0 0 0.45rem;font-size:1rem">Incidencias</h2>
           <table class="tv-table">
-            <thead><tr><th>Fecha y hora</th><th class="aging">Aging</th><th>Área</th><th>Ubicación</th><th>Bloque</th><th>Detalle</th><th>Estado</th></tr></thead>
+            <thead><tr><th class="fecha">Fecha y hora</th><th class="aging">Aging</th><th class="area">Área</th><th class="ubic">Ubicación</th><th class="bloque">Bloque</th><th class="detalle">Detalle</th><th class="estado">Estado</th></tr></thead>
             <tbody id="tvRows"></tbody>
           </table>
         </div>
@@ -727,9 +745,9 @@
         var cls = r.estado === "resuelta" ? "ok" : "wait";
         if (!list.length) { st = "—"; cls = ""; }
         return '<tr><td class="fecha">' + fechaHora(r.at) + '</td><td class="aging' + agingClase(r.at) + '">' + agingDias(r.at) +
-          '</td><td>' + (r.nave || "—") + '</td><td>' + (r.ubicacion || "—") + '</td><td class="bloque-' + (r.bloque || "") + '">' +
-          (list.length ? nombreBloque(r.bloque) : "—") + '</td><td>' + r.detalle +
-          '</td><td class="pill ' + cls + '">' + st + '</td></tr>';
+          '</td><td class="area">' + (r.nave || "—") + '</td><td class="ubic">' + (r.ubicacion || "—") + '</td><td class="bloque bloque-' + (r.bloque || "") + '">' +
+          (list.length ? nombreBloque(r.bloque) : "—") + '</td><td class="detalle">' + r.detalle +
+          '</td><td class="estado pill ' + cls + '">' + st + '</td></tr>';
       }).join("");
       var pct = c.total ? Math.round((c.resuelta / c.total) * 100) : 0;
       var procesoPct = 100 - pct;

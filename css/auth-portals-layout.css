@@ -991,7 +991,7 @@ html[data-theme="light"] .auth-hub-link {
   pointer-events: none;
 }
 .hub-drawer.open {
-  transform: translateX(0);
+  transform: none;
   pointer-events: auto;
 }
 .hub-drawer-panel {
@@ -999,6 +999,10 @@ html[data-theme="light"] .auth-hub-link {
   margin: 0;
   border-radius: 0;
   padding: 1.25rem 1.1rem 1.5rem;
+}
+.hub-drawer-panel.auth-hero-panel {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 .hub-drawer .auth-hero-head--hub {
   display: flex;
@@ -1009,13 +1013,34 @@ html[data-theme="light"] .auth-hub-link {
 }
 body.executive-ui .hub-drawer .auth-welcome-line,
 .hub-drawer .auth-welcome-line {
-  margin: 0 0 0.12rem;
-  font-size: 1.05rem;
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: 0.01em !important;
+  margin: 0 0 2px;
+  font-family: "Segoe UI", "Source Sans 3", system-ui, sans-serif !important;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 26px;
+  letter-spacing: 0 !important;
   text-transform: none;
   color: #f0a202 !important;
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+  text-rendering: auto;
+  font-synthesis: none;
+}
+.hub-drawer .auth-portals-title {
+  font-family: "Segoe UI", "Source Sans 3", system-ui, sans-serif !important;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0 !important;
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+  text-rendering: auto;
+}
+.hub-drawer .jc-logo-img--portal {
+  width: 48px;
+  height: 48px;
+  max-width: 48px;
+  max-height: 48px;
 }
 .hub-drawer .auth-portals-grid--hub {
   grid-template-columns: 1fr;

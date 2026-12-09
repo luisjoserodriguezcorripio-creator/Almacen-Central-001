@@ -240,8 +240,11 @@
     .tv-kpi.proceso { box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.35); }
     .tv-kpi.resuelta { box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.35); }
     .bar { display: grid; grid-template-columns: 9.5rem 1fr 2rem; gap: 0.45rem; align-items: center; margin: 0.45rem 0; }
-    .track { height: 1.35rem; background: rgba(148,163,184,0.15); border-radius: 8px; overflow: hidden; }
-    .track span { display: block; height: 100%; border-radius: 8px; min-width: 0; }
+    .track { height: 1.35rem; background: rgba(148,163,184,0.15); border-radius: 8px; overflow: hidden; display: flex; }
+    .track i { display: block; height: 100%; min-width: 0; }
+    .track i:first-child { border-radius: 8px 0 0 8px; }
+    .track i:last-child { border-radius: 0 8px 8px 0; }
+    .track i:only-child { border-radius: 8px; }
     .donut-wrap { display: flex; gap: 1rem; align-items: center; }
     .pie-row { display: flex; align-items: center; gap: 1rem; min-width: 0; }
     .tv-filters { display: flex; flex-direction: column; justify-content: center; gap: 0.7rem; }
@@ -656,15 +659,28 @@
         return true;
       });
     }
+    function contarBloque(list, id, estado) {
+      return list.filter(function (r) { return r.bloque === id && r.estado === estado; }).length;
+    }
     function renderTv() {
+      var todo = load().filter(function (r) {
+        var bloque = document.getElementById("tvFiltroBloque").value;
+        return !bloque || r.bloque === bloque;
+      });
       var list = filtrarTv(load());
       var c = counts(list);
-      var max = Math.max(c.seguridad, c.inventario, c.sugerido, 1);
+      var max = 1;
+      BLOQUES.forEach(function (b) {
+        max = Math.max(max, contarBloque(todo, b.id, "proceso") + contarBloque(todo, b.id, "resuelta"));
+      });
       document.getElementById("tvBars").innerHTML = BLOQUES.map(function (b) {
-        var n = c[b.id] || 0;
-        var w = Math.round((n / max) * 100);
+        var pend = contarBloque(todo, b.id, "proceso");
+        var res = contarBloque(todo, b.id, "resuelta");
+        var segs = "";
+        if (pend) segs += '<i style="width:' + Math.round((pend / max) * 100) + '%;background:' + b.color + '"></i>';
+        if (res) segs += '<i style="width:' + Math.round((res / max) * 100) + '%;background:#34d399"></i>';
         return '<div class="bar"><span>' + nombreBloque(b.id) + '</span>' +
-          '<div class="track"><span style="width:' + w + '%;background:' + b.color + '"></span></div><b>' + n + '</b></div>';
+          '<div class="track">' + segs + '</div><b>' + (pend + res) + '</b></div>';
       }).join("");
       var vacio = { nave: "—", ubicacion: "—", bloque: "seguridad", detalle: "Sin incidencias con ese filtro", estado: "proceso" };
       document.getElementById("tvRows").innerHTML = (list.length ? list : [vacio]).map(function (r) {

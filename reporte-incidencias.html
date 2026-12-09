@@ -390,7 +390,11 @@
         <button type="button" class="ghost" id="qrBack">Volver</button>
       </div>
       <form class="card form-card" id="reportForm">
-          <p class="muted">Seleccione el área, la ubicación y el bloque. Luego detalle la incidencia y escriba su nombre y apellido.</p>
+          <p class="muted">Elija qué desea reportar. Luego seleccione el área y la ubicación, detalle la incidencia y escriba su nombre y apellido.</p>
+          <div class="field field--bloque">
+            <span>¿Qué desea reportar?</span>
+            <div class="blocks" id="blockList"></div>
+          </div>
           <div class="pair">
             <label class="field"><span>Área</span>
               <select id="nave">
@@ -417,10 +421,6 @@
                 <option>Paletas</option>
               </select>
             </label>
-          </div>
-          <div class="field field--bloque">
-            <span>Bloque a reportar</span>
-            <div class="blocks" id="blockList"></div>
           </div>
           <label class="field"><span>Detalle de la incidencia</span>
             <textarea id="detalle" placeholder="Qué vio en el almacén" maxlength="400"></textarea>
@@ -861,9 +861,9 @@
       var detalle = document.getElementById("detalle").value.trim();
       var nombre = document.getElementById("nombre").value.trim();
       var err = document.getElementById("formErr");
+      if (!bloque) { err.textContent = "Seleccione qué desea reportar."; return; }
       if (!nave) { err.textContent = "Seleccione el área."; return; }
       if (!ubicacion) { err.textContent = "Seleccione la ubicación."; return; }
-      if (!bloque) { err.textContent = "Seleccione el bloque a reportar."; return; }
       if (detalle.length < 8) { err.textContent = "Escriba el detalle de la incidencia."; return; }
       if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñ]{2,}(?:\s+[A-Za-zÁÉÍÓÚáéíóúÑñ]{2,})+$/.test(nombre)) {
         err.textContent = "Escriba nombre y apellido.";

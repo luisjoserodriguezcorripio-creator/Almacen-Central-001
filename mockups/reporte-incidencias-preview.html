@@ -123,7 +123,7 @@
     .choice span { color: #cbd5e1; font-size: 0.92rem; line-height: 1.4; }
     .choice em { display: block; margin-top: 0.9rem; font-style: normal; font-weight: 800; color: #f5c451; }
     .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-    .form-card { max-width: 720px; margin: 0 auto; }
+    .form-card { max-width: 980px; margin: 0 auto; }
 
     /* QR + form */
     .report-layout { display: grid; grid-template-columns: 280px 1fr; gap: 1rem; align-items: start; }
@@ -161,13 +161,15 @@
       padding: 0 0.75rem; font-size: 0.95rem; background: #fff; color: var(--ink);
     }
     textarea { height: 96px; padding: 0.65rem 0.75rem; resize: vertical; }
-    .blocks { display: grid; grid-template-columns: 1fr; gap: 0.45rem; }
+    .blocks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; }
     .block {
-      display: flex; align-items: center; gap: 0.55rem;
-      border: 1px solid var(--line); border-radius: 12px; padding: 0.65rem 0.75rem;
+      display: flex; align-items: center; gap: 0.45rem;
+      min-height: 64px;
+      border: 1px solid var(--line); border-radius: 12px; padding: 0.55rem 0.7rem;
       background: #fff; cursor: pointer; text-align: left; color: inherit; font-weight: 700;
+      line-height: 1.25; font-size: 0.92rem;
     }
-    .block i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .block i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
     .block.is-on { border-color: #2563eb; background: #eff6ff; }
     .lock {
       height: 42px; display: flex; align-items: center; padding: 0 0.75rem;

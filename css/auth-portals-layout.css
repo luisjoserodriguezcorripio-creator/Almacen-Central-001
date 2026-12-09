@@ -236,6 +236,19 @@ body.auth-locked:has(.auth-layout--hub-news) .auth-video-scrim {
   color: #ff8a80;
 }
 
+.auth-portal-card--incidencias .auth-portal-icon--incidencias,
+.auth-layout--hub.auth-layout--portals-only .auth-portal-card--incidencias .auth-portal-icon--incidencias,
+.hub-drawer .auth-portal-card--incidencias .auth-portal-icon--incidencias {
+  font-size: 1.45rem !important;
+  background: linear-gradient(145deg, #9a3412 0%, #ea580c 55%, #c2410c 100%);
+  border-color: rgba(251, 146, 60, 0.55);
+  box-shadow: 0 4px 16px rgba(234, 88, 12, 0.28);
+}
+
+.auth-portal-card--incidencias .auth-portal-cta {
+  color: #fdba74;
+}
+
 .auth-portal-card--udm .auth-portal-icon--udm,
 .auth-layout--hub.auth-layout--portals-only .auth-portal-card--udm .auth-portal-icon--udm,
 .hub-drawer .auth-portal-card--udm .auth-portal-icon--udm {

@@ -163,12 +163,13 @@
     }
     textarea { height: 96px; padding: 0.65rem 0.75rem; resize: vertical; }
     .field--bloque { margin-bottom: 2.15rem; }
+    .field--bloque > span { display: block; text-align: center; }
     .blocks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; }
     .block {
-      display: flex; align-items: center; gap: 0.45rem;
-      min-height: 64px;
+      display: flex; align-items: center; justify-content: center; gap: 0.45rem;
+      min-height: 64px; width: 100%;
       border: 1px solid var(--line); border-radius: 12px; padding: 0.55rem 0.7rem;
-      background: #fff; cursor: pointer; text-align: left; color: inherit; font-weight: 700;
+      background: #fff; cursor: pointer; text-align: center; color: inherit; font-weight: 700;
       line-height: 1.25; font-size: 0.92rem;
     }
     .block i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }

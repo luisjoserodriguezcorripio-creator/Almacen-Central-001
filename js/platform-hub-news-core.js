@@ -5,7 +5,18 @@
   'use strict';
 
   var LS_KEY = 'almacen_hub_news';
-  var SEED_VERSION = 16;
+  var SEED_VERSION = 17;
+  var RETIRED_IDS = { seed_portal_ops: true, seed_portal_turnos: true };
+  var RETIRED_THEMES = { ops: true, turnos: true };
+
+  function dropRetired(items) {
+    return (items || []).filter(function (item) {
+      if (!item) return false;
+      if (RETIRED_IDS[item.id]) return false;
+      if (RETIRED_THEMES[item.theme]) return false;
+      return true;
+    });
+  }
 
   function findSeedForItem(item, seeds) {
     if (!item) return null;
@@ -45,7 +56,7 @@
       });
       if (!exists) merged.push(Object.assign({}, seed));
     });
-    return activeItems(merged);
+    return activeItems(dropRetired(merged));
   }
 
   function defaultSeedItems() {
@@ -61,30 +72,6 @@
         imageUrl: 'assets/img/login-dispatch-poster.jpg',
         linkUrl: 'despacho.html',
         theme: 'despacho'
-      },
-      {
-        id: 'seed_portal_ops',
-        title: 'Operaciones de Piso',
-        body: 'Qué puedes hacer:\n• Registrar y seguir averías de piso\n• Auditorías 5S, seguridad y equipos\n• Monitoreo de temperatura y módulos en vivo',
-        publishedAt: '2026-06-17T11:00:00.000Z',
-        publishedBy: 'Almacén Central 001',
-        active: true,
-        pinned: true,
-        imageUrl: 'assets/img/login-averias-poster.jpg',
-        linkUrl: 'averias.html',
-        theme: 'ops'
-      },
-      {
-        id: 'seed_portal_turnos',
-        title: 'Control de Turnos de Despacho',
-        body: 'Qué puedes hacer:\n• Elegir trámite: despacho, liquidación o nota de crédito\n• Pedir turno desde el celular sin hacer fila\n• Recibir aviso con voz y alarma cuando sea su turno\n\nCarteles PDF en Escritorio\\Turnos-Imprimir-DC: QR chofer, pasos chofer, QR supervisor y pasos supervisor (separados).',
-        publishedAt: '2026-06-16T10:00:00.000Z',
-        publishedBy: 'Almacén Central 001',
-        active: true,
-        pinned: true,
-        imageUrl: 'assets/img/turnos-hub-poster.jpg',
-        linkUrl: 'turnos.html',
-        theme: 'turnos'
       },
       {
         id: 'seed_portal_agenda',
@@ -185,7 +172,7 @@
         items = refreshSeedCopy(ensurePortalSeeds(items));
         writeLocal(items);
       }
-      return items;
+      return dropRetired(items);
     } catch (e) {
       return defaultSeedItems();
     }

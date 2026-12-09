@@ -491,7 +491,7 @@
         <div class="tv-card tv-card--list">
           <h2 style="margin:0 0 0.45rem;font-size:1rem">Incidencias</h2>
           <table class="tv-table">
-            <thead><tr><th>Área</th><th>Ubicación</th><th>Bloque</th><th>Detalle</th><th>Estado</th><th>Fecha y hora</th><th class="aging">Aging</th></tr></thead>
+            <thead><tr><th>Fecha y hora</th><th class="aging">Aging</th><th>Área</th><th>Ubicación</th><th>Bloque</th><th>Detalle</th><th>Estado</th></tr></thead>
             <tbody id="tvRows"></tbody>
           </table>
         </div>
@@ -714,10 +714,10 @@
         var st = r.estado === "resuelta" ? "Resuelto" : "En proceso";
         var cls = r.estado === "resuelta" ? "ok" : "wait";
         if (!list.length) { st = "—"; cls = ""; }
-        return '<tr><td>' + (r.nave || "—") + '</td><td>' + (r.ubicacion || "—") + '</td><td class="bloque-' + (r.bloque || "") + '">' +
+        return '<tr><td class="fecha">' + fechaHora(r.at) + '</td><td class="aging">' + agingDias(r.at) +
+          '</td><td>' + (r.nave || "—") + '</td><td>' + (r.ubicacion || "—") + '</td><td class="bloque-' + (r.bloque || "") + '">' +
           (list.length ? nombreBloque(r.bloque) : "—") + '</td><td>' + r.detalle +
-          '</td><td class="pill ' + cls + '">' + st + '</td><td class="fecha">' + fechaHora(r.at) +
-          '</td><td class="aging">' + agingDias(r.at) + '</td></tr>';
+          '</td><td class="pill ' + cls + '">' + st + '</td></tr>';
       }).join("");
       var pct = c.total ? Math.round((c.resuelta / c.total) * 100) : 0;
       var procesoPct = 100 - pct;

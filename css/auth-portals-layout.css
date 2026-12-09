@@ -239,8 +239,10 @@ body.auth-locked:has(.auth-layout--hub-news) .auth-video-scrim {
 .auth-portal-card--incidencias .auth-portal-icon--incidencias,
 .auth-layout--hub.auth-layout--portals-only .auth-portal-card--incidencias .auth-portal-icon--incidencias,
 .hub-drawer .auth-portal-card--incidencias .auth-portal-icon--incidencias {
-  font-size: 1.45rem !important;
-  background: linear-gradient(145deg, #9a3412 0%, #ea580c 55%, #c2410c 100%);
+  font-size: 0 !important;
+  background:
+    linear-gradient(135deg, rgba(0, 0, 0, 0.16), rgba(234, 88, 12, 0.12)),
+    url('../assets/img/portal-incidencias.jpg') center / cover no-repeat;
   border-color: rgba(251, 146, 60, 0.55);
   box-shadow: 0 4px 16px rgba(234, 88, 12, 0.28);
 }
@@ -339,10 +341,16 @@ body.auth-locked:has(.auth-layout--hub-news) .auth-video-scrim {
   border-color: rgba(212, 160, 23, 0.42);
 }
 
-.auth-layout--hub.auth-layout--portals-only .auth-portal-card--kpi .auth-portal-icon--kpi {
-  background: linear-gradient(145deg, #d4a017, #9a6f0c);
-  color: #0c121c;
-  font-weight: 800;
+.auth-portal-card--kpi .auth-portal-icon--kpi,
+.auth-layout--hub.auth-layout--portals-only .auth-portal-card--kpi .auth-portal-icon--kpi,
+.hub-drawer .auth-portal-card--kpi .auth-portal-icon--kpi {
+  font-size: 0 !important;
+  color: transparent;
+  background:
+    linear-gradient(135deg, rgba(0, 0, 0, 0.18), rgba(124, 58, 237, 0.1)),
+    url('../assets/img/portal-kpi.jpg') center / cover no-repeat;
+  border-color: rgba(251, 146, 60, 0.45);
+  box-shadow: 0 4px 16px rgba(234, 88, 12, 0.2);
 }
 
 .auth-layout--hub.auth-layout--portals-only .auth-portals-grid--hub .auth-portal-card:hover {

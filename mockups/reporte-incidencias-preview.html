@@ -161,6 +161,7 @@
       padding: 0 0.75rem; font-size: 0.95rem; background: #fff; color: var(--ink);
     }
     textarea { height: 96px; padding: 0.65rem 0.75rem; resize: vertical; }
+    .field--bloque { margin-bottom: 2.15rem; }
     .blocks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; }
     .block {
       display: flex; align-items: center; gap: 0.45rem;
@@ -326,7 +327,7 @@
               </select>
             </label>
           </div>
-          <div class="field">
+          <div class="field field--bloque">
             <span>Bloque a reportar</span>
             <div class="blocks" id="blockList"></div>
           </div>

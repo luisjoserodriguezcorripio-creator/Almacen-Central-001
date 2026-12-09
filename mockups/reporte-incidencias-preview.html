@@ -209,11 +209,13 @@
     td.aging { font-weight: 800; }
     td.aging-naranja { color: #d97706; }
     td.aging-rojo { color: #dc2626; }
-    .del-btn { font-size: 0.75rem; padding: 0.35rem 0.55rem; color: #b91c1c; border-color: #fecaca; background: #fff; }
-    .row-actions { display: flex; gap: 0.35rem; flex-wrap: wrap; }
-    .status-btn { font-size: 0.75rem; padding: 0.35rem 0.5rem; background: #f8fafc; border: 1px solid var(--line); }
+    #view-admin td.fecha, .tv-card--list .tv-table td.fecha { white-space: nowrap; }
+    .f-hora { margin-left: 0.55rem; }
+    .row-actions { display: flex; flex-wrap: nowrap; gap: 0.35rem; align-items: center; }
+    .status-btn { font-size: 0.75rem; padding: 0.35rem 0.5rem; background: #f8fafc; border: 1px solid var(--line); white-space: nowrap; }
     .status-btn.is-on.wait { background: #fff7ed; color: #9a3412; border-color: #fdba74; }
     .status-btn.is-on.ok { background: #ecfdf5; color: #047857; border-color: #6ee7b7; }
+    .status-btn.del { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
 
     /* TV */
     body:has(#view-tv.is-on) .banner { display: none; }
@@ -484,7 +486,7 @@
         <table>
           <thead>
             <tr>
-              <th>Fecha y hora</th><th class="aging">Aging</th><th>Área</th><th>Ubicación</th><th>Bloque</th><th>Detalle</th><th>Reporta</th><th>Seguimiento</th><th></th>
+              <th>Fecha y hora</th><th class="aging">Aging</th><th>Área</th><th>Ubicación</th><th>Bloque</th><th>Detalle</th><th>Reporta</th><th>Seguimiento</th>
             </tr>
           </thead>
           <tbody id="adminRows"></tbody>
@@ -596,7 +598,8 @@
     function fechaHora(iso) {
       var parts = partesSD(iso);
       if (!parts) return "—";
-      return parts.day + "-" + MESES[Number(parts.month) - 1] + "-" + String(parts.year).slice(-2) + " " + parts.hour + ":" + parts.minute;
+      return '<span>' + parts.day + "-" + MESES[Number(parts.month) - 1] + "-" + String(parts.year).slice(-2) +
+        '</span><span class="f-hora">' + parts.hour + ":" + parts.minute + "</span>";
     }
     function agingNumero(iso) {
       var d = new Date(iso);
@@ -762,16 +765,17 @@
         '<article class="kpi"><b>' + c.total + '</b><span>Reportes</span></article>' +
         '<article class="kpi"><b>' + c.proceso + '</b><span>En proceso</span></article>' +
         '<article class="kpi"><b>' + c.resuelta + '</b><span>Resueltas</span></article>';
-      var vacio = '<tr><td colspan="9">Sin reportes en ese mes y año.</td></tr>';
+      var vacio = '<tr><td colspan="8">Sin reportes en ese mes y año.</td></tr>';
       document.getElementById("adminRows").innerHTML = list.length ? list.map(function (r) {
         var b = bloqueDe(r.bloque);
-        return '<tr><td>' + fechaHora(r.at) + '</td><td class="aging' + agingClase(r.at) + '">' + agingDias(r.at) +
+        return '<tr><td class="fecha">' + fechaHora(r.at) + '</td><td class="aging' + agingClase(r.at) + '">' + agingDias(r.at) +
           '</td><td>' + (r.nave || "—") + '</td><td>' + (r.ubicacion || "—") + '</td>' +
           '<td class="pill ' + r.bloque + '">' + b.label + '</td><td>' + r.detalle + '</td><td>' + r.nombre + '</td>' +
           '<td><div class="row-actions">' +
           '<button type="button" class="status-btn wait' + (r.estado === "proceso" ? " is-on" : "") + '" data-id="' + r.id + '" data-estado="proceso">En proceso</button>' +
           '<button type="button" class="status-btn ok' + (r.estado === "resuelta" ? " is-on" : "") + '" data-id="' + r.id + '" data-estado="resuelta">Resuelta</button>' +
-          '</div></td><td><button type="button" class="del-btn" data-del="' + r.id + '">Eliminar</button></td></tr>';
+          '<button type="button" class="status-btn del" data-del="' + r.id + '">Eliminar</button>' +
+          '</div></td></tr>';
       }).join("") : vacio;
     }
     document.getElementById("adminMes").addEventListener("change", renderAdmin);

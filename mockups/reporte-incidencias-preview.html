@@ -241,11 +241,15 @@
     .tv-kpi.resuelta { box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.35); }
     .bar { display: grid; grid-template-columns: 9.5rem 1fr; gap: 0.55rem; align-items: center; margin: 0.45rem 0; }
     .track { position: relative; height: 1.55rem; background: rgba(148,163,184,0.15); border-radius: 8px; overflow: hidden; display: flex; }
-    .track b {
-      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-      color: #fff; font-size: 0.86rem; text-shadow: 0 1px 2px rgba(0,0,0,0.45); pointer-events: none;
+    .track b { pointer-events: none; }
+    .track i {
+      display: flex; align-items: center; justify-content: center;
+      height: 100%; min-width: 0; position: relative;
     }
-    .track i { display: block; height: 100%; min-width: 0; }
+    .track i b {
+      position: static; inset: auto; color: #fff; font-size: 0.82rem;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+    }
     .track i:first-child { border-radius: 8px 0 0 8px; }
     .track i:last-child { border-radius: 0 8px 8px 0; }
     .track i:only-child { border-radius: 8px; }
@@ -456,7 +460,7 @@
             <div id="tvBars"></div>
           </div>
           <div class="tv-card tv-card--pie">
-            <h2 style="margin:0 0 0.6rem;font-size:1rem">En proceso y resueltas</h2>
+            <h2 style="margin:0 0 0.6rem;font-size:1rem">Resueltas</h2>
             <div class="donut-wrap">
               <svg class="donut" viewBox="0 0 42 42" id="donut" aria-hidden="true"></svg>
               <div class="legend" id="donutLegend"></div>
@@ -680,10 +684,10 @@
         var pend = contarBloque(list, b.id, "proceso");
         var res = contarBloque(list, b.id, "resuelta");
         var segs = "";
-        if (pend) segs += '<i style="width:' + Math.round((pend / max) * 100) + '%;background:' + b.color + '"></i>';
-        if (res) segs += '<i style="width:' + Math.round((res / max) * 100) + '%;background:#34d399"></i>';
+        if (pend) segs += '<i style="width:' + Math.round((pend / max) * 100) + '%;background:' + b.color + '"><b>' + pend + '</b></i>';
+        if (res) segs += '<i style="width:' + Math.round((res / max) * 100) + '%;background:#34d399"><b>' + res + '</b></i>';
         return '<div class="bar"><span>' + nombreBloque(b.id) + '</span>' +
-          '<div class="track">' + segs + '<b>' + (pend + res) + '</b></div></div>';
+          '<div class="track">' + segs + '</div></div>';
       }).join("");
       var vacio = { nave: "—", ubicacion: "—", bloque: "seguridad", detalle: "Sin incidencias con ese filtro", estado: "proceso" };
       document.getElementById("tvRows").innerHTML = (list.length ? list : [vacio]).map(function (r) {
@@ -694,16 +698,16 @@
           (list.length ? nombreBloque(r.bloque) : "—") + '</td><td>' + r.detalle +
           '</td><td class="pill ' + cls + '">' + st + '</td></tr>';
       }).join("");
-      var resPct = c.total ? Math.round((c.resuelta / c.total) * 100) : 0;
-      var pendPct = c.total ? 100 - resPct : 0;
+      var pct = c.total ? Math.round((c.resuelta / c.total) * 100) : 0;
+      var procesoPct = 100 - pct;
       document.getElementById("donut").innerHTML =
         '<circle cx="21" cy="21" r="15.915" fill="none" stroke="#1e293b" stroke-width="6"></circle>' +
-        (pendPct ? '<circle cx="21" cy="21" r="15.915" fill="none" stroke="#ea580c" stroke-width="6" stroke-dasharray="' + pendPct + ' ' + (100 - pendPct) + '" stroke-dashoffset="25"></circle>' : '') +
-        (resPct ? '<circle cx="21" cy="21" r="15.915" fill="none" stroke="#34d399" stroke-width="6" stroke-dasharray="' + resPct + ' ' + (100 - resPct) + '" stroke-dashoffset="' + (25 - pendPct) + '"></circle>' : '') +
-        '<text x="21" y="23" text-anchor="middle" fill="#f8fafc" font-size="7" font-weight="800" font-family="DM Sans, sans-serif">' + resPct + '%</text>';
+        '<circle cx="21" cy="21" r="15.915" fill="none" stroke="#34d399" stroke-width="6" stroke-dasharray="' + pct + ' ' + (100 - pct) + '" stroke-dashoffset="25"></circle>' +
+        '<text x="21" y="23" text-anchor="middle" fill="#f8fafc" font-size="7" font-weight="800" font-family="DM Sans, sans-serif">' + pct + '%</text>';
       document.getElementById("donutLegend").innerHTML =
-        '<p><i class="dot" style="background:#ea580c"></i>' + c.proceso + ' en proceso</p>' +
-        '<p><i class="dot" style="background:#34d399"></i>' + c.resuelta + ' resueltas · ' + resPct + '%</p>';
+        '<p><i class="dot" style="background:#fbbf24"></i>' + c.proceso + ' en proceso</p>' +
+        '<p><i class="dot" style="background:#34d399"></i>' + c.resuelta + ' resueltas · ' + pct + '%</p>' +
+        '<p style="color:#94a3b8">' + procesoPct + '% sigue abierto</p>';
     }
   </script>
 </body>

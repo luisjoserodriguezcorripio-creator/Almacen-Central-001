@@ -466,7 +466,7 @@
     <div class="shell">
       <div class="top">
         <div>
-          <p class="muted" style="margin:0">Admin · seguimiento</p>
+          <p class="muted" style="margin:0">Admin · seguimiento · <span id="vivoEstado">conectando</span></p>
           <h1>Incidencias del almacén</h1>
         </div>
         <div style="display:flex;gap:0.45rem">
@@ -546,6 +546,17 @@
   </section>
 
   <script>
+    window.PlatformSecurity = window.PlatformSecurity || {};
+    window.PlatformSecurity.configUrl = function () {
+      var path = location.pathname || "";
+      var cut = path.indexOf("/mockups/");
+      var root = cut >= 0 ? path.slice(0, cut) : "";
+      if (!root && location.hostname.indexOf("github.io") >= 0) root = "/Almacen-Central-001";
+      return (root || "") + "/data/site-config.json";
+    };
+  </script>
+  <script src="../js/platform-firebase-bridge.js?v=7"></script>
+  <script>
     var BLOQUES = [
       { id: "seguridad", label: "Incidencia de seguridad", color: "#d97706" },
       { id: "inventario", label: "Incidencia de inventario", color: "#0284c7" },
@@ -572,6 +583,184 @@
       } catch (e) { return seed(); }
     }
     function save(list) { localStorage.setItem(KEY, JSON.stringify(list)); }
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    var NUBE = "platform/incidencias";
+    var nubeDoc = { items: [], deleted: {} };
+    var nubeLista = false;
+    var primeraCarga = true;
+    var idsVistos = {};
+    var firmaNube = "";
+    var vocesCola = [];
+    function mergeDocs(remote, local) {
+      function asDoc(d) {
+        if (!d || typeof d !== "object" || Array.isArray(d)) return { items: [], deleted: {} };
+        return {
+          items: Array.isArray(d.items) ? d.items : [],
+          deleted: d.deleted && typeof d.deleted === "object" ? d.deleted : {}
+        };
+      }
+      remote = asDoc(remote);
+      local = asDoc(local);
+      var items = {};
+      function put(r) {
+        if (!r || !r.id) return;
+        var prev = items[r.id];
+        var t = Date.parse(r.updatedAt || r.at || 0) || 0;
+        var pt = prev ? (Date.parse(prev.updatedAt || prev.at || 0) || 0) : -1;
+        if (!prev || t >= pt) items[r.id] = r;
+      }
+      remote.items.forEach(put);
+      local.items.forEach(put);
+      var deleted = {};
+      Object.keys(remote.deleted).forEach(function (id) { deleted[id] = remote.deleted[id]; });
+      Object.keys(local.deleted).forEach(function (id) { deleted[id] = local.deleted[id]; });
+      Object.keys(deleted).forEach(function (id) {
+        var item = items[id];
+        var dt = Date.parse(deleted[id]) || 0;
+        var it = item ? (Date.parse(item.updatedAt || item.at || 0) || 0) : 0;
+        if (!item || dt >= it) delete items[id];
+        else delete deleted[id];
+      });
+      var cutoff = Date.now() - 30 * 86400000;
+      Object.keys(deleted).forEach(function (id) {
+        if ((Date.parse(deleted[id]) || 0) < cutoff) delete deleted[id];
+      });
+      return {
+        items: Object.keys(items).map(function (k) { return items[k]; }),
+        deleted: deleted
+      };
+    }
+    function firmaDe(doc) {
+      return ((doc && doc.items) || []).map(function (r) {
+        return r.id + "|" + (r.estado || "") + "|" + (r.updatedAt || r.at || "");
+      }).sort().join("~");
+    }
+    function marcarVivo(texto, ok) {
+      var el = document.getElementById("vivoEstado");
+      if (!el) return;
+      el.textContent = texto;
+      el.style.color = ok ? "#059669" : "#b45309";
+    }
+    function prepararVoz() {
+      if (!window.speechSynthesis) return;
+      try {
+        var u = new SpeechSynthesisUtterance(" ");
+        u.lang = "es-DO";
+        u.volume = 0.01;
+        window.speechSynthesis.resume();
+        window.speechSynthesis.speak(u);
+      } catch (e) { /* el navegador puede bloquear el audio hasta el clic */ }
+    }
+    function anunciar(r) {
+      if (!window.speechSynthesis || !adminOn) return;
+      var texto = "Nuevo reporte de incidencia. " + bloqueDe(r.bloque).label + ". " +
+        (r.nave || "") + ", " + (r.ubicacion || "") + ". Reporta " + (r.nombre || "") + ".";
+      var u = new SpeechSynthesisUtterance(texto);
+      u.lang = "es-DO";
+      u.rate = 0.96;
+      var voices = window.speechSynthesis.getVoices() || [];
+      var elegida = null;
+      for (var i = 0; i < voices.length; i++) {
+        var lang = String(voices[i].lang || "").toLowerCase();
+        if (lang.indexOf("es") === 0) {
+          elegida = voices[i];
+          if (lang.indexOf("es-do") === 0 || lang.indexOf("es-mx") === 0 || lang.indexOf("es-es") === 0) break;
+        }
+      }
+      if (elegida) u.voice = elegida;
+      vocesCola.push(u);
+      u.onend = function () {
+        var n = vocesCola.indexOf(u);
+        if (n >= 0) vocesCola.splice(n, 1);
+      };
+      try {
+        window.speechSynthesis.resume();
+        window.speechSynthesis.speak(u);
+      } catch (e) { /* noop */ }
+    }
+    function aplicarRemoto(doc, silencioso) {
+      if (!doc || !Array.isArray(doc.items)) doc = { items: [], deleted: {} };
+      var sig = firmaDe(doc);
+      var callar = silencioso || primeraCarga;
+      var nuevos = [];
+      if (!callar) {
+        doc.items.forEach(function (r) {
+          if (r && r.id && !idsVistos[r.id]) nuevos.push(r);
+        });
+      }
+      primeraCarga = false;
+      doc.items.forEach(function (r) { if (r && r.id) idsVistos[r.id] = true; });
+      nubeDoc = { items: doc.items.slice(), deleted: Object.assign({}, doc.deleted || {}) };
+      nubeLista = true;
+      marcarVivo("en vivo", true);
+      if (sig === firmaNube) {
+        if (nuevos.length) nuevos.forEach(anunciar);
+        return;
+      }
+      firmaNube = sig;
+      save(doc.items);
+      if (document.getElementById("view-admin").classList.contains("is-on")) renderAdmin();
+      if (document.getElementById("view-tv").classList.contains("is-on")) renderTv();
+      if (nuevos.length) nuevos.forEach(anunciar);
+    }
+    function publicar(list) {
+      var now = new Date().toISOString();
+      (list || []).forEach(function (r) {
+        if (r && !r.updatedAt) r.updatedAt = r.at || now;
+      });
+      nubeDoc = { items: (list || []).slice(), deleted: Object.assign({}, nubeDoc.deleted || {}) };
+      save(nubeDoc.items);
+      firmaNube = firmaDe(nubeDoc);
+      nubeDoc.items.forEach(function (r) { if (r && r.id) idsVistos[r.id] = true; });
+      var bridge = window.PlatformFirebaseBridge;
+      if (!bridge || !bridge.pushCas) {
+        marcarVivo("sin conexión", false);
+        return;
+      }
+      bridge.ensureReady().then(function (db) {
+        if (!db) { marcarVivo("sin conexión", false); return null; }
+        return bridge.pushCas(NUBE, nubeDoc, mergeDocs);
+      }).then(function (r) {
+        if (r && r.ok && r.data) aplicarRemoto(r.data, true);
+        else if (r && r.ok === false) marcarVivo("reintentando", false);
+        else marcarVivo("en vivo", true);
+      }).catch(function () { marcarVivo("reintentando", false); });
+    }
+    function iniciarVivo() {
+      var bridge = window.PlatformFirebaseBridge;
+      if (!bridge || !bridge.ensureReady) { marcarVivo("sin conexión", false); return; }
+      function ciclo() {
+        bridge.pull(NUBE).then(function (val) {
+          if (!nubeLista) {
+            nubeLista = true;
+            if (val && Array.isArray(val.items)) aplicarRemoto(val, true);
+            else {
+              primeraCarga = false;
+              marcarVivo("en vivo", true);
+            }
+            return;
+          }
+          var remote = val && Array.isArray(val.items) ? val : { items: [], deleted: {} };
+          if (!val) return;
+          var merged = mergeDocs(remote, nubeDoc);
+          if (firmaDe(merged) !== firmaDe(remote)) {
+            bridge.pushCas(NUBE, merged, mergeDocs).then(function (r) {
+              aplicarRemoto((r && r.ok && r.data) ? r.data : merged, false);
+            }).catch(function () { marcarVivo("reintentando", false); });
+            return;
+          }
+          aplicarRemoto(remote, false);
+        }).catch(function () { marcarVivo("reintentando", false); });
+      }
+      bridge.ensureReady().then(function (db) {
+        if (!db) { marcarVivo("sin conexión", false); return; }
+        ciclo();
+        window.setInterval(ciclo, 1000);
+      }).catch(function () { marcarVivo("sin conexión", false); });
+    }
     function bloqueDe(id) {
       for (var i = 0; i < BLOQUES.length; i++) if (BLOQUES[i].id === id) return BLOQUES[i];
       return BLOQUES[0];
@@ -657,7 +846,7 @@
     });
     document.getElementById("loginBack").addEventListener("click", function () { show("view-home"); });
     document.getElementById("again").addEventListener("click", function () { show("view-qr"); });
-    document.getElementById("goTv").addEventListener("click", function () { show("view-tv"); });
+    document.getElementById("goTv").addEventListener("click", function () { prepararVoz(); show("view-tv"); });
     document.getElementById("tvFiltroBloque").addEventListener("change", renderTv);
     document.getElementById("tvFiltroEstado").addEventListener("change", renderTv);
     document.getElementById("tvBack").addEventListener("click", function () { show("view-admin"); });
@@ -683,9 +872,11 @@
       }
       err.textContent = "";
       var list = load();
+      var ahora = new Date().toISOString();
       list.unshift({
         id: "i" + Date.now(),
-        at: new Date().toISOString(),
+        at: ahora,
+        updatedAt: ahora,
         nave: nave,
         ubicacion: ubicacion,
         bloque: bloque,
@@ -693,7 +884,7 @@
         nombre: nombre,
         estado: "proceso"
       });
-      save(list);
+      publicar(list);
       document.getElementById("thanksText").textContent =
         nombre + " reportó " + bloqueDe(bloque).label.toLowerCase() + " en " + nave + " · " + ubicacion + ". Quedó en proceso para el admin.";
       document.getElementById("detalle").value = "";
@@ -713,6 +904,7 @@
       document.getElementById("loginErr").textContent = "";
       document.getElementById("clave").value = "";
       adminOn = true;
+      prepararVoz();
       show("view-admin");
     });
 
@@ -770,8 +962,8 @@
       document.getElementById("adminRows").innerHTML = list.length ? list.map(function (r) {
         var b = bloqueDe(r.bloque);
         return '<tr><td class="fecha">' + fechaHora(r.at) + '</td><td class="aging' + agingClase(r.at) + '">' + agingDias(r.at) +
-          '</td><td>' + (r.nave || "—") + '</td><td>' + (r.ubicacion || "—") + '</td>' +
-          '<td class="pill ' + r.bloque + '">' + b.label + '</td><td>' + r.detalle + '</td><td>' + r.nombre + '</td>' +
+          '</td><td>' + esc(r.nave || "—") + '</td><td>' + esc(r.ubicacion || "—") + '</td>' +
+          '<td class="pill ' + r.bloque + '">' + esc(b.label) + '</td><td>' + esc(r.detalle) + '</td><td>' + esc(r.nombre) + '</td>' +
           '<td><div class="row-actions">' +
           '<button type="button" class="status-btn wait' + (r.estado === "proceso" ? " is-on" : "") + '" data-id="' + r.id + '" data-estado="proceso">En proceso</button>' +
           '<button type="button" class="status-btn ok' + (r.estado === "resuelta" ? " is-on" : "") + '" data-id="' + r.id + '" data-estado="resuelta">Resuelta</button>' +
@@ -783,20 +975,25 @@
     document.getElementById("adminAnio").addEventListener("change", renderAdmin);
     document.getElementById("adminRows").addEventListener("click", function (ev) {
       var del = ev.target.closest("[data-del]");
-      if (del) {
+        if (del) {
         if (!window.confirm("¿Eliminar este reporte?")) return;
         var id = del.getAttribute("data-del");
-        save(load().filter(function (r) { return r.id !== id; }));
+        nubeDoc.deleted[id] = new Date().toISOString();
+        publicar(load().filter(function (r) { return r.id !== id; }));
         renderAdmin();
         return;
       }
       var btn = ev.target.closest("[data-id]");
       if (!btn) return;
       var list = load();
+      var marca = new Date().toISOString();
       list.forEach(function (r) {
-        if (r.id === btn.getAttribute("data-id")) r.estado = btn.getAttribute("data-estado");
+        if (r.id === btn.getAttribute("data-id")) {
+          r.estado = btn.getAttribute("data-estado");
+          r.updatedAt = marca;
+        }
       });
-      save(list);
+      publicar(list);
       renderAdmin();
     });
 
@@ -834,8 +1031,8 @@
         var cls = r.estado === "resuelta" ? "ok" : "wait";
         if (!list.length) { st = "—"; cls = ""; }
         return '<tr><td class="fecha">' + fechaHora(r.at) + '</td><td class="aging' + agingClase(r.at) + '">' + agingDias(r.at) +
-          '</td><td class="area">' + (r.nave || "—") + '</td><td class="ubic">' + (r.ubicacion || "—") + '</td><td class="bloque bloque-' + (r.bloque || "") + '">' +
-          (list.length ? nombreBloque(r.bloque) : "—") + '</td><td class="detalle">' + r.detalle +
+          '</td><td class="area">' + esc(r.nave || "—") + '</td><td class="ubic">' + esc(r.ubicacion || "—") + '</td><td class="bloque bloque-' + (r.bloque || "") + '">' +
+          (list.length ? esc(nombreBloque(r.bloque)) : "—") + '</td><td class="detalle">' + esc(r.detalle) +
           '</td><td class="estado pill ' + cls + '">' + st + '</td></tr>';
       }).join("");
       var pct = c.total ? Math.round((c.resuelta / c.total) * 100) : 0;
@@ -848,6 +1045,10 @@
         '<p><i class="dot" style="background:#d97706"></i>' + c.proceso + ' en proceso · ' + procesoPct + '%</p>' +
         '<p><i class="dot" style="background:#34d399"></i>' + c.resuelta + ' resueltas · ' + pct + '%</p>';
     }
+    if (window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = function () { window.speechSynthesis.getVoices(); };
+    }
+    iniciarVivo();
   </script>
 </body>
 </html>

@@ -272,8 +272,9 @@
     .tv-card--list .tv-table td.pill.wait { color: #d97706; font-weight: 800; }
     .tv-card--list .tv-table td.pill.ok { color: #059669; font-weight: 800; }
     .tv-card--list .tv-table th.aging,
-    .tv-card--list .tv-table td.aging { text-align: center; white-space: nowrap; }
-    .tv-card--list .tv-table td.aging { font-weight: 800; }
+    .tv-card--list .tv-table td.aging { text-align: center; white-space: nowrap; font-weight: 800; }
+    .tv-card--list .tv-table td.aging-naranja { color: #d97706; }
+    .tv-card--list .tv-table td.aging-rojo { color: #dc2626; }
     .tv-card--list .tv-table td.fecha { white-space: nowrap; }
     .donut { width: 7.2rem; height: 7.2rem; }
     .legend { font-size: 0.9rem; }
@@ -550,12 +551,23 @@
       });
       return parts.day + "-" + MESES[Number(parts.month) - 1] + "-" + String(parts.year).slice(-2) + " " + parts.hour + ":" + parts.minute;
     }
-    function agingDias(iso) {
+    function agingNumero(iso) {
       var d = new Date(iso);
-      if (!iso || isNaN(d.getTime())) return "—";
+      if (!iso || isNaN(d.getTime())) return null;
       var dias = Math.floor((Date.now() - d.getTime()) / 86400000);
       if (dias < 0) dias = 0;
-      return dias + "d";
+      return dias;
+    }
+    function agingDias(iso) {
+      var dias = agingNumero(iso);
+      return dias == null ? "—" : dias + "d";
+    }
+    function agingClase(iso) {
+      var dias = agingNumero(iso);
+      if (dias == null) return "";
+      if (dias > 5) return " aging-rojo";
+      if (dias > 2) return " aging-naranja";
+      return "";
     }
     function show(id) {
       document.querySelectorAll(".view").forEach(function (v) { v.classList.toggle("is-on", v.id === id); });
@@ -714,7 +726,7 @@
         var st = r.estado === "resuelta" ? "Resuelto" : "En proceso";
         var cls = r.estado === "resuelta" ? "ok" : "wait";
         if (!list.length) { st = "—"; cls = ""; }
-        return '<tr><td class="fecha">' + fechaHora(r.at) + '</td><td class="aging">' + agingDias(r.at) +
+        return '<tr><td class="fecha">' + fechaHora(r.at) + '</td><td class="aging' + agingClase(r.at) + '">' + agingDias(r.at) +
           '</td><td>' + (r.nave || "—") + '</td><td>' + (r.ubicacion || "—") + '</td><td class="bloque-' + (r.bloque || "") + '">' +
           (list.length ? nombreBloque(r.bloque) : "—") + '</td><td>' + r.detalle +
           '</td><td class="pill ' + cls + '">' + st + '</td></tr>';

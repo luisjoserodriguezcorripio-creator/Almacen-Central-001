@@ -663,19 +663,15 @@
       return list.filter(function (r) { return r.bloque === id && r.estado === estado; }).length;
     }
     function renderTv() {
-      var todo = load().filter(function (r) {
-        var bloque = document.getElementById("tvFiltroBloque").value;
-        return !bloque || r.bloque === bloque;
-      });
       var list = filtrarTv(load());
       var c = counts(list);
       var max = 1;
       BLOQUES.forEach(function (b) {
-        max = Math.max(max, contarBloque(todo, b.id, "proceso") + contarBloque(todo, b.id, "resuelta"));
+        max = Math.max(max, contarBloque(list, b.id, "proceso") + contarBloque(list, b.id, "resuelta"));
       });
       document.getElementById("tvBars").innerHTML = BLOQUES.map(function (b) {
-        var pend = contarBloque(todo, b.id, "proceso");
-        var res = contarBloque(todo, b.id, "resuelta");
+        var pend = contarBloque(list, b.id, "proceso");
+        var res = contarBloque(list, b.id, "resuelta");
         var segs = "";
         if (pend) segs += '<i style="width:' + Math.round((pend / max) * 100) + '%;background:' + b.color + '"></i>';
         if (res) segs += '<i style="width:' + Math.round((res / max) * 100) + '%;background:#34d399"></i>';

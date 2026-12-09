@@ -113,7 +113,8 @@
       return '<option value="' + esc(nombre) + '"' + (elegido === nombre ? ' selected' : '') + '>' + esc(nombre) + '</option>';
     }).join('');
     var tabs = (catalog.areas || []).map(function (a) {
-      return '<button type="button" class="agenda-check__tab' + (a.id === area.id ? ' is-on' : '') + '" data-oro-area="' + esc(a.id) + '">' + esc(a.title) + '</button>';
+      var etiqueta = a.id === 'recepcion' ? 'Recepción' : (a.id === 'despacho' ? 'Despacho' : a.title);
+      return '<button type="button" class="agenda-check__tab' + (a.id === area.id ? ' is-on' : '') + '" data-oro-area="' + esc(a.id) + '">' + esc(etiqueta) + '</button>';
     }).join('');
     var turnos = (catalog.turnos || []).map(function (t) {
       return '<option value="' + esc(t) + '"' + (state.turno === t ? ' selected' : '') + '>' + esc(t) + '</option>';
@@ -145,12 +146,15 @@
           '<p class="agenda-check__purpose">' + esc(catalog.purpose) + '</p>' +
           '<p class="agenda-check__purpose">Frecuencia: ' + esc(catalog.frequency) + '</p>' +
         '</header>' +
+        '<div class="agenda-check__area">' +
+          '<p class="agenda-check__area-label">Área</p>' +
+          '<div class="agenda-check__tabs">' + tabs + '</div>' +
+        '</div>' +
         '<div class="agenda-check__meta">' +
           '<label>Supervisor<select data-oro="supervisor" required>' + opciones + '</select></label>' +
           '<label>Turno<select data-oro="turno">' + turnos + '</select></label>' +
           '<label>Fecha<input data-oro="fecha" type="date" value="' + esc(state.fecha) + '"></label>' +
         '</div>' +
-        '<div class="agenda-check__tabs">' + tabs + '</div>' +
         cards +
         '<div class="agenda-check__actions">' +
           '<button type="button" class="btn btn-primary" data-oro-save>Guardar checklist</button>' +

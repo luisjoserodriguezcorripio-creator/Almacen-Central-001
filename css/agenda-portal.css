@@ -1015,10 +1015,21 @@
   background: #fff;
 }
 
+.agenda-check__area {
+  margin-bottom: 0.9rem;
+}
+
+.agenda-check__area-label {
+  margin: 0 0 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ag-muted);
+}
+
 .agenda-check__tabs {
   display: flex;
   gap: 0.5rem;
-  margin-bottom: 0.85rem;
+  margin-bottom: 0;
 }
 
 .agenda-check__tab {

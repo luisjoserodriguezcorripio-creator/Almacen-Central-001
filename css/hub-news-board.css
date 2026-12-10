@@ -189,12 +189,47 @@
 }
 
 .hub-board-carousel__main {
+  position: relative;
   flex: 0 0 var(--hub-card-h);
   height: var(--hub-card-h);
   max-height: var(--hub-card-h);
   min-height: 0;
   display: block;
   overflow: hidden;
+}
+
+button.hub-board-carousel__nav:not(.nav-module-btn) {
+  position: absolute;
+  top: 50%;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.1rem;
+  height: 3.6rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  transform: translateY(-50%);
+  background: rgba(15, 23, 42, 0.78);
+  color: #f8fafc;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  overflow: visible;
+}
+
+.hub-board-carousel__nav--prev { left: 0.7rem; }
+.hub-board-carousel__nav--next { right: 0.7rem; }
+
+button.hub-board-carousel__nav:hover:not(:disabled),
+button.hub-board-carousel__nav:focus-visible,
+button.hub-board-carousel__nav.is-pressed,
+button.hub-board-carousel__nav.is-released {
+  transform: translateY(-50%);
+  background: rgba(30, 64, 175, 0.92);
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
 }
 
 .hub-board-carousel__viewport {

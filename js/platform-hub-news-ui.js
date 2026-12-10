@@ -193,10 +193,20 @@
     startCarousel(carouselFeed, carouselTotal);
   }
 
+  function stepCarousel(delta) {
+    if (!carouselFeed || carouselTotal <= 1) return;
+    setActiveSlide(carouselFeed, carouselIndex + delta, carouselTotal);
+    resetCarouselTimer();
+  }
+
   function bindCarousel(feed, total) {
     if (total <= 1) return;
     feed.addEventListener('mouseenter', function () { carouselPaused = true; });
     feed.addEventListener('mouseleave', function () { carouselPaused = false; });
+    var prev = feed.querySelector('.hub-board-carousel__nav--prev');
+    var next = feed.querySelector('.hub-board-carousel__nav--next');
+    if (prev) prev.addEventListener('click', function () { stepCarousel(-1); });
+    if (next) next.addEventListener('click', function () { stepCarousel(1); });
   }
 
   function renderBoard(items) {
@@ -239,7 +249,16 @@
       html += renderItemHtml(item, i === 0);
     });
 
-    html += '</div></div></div>';
+    html += '</div></div>';
+    if (multi) {
+      html += '<button type="button" class="hub-board-carousel__nav hub-board-carousel__nav--prev" aria-label="Novedad anterior">';
+      html += '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      html += '</button>';
+      html += '<button type="button" class="hub-board-carousel__nav hub-board-carousel__nav--next" aria-label="Novedad siguiente">';
+      html += '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      html += '</button>';
+    }
+    html += '</div>';
 
     if (multi) {
       html += '<p class="hub-board-carousel__counter" aria-live="polite">1 / ' + list.length + '</p>';

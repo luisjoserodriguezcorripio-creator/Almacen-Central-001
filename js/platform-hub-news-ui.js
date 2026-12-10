@@ -266,7 +266,14 @@
       html += '<p class="hub-bday__day">' + esc(String(p.day)) + ' de ' + esc(mes) + '</p>';
       html += '</div>';
     });
-    html += '</div></article>';
+    html += '</div>';
+    html += '<svg class="hub-bday__cake" viewBox="0 0 120 110" aria-hidden="true">';
+    html += '<ellipse cx="60" cy="98" rx="42" ry="8" fill="#fecdd3"/>';
+    html += '<rect x="26" y="58" width="68" height="38" rx="8" fill="#e10600"/>';
+    html += '<rect x="36" y="38" width="48" height="26" rx="8" fill="#fb7185"/>';
+    html += '<rect x="56" y="16" width="6" height="24" fill="#fde68a"/>';
+    html += '<circle cx="59" cy="14" r="5" fill="#f97316"/>';
+    html += '</svg></article>';
     return html;
   }
 

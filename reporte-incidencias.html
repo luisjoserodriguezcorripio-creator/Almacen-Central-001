@@ -227,6 +227,17 @@
     .status-btn.is-on.wait { background: #fff7ed; color: #9a3412; border-color: #fdba74; }
     .status-btn.is-on.ok { background: #ecfdf5; color: #047857; border-color: #6ee7b7; }
     .status-btn.del { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    #view-admin td.edit-cell { cursor: pointer; }
+    #view-admin td.edit-cell:hover { background: #fffbeb; box-shadow: inset 0 0 0 1px #f0a202; }
+    #view-admin td.edit-cell.is-editing { cursor: default; background: #fff; }
+    #view-admin td.edit-cell select,
+    #view-admin td.edit-cell input,
+    #view-admin td.edit-cell textarea {
+      width: 100%; box-sizing: border-box; font: inherit; color: var(--ink);
+      border: 1px solid #f0a202; border-radius: 8px; padding: 0.35rem 0.45rem; background: #fff;
+    }
+    #view-admin td.edit-cell textarea { min-height: 4.5rem; resize: vertical; }
+    #view-admin td.edit-cell .edit-err { display: block; margin-top: 0.25rem; color: #b91c1c; font-size: 0.72rem; font-weight: 700; }
 
     /* TV */
     body:has(#view-tv.is-on) .banner { display: none; }
@@ -478,6 +489,7 @@
         <div>
           <p class="muted" style="margin:0">Admin · seguimiento · <span id="vivoEstado">conectando</span></p>
           <h1>Incidencias del almacén</h1>
+          <p class="muted" style="margin:0.2rem 0 0">Clic en área, ubicación, bloque, detalle o quien reporta para corregir un error.</p>
         </div>
         <div style="display:flex;gap:0.45rem">
           <button type="button" class="primary" id="goTv">Proyectar TV</button>
@@ -567,6 +579,8 @@
   </script>
   <script src="js/platform-firebase-bridge.js?v=7"></script>
   <script>
+    var AREAS = ["-", "Nave 1", "Nave 2", "Nave 3", "Frío 1", "Frío 2"];
+    var UBICS = ["Despacho", "Recepción", "Pasillos", "Picking", "Devolución", "Mezannine", "Molada", "Avería", "Vencidos", "Paletas"];
     var BLOQUES = [
       { id: "seguridad", label: "Incidencia de seguridad", color: "#d97706" },
       { id: "inventario", label: "Incidencia de inventario", color: "#0284c7" },
@@ -728,7 +742,8 @@
       }
       firmaNube = sig;
       save(doc.items);
-      if (document.getElementById("view-admin").classList.contains("is-on")) renderAdmin();
+      if (document.getElementById("view-admin").classList.contains("is-on") &&
+          !document.querySelector("#adminRows td.is-editing")) renderAdmin();
       if (document.getElementById("view-tv").classList.contains("is-on")) renderTv();
       if (nuevos.length) nuevos.forEach(anunciar);
     }
@@ -987,9 +1002,12 @@
       var vacio = '<tr><td colspan="8">Sin reportes en ese mes y año.</td></tr>';
       document.getElementById("adminRows").innerHTML = list.length ? list.map(function (r) {
         var b = bloqueDe(r.bloque);
+        function celda(campo, html, extra) {
+          return '<td class="edit-cell' + (extra || "") + '" data-edit="' + campo + '" data-id="' + esc(r.id) + '" title="Clic para corregir">' + html + '</td>';
+        }
         return '<tr><td class="fecha">' + fechaHora(r.at) + '</td><td class="aging' + agingClase(r.at) + '">' + agingDias(r.at) +
-          '</td><td>' + esc(r.nave || "—") + '</td><td>' + esc(r.ubicacion || "—") + '</td>' +
-          '<td class="pill ' + r.bloque + '">' + esc(b.label) + '</td><td>' + esc(r.detalle) + '</td><td>' + esc(r.nombre) + '</td>' +
+          '</td>' + celda("nave", esc(r.nave || "—")) + celda("ubicacion", esc(r.ubicacion || "—")) +
+          celda("bloque", esc(b.label), " pill " + r.bloque) + celda("detalle", esc(r.detalle)) + celda("nombre", esc(r.nombre)) +
           '<td><div class="row-actions">' +
           '<button type="button" class="status-btn wait' + (r.estado === "proceso" ? " is-on" : "") + '" data-id="' + r.id + '" data-estado="proceso">En proceso</button>' +
           '<button type="button" class="status-btn ok' + (r.estado === "resuelta" ? " is-on" : "") + '" data-id="' + r.id + '" data-estado="resuelta">Resuelta</button>' +
@@ -999,9 +1017,118 @@
     }
     document.getElementById("adminMes").addEventListener("change", renderAdmin);
     document.getElementById("adminAnio").addEventListener("change", renderAdmin);
+    function opcionesCampo(lista, actual) {
+      var opts = lista.slice();
+      if (actual && opts.indexOf(actual) < 0) opts.unshift(actual);
+      return opts.map(function (v) {
+        return '<option value="' + esc(v) + '"' + (v === actual ? " selected" : "") + ">" + esc(v) + "</option>";
+      }).join("");
+    }
+    function textoCelda(r, campo) {
+      if (campo === "nave") return r.nave || "—";
+      if (campo === "ubicacion") return r.ubicacion || "—";
+      if (campo === "bloque") return bloqueDe(r.bloque).label;
+      if (campo === "detalle") return r.detalle || "";
+      return r.nombre || "";
+    }
+    function cerrarEditor(cell, r) {
+      if (!cell) return;
+      var campo = cell.getAttribute("data-edit");
+      cell.className = "edit-cell" + (campo === "bloque" ? " pill " + (r.bloque || "") : "");
+      cell.textContent = textoCelda(r, campo);
+      cell.removeAttribute("data-guardando");
+    }
+    function guardarEdicion(cell) {
+      if (!cell || !cell.classList.contains("is-editing") || cell.getAttribute("data-guardando") === "1") return true;
+      var campo = cell.getAttribute("data-edit");
+      var id = cell.getAttribute("data-id");
+      var control = cell.querySelector("select, textarea, input");
+      if (!control) return true;
+      var valor = String(control.value || "").trim();
+      var list = load();
+      var rec = null;
+      list.forEach(function (r) { if (r.id === id) rec = r; });
+      if (!rec) { renderAdmin(); return false; }
+      var err = "";
+      if (campo === "detalle") {
+        if (valor.length < 8) err = "Escriba el detalle.";
+        if (valor.length > 400) valor = valor.slice(0, 400);
+      } else if (campo === "nombre") {
+        if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñ]{2,}(?:\s+[A-Za-zÁÉÍÓÚáéíóúÑñ]{2,})+$/.test(valor)) {
+          err = "Escriba nombre y apellido.";
+        }
+      } else if (!valor) {
+        err = "Seleccione una opción.";
+      }
+      if (err) {
+        var aviso = cell.querySelector(".edit-err");
+        if (!aviso) {
+          aviso = document.createElement("span");
+          aviso.className = "edit-err";
+          cell.appendChild(aviso);
+        }
+        aviso.textContent = err;
+        window.setTimeout(function () {
+          if (cell.classList.contains("is-editing")) control.focus();
+        }, 0);
+        return false;
+      }
+      var previo = campo === "bloque" ? rec.bloque : rec[campo];
+      if (valor === previo) {
+        cerrarEditor(cell, rec);
+        return true;
+      }
+      cell.setAttribute("data-guardando", "1");
+      if (campo === "bloque") rec.bloque = valor;
+      else rec[campo] = valor;
+      rec.updatedAt = new Date().toISOString();
+      publicar(list);
+      cerrarEditor(cell, rec);
+      return true;
+    }
+    function abrirEdicion(cell) {
+      if (!cell || cell.classList.contains("is-editing")) return;
+      var abierta = document.querySelector("#adminRows td.is-editing");
+      if (abierta && abierta !== cell && !guardarEdicion(abierta)) return;
+      var campo = cell.getAttribute("data-edit");
+      var id = cell.getAttribute("data-id");
+      var rec = null;
+      load().forEach(function (r) { if (r.id === id) rec = r; });
+      if (!rec) return;
+      cell.classList.add("is-editing");
+      cell.classList.remove("pill");
+      var html = "";
+      if (campo === "nave") html = '<select>' + opcionesCampo(AREAS, rec.nave) + "</select>";
+      else if (campo === "ubicacion") html = '<select>' + opcionesCampo(UBICS, rec.ubicacion) + "</select>";
+      else if (campo === "bloque") html = '<select>' + BLOQUES.map(function (b) {
+        return '<option value="' + b.id + '"' + (b.id === rec.bloque ? " selected" : "") + ">" + esc(b.label) + "</option>";
+      }).join("") + "</select>";
+      else if (campo === "detalle") html = '<textarea maxlength="400">' + esc(rec.detalle || "") + "</textarea>";
+      else html = '<input type="text" maxlength="60" value="' + esc(rec.nombre || "") + '">';
+      cell.innerHTML = html;
+      var control = cell.querySelector("select, textarea, input");
+      control.focus();
+      if (control.select && campo === "nombre") control.select();
+      control.addEventListener("change", function () {
+        if (control.tagName === "SELECT") guardarEdicion(cell);
+      });
+      control.addEventListener("blur", function () { guardarEdicion(cell); });
+      control.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape") {
+          cell.setAttribute("data-guardando", "1");
+          cerrarEditor(cell, rec);
+          return;
+        }
+        if (ev.key === "Enter" && control.tagName !== "TEXTAREA") {
+          ev.preventDefault();
+          control.blur();
+        }
+      });
+    }
     document.getElementById("adminRows").addEventListener("click", function (ev) {
+      if (ev.target.closest("select, textarea, input")) return;
       var del = ev.target.closest("[data-del]");
-        if (del) {
+      if (del) {
         if (!window.confirm("¿Eliminar este reporte?")) return;
         var id = del.getAttribute("data-del");
         nubeDoc.deleted[id] = new Date().toISOString();
@@ -1009,18 +1136,22 @@
         renderAdmin();
         return;
       }
-      var btn = ev.target.closest("[data-id]");
-      if (!btn) return;
-      var list = load();
-      var marca = new Date().toISOString();
-      list.forEach(function (r) {
-        if (r.id === btn.getAttribute("data-id")) {
-          r.estado = btn.getAttribute("data-estado");
-          r.updatedAt = marca;
-        }
-      });
-      publicar(list);
-      renderAdmin();
+      var estadoBtn = ev.target.closest("[data-estado]");
+      if (estadoBtn) {
+        var list = load();
+        var marca = new Date().toISOString();
+        list.forEach(function (r) {
+          if (r.id === estadoBtn.getAttribute("data-id")) {
+            r.estado = estadoBtn.getAttribute("data-estado");
+            r.updatedAt = marca;
+          }
+        });
+        publicar(list);
+        renderAdmin();
+        return;
+      }
+      var cell = ev.target.closest("[data-edit]");
+      if (cell) abrirEdicion(cell);
     });
 
     function filtrarTv(list) {

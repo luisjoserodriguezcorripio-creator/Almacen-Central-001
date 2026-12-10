@@ -80,7 +80,7 @@
     'Ramon M.',
     'Raul M.',
     'Luis V.',
-    'Modesto',
+    'Modesto M.',
     'Jose M.',
     'Jose P.',
     'Ariel S.'
@@ -101,15 +101,14 @@
     return limpio.charAt(0).toUpperCase() + limpio.slice(1).toLowerCase();
   }
 
-  /** Primer nombre con mayúscula inicial y la inicial del apellido con punto: Jose P., Modesto, Raul M. */
+  /** Primer nombre con mayúscula inicial y la inicial del apellido con punto: Jose P., Modesto M., Raul M. */
   function formatNombreValidador(nombre) {
     nombre = String(nombre || '').replace(/\s+/g, ' ').trim();
     if (!nombre) return '';
     var clave = sinAcentoValidador(nombre).toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim();
     if (clave === 'no asignado') return VALIDADOR_SIN_ASIGNAR;
     if (clave === 'a samboy' || clave === 'ariel samboy') return 'Ariel S.';
-    if (clave === 'modeso' || clave === 'modesto') return 'Modesto';
-    if (clave === 'modeso r' || clave === 'modesto r') return 'Modesto R.';
+    if (clave === 'modeso' || clave === 'modesto' || clave === 'modesto m' || clave === 'modeso m') return 'Modesto M.';
     var partes = clave.split(' ').filter(Boolean);
     if (!partes.length) return '';
     var primero = tituloNombreValidador(partes[0]);

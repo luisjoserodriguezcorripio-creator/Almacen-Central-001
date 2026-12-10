@@ -1,0 +1,286 @@
+{
+  "people": [
+    {
+      "name": "Junior Montilla",
+      "month": 1,
+      "day": 2,
+      "photo": "assets/img/cumpleanos/junior-montilla.jpg"
+    },
+    {
+      "name": "Gerardo Mesa Arias",
+      "month": 1,
+      "day": 8,
+      "photo": "assets/img/cumpleanos/gerardo-mesa-arias.jpg"
+    },
+    {
+      "name": "Julio Lugo",
+      "month": 1,
+      "day": 15,
+      "photo": "assets/img/cumpleanos/julio-lugo.jpg"
+    },
+    {
+      "name": "Modesto Medrano",
+      "month": 1,
+      "day": 24,
+      "photo": "assets/img/cumpleanos/modesto-medrano.jpg"
+    },
+    {
+      "name": "Roqui Garcia Mambru",
+      "month": 1,
+      "day": 24,
+      "photo": "assets/img/cumpleanos/roqui-garcia-mambru.jpg"
+    },
+    {
+      "name": "Jose Severino",
+      "month": 2,
+      "day": 21,
+      "photo": "assets/img/cumpleanos/jose-severino.jpg"
+    },
+    {
+      "name": "Landy Correa",
+      "month": 3,
+      "day": 8,
+      "photo": "assets/img/cumpleanos/landy-correa.jpg"
+    },
+    {
+      "name": "Nelson Flete",
+      "month": 3,
+      "day": 20,
+      "photo": "assets/img/cumpleanos/nelson-flete.jpg"
+    },
+    {
+      "name": "Enmanuel Vicioso",
+      "month": 4,
+      "day": 3,
+      "photo": "assets/img/cumpleanos/enmanuel-vicioso.jpg"
+    },
+    {
+      "name": "Yessica Florentino",
+      "month": 4,
+      "day": 9,
+      "photo": "assets/img/cumpleanos/yessica-florentino.jpg"
+    },
+    {
+      "name": "Yesison Perez",
+      "month": 5,
+      "day": 1,
+      "photo": "assets/img/cumpleanos/yesison-perez.jpg"
+    },
+    {
+      "name": "Santo Nolazco",
+      "month": 5,
+      "day": 10,
+      "photo": "assets/img/cumpleanos/santo-nolazco.jpg"
+    },
+    {
+      "name": "Orlando Jose",
+      "month": 5,
+      "day": 11,
+      "photo": "assets/img/cumpleanos/orlando-jose.jpg"
+    },
+    {
+      "name": "Rolando Corporan",
+      "month": 6,
+      "day": 6,
+      "photo": "assets/img/cumpleanos/rolando-corporan.jpg"
+    },
+    {
+      "name": "Pedro Rodriguez",
+      "month": 6,
+      "day": 7,
+      "photo": "assets/img/cumpleanos/pedro-rodriguez.jpg"
+    },
+    {
+      "name": "Antonio Maria Rojas",
+      "month": 6,
+      "day": 23,
+      "photo": "assets/img/cumpleanos/antonio-maria-rojas.jpg"
+    },
+    {
+      "name": "Welinton Otaño",
+      "month": 6,
+      "day": 23,
+      "photo": "assets/img/cumpleanos/welinton-otano.jpg"
+    },
+    {
+      "name": "Aneudys Alberto",
+      "month": 6,
+      "day": 26,
+      "photo": "assets/img/cumpleanos/aneudys-alberto.jpg"
+    },
+    {
+      "name": "Raul Martinez",
+      "month": 7,
+      "day": 6,
+      "photo": "assets/img/cumpleanos/raul-martinez.jpg"
+    },
+    {
+      "name": "Eduardo Luis Lora Mota",
+      "month": 7,
+      "day": 15,
+      "photo": "assets/img/cumpleanos/eduardo-luis-lora-mota.jpg"
+    },
+    {
+      "name": "Ezequiel Correa",
+      "month": 7,
+      "day": 23,
+      "photo": "assets/img/cumpleanos/ezequiel-correa.jpg"
+    },
+    {
+      "name": "Randy Feliz De La Rosa",
+      "month": 8,
+      "day": 4,
+      "photo": "assets/img/cumpleanos/randy-feliz-de-la-rosa.jpg"
+    },
+    {
+      "name": "Anthony Sanchez",
+      "month": 8,
+      "day": 8,
+      "photo": "assets/img/cumpleanos/anthony-sanchez.jpg"
+    },
+    {
+      "name": "Kelvin Leandro Perez",
+      "month": 8,
+      "day": 10,
+      "photo": "assets/img/cumpleanos/kelvin-leandro-perez.jpg"
+    },
+    {
+      "name": "Jose Manuel Polanco",
+      "month": 8,
+      "day": 11,
+      "photo": "assets/img/cumpleanos/jose-manuel-polanco.jpg"
+    },
+    {
+      "name": "Handerson Ogando",
+      "month": 8,
+      "day": 12,
+      "photo": "assets/img/cumpleanos/handerson-ogando.jpg"
+    },
+    {
+      "name": "Yadeli Gerardo",
+      "month": 8,
+      "day": 14,
+      "photo": "assets/img/cumpleanos/yadeli-gerardo.jpg"
+    },
+    {
+      "name": "Ainee Linarez",
+      "month": 8,
+      "day": 25,
+      "photo": "assets/img/cumpleanos/ainee-linarez.jpg"
+    },
+    {
+      "name": "Luis José Rodríguez Ruíz",
+      "month": 9,
+      "day": 4,
+      "photo": "assets/img/cumpleanos/luis-jose-rodriguez-ruiz.jpg"
+    },
+    {
+      "name": "Junior De La Rosa",
+      "month": 9,
+      "day": 20,
+      "photo": "assets/img/cumpleanos/junior-de-la-rosa.jpg"
+    },
+    {
+      "name": "Rodrigo Antonio Zayas Galva",
+      "month": 9,
+      "day": 29,
+      "photo": "assets/img/cumpleanos/rodrigo-antonio-zayas-galva.jpg"
+    },
+    {
+      "name": "Jose Mendez De La Rosa",
+      "month": 10,
+      "day": 12,
+      "photo": "assets/img/cumpleanos/jose-mendez-de-la-rosa.jpg"
+    },
+    {
+      "name": "Cesar Andres Astacio Arias",
+      "month": 10,
+      "day": 14,
+      "photo": "assets/img/cumpleanos/cesar-andres-astacio-arias.jpg"
+    },
+    {
+      "name": "Leo Mejia Acevedo",
+      "month": 10,
+      "day": 14,
+      "photo": "assets/img/cumpleanos/leo-mejia-acevedo.jpg"
+    },
+    {
+      "name": "Jose Andres",
+      "month": 10,
+      "day": 24,
+      "photo": "assets/img/cumpleanos/jose-andres.jpg"
+    },
+    {
+      "name": "Franklin Moreno Montero",
+      "month": 11,
+      "day": 2,
+      "photo": "assets/img/cumpleanos/franklin-moreno-montero.jpg"
+    },
+    {
+      "name": "Miguel Antonio Sanchez",
+      "month": 11,
+      "day": 2,
+      "photo": "assets/img/cumpleanos/miguel-antonio-sanchez.jpg"
+    },
+    {
+      "name": "Samuel Cordero De La Cruz",
+      "month": 11,
+      "day": 2,
+      "photo": "assets/img/cumpleanos/samuel-cordero-de-la-cruz.jpg"
+    },
+    {
+      "name": "Jansel Castro",
+      "month": 11,
+      "day": 4,
+      "photo": "assets/img/cumpleanos/jansel-castro.jpg"
+    },
+    {
+      "name": "Jose Luis Ramirez",
+      "month": 11,
+      "day": 19,
+      "photo": "assets/img/cumpleanos/jose-luis-ramirez.jpg"
+    },
+    {
+      "name": "Luis Jose De Jesus",
+      "month": 11,
+      "day": 22,
+      "photo": "assets/img/cumpleanos/luis-jose-de-jesus.jpg"
+    },
+    {
+      "name": "Cesar Roman Rivas",
+      "month": 11,
+      "day": 26,
+      "photo": "assets/img/cumpleanos/cesar-roman-rivas.jpg"
+    },
+    {
+      "name": "Maria Ramos",
+      "month": 12,
+      "day": 3,
+      "photo": "assets/img/cumpleanos/maria-ramos.jpg"
+    },
+    {
+      "name": "Jeremi Hilario",
+      "month": 12,
+      "day": 7,
+      "photo": "assets/img/cumpleanos/jeremi-hilario.jpg"
+    },
+    {
+      "name": "Jose Pichardo",
+      "month": 12,
+      "day": 13,
+      "photo": "assets/img/cumpleanos/jose-pichardo.jpg"
+    },
+    {
+      "name": "Felix Manuel Familia",
+      "month": 12,
+      "day": 25,
+      "photo": "assets/img/cumpleanos/felix-manuel-familia.jpg"
+    },
+    {
+      "name": "Ramon Dionicio",
+      "month": 12,
+      "day": 30,
+      "photo": "assets/img/cumpleanos/ramon-dionicio.jpg"
+    }
+  ]
+}

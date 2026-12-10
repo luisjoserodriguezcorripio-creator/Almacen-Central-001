@@ -825,6 +825,121 @@ button.hub-board-carousel__nav.is-released {
   }
 }
 
+.hub-bday {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: linear-gradient(180deg, #fff7f7 0%, #ffffff 42%);
+  color: #1f2937;
+  overflow: auto;
+}
+
+.hub-bday__head {
+  flex: 0 0 auto;
+  text-align: center;
+  padding: 0.85rem 1rem 0.75rem;
+  background: #e10600;
+  color: #fff;
+}
+
+.hub-bday__kicker {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.hub-bday__head h3 {
+  margin: 0.15rem 0 0;
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+}
+
+.hub-bday__month {
+  margin: 0.2rem 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.hub-bday__grid {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.85rem 0.6rem;
+  align-content: center;
+  padding: 1rem 1.1rem 1.15rem;
+}
+
+.hub-bday__person {
+  text-align: center;
+  min-width: 0;
+}
+
+.hub-bday__photo {
+  position: relative;
+  width: 5.2rem;
+  height: 5.2rem;
+  margin: 0 auto 0.45rem;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #e10600;
+  border: 3px solid #e10600;
+  box-shadow: 0 8px 18px rgba(225, 6, 0, 0.22);
+}
+
+.hub-bday__initials {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.hub-bday__photo img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+
+.hub-bday__photo img[hidden] {
+  display: none;
+}
+
+.hub-bday__name {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.hub-bday__day {
+  margin: 0.15rem 0 0;
+  color: #b91c1c;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .hub-bday__head h3 { font-size: 1.45rem; }
+  .hub-bday__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    overflow: auto;
+  }
+  .hub-bday__photo {
+    width: 4.1rem;
+    height: 4.1rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hub-board-slide {
     transition: opacity 0.2s ease, visibility 0.2s;

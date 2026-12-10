@@ -23,6 +23,7 @@ data/*.json
 !data/site-config.json
 !data/agenda-seed.json
 !data/checklist-reglas-oro.json
+!data/cumpleaneros.json
 !data/inv-codigos-catalog.json
 !data/.gitkeep
 

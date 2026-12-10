@@ -209,7 +209,80 @@
     if (next) next.addEventListener('click', function () { stepCarousel(1); });
   }
 
+  var MESES = ['', 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  var cumplePromise = null;
+
+  function loadCumple() {
+    if (!cumplePromise) {
+      cumplePromise = fetch('data/cumpleaneros.json?v=1', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+    return cumplePromise;
+  }
+
+  function mesActual() {
+    try {
+      return Number(new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Santo_Domingo',
+        month: 'numeric'
+      }).format(new Date()));
+    } catch (e) {
+      return new Date().getMonth() + 1;
+    }
+  }
+
+  function iniciales(nombre) {
+    var partes = String(nombre || '').split(' ').filter(Boolean);
+    if (!partes.length) return '?';
+    if (partes.length === 1) return partes[0].charAt(0).toUpperCase();
+    return (partes[0].charAt(0) + partes[partes.length - 1].charAt(0)).toUpperCase();
+  }
+
+  function cumpleDelMes(data) {
+    var mes = mesActual();
+    var people = (data && data.people) || [];
+    return people.filter(function (p) { return Number(p.month) === mes && Number(p.day) > 0; })
+      .sort(function (a, b) { return Number(a.day) - Number(b.day); });
+  }
+
+  function renderCumpleHtml(people, isActive) {
+    if (!people.length) return '';
+    var mes = MESES[mesActual()] || '';
+    var html = '<article class="hub-board-slide hub-bday' + (isActive ? ' is-active' : '') + '" aria-hidden="' + (isActive ? 'false' : 'true') + '" aria-label="Cumpleañeros de ' + esc(mes) + '">';
+    html += '<div class="hub-bday__head">';
+    html += '<p class="hub-bday__kicker">Comunicado</p>';
+    html += '<h3>Feliz cumpleaños</h3>';
+    html += '<p class="hub-bday__month">' + esc(mes.charAt(0).toUpperCase() + mes.slice(1)) + '</p>';
+    html += '</div>';
+    html += '<div class="hub-bday__grid">';
+    people.forEach(function (p) {
+      html += '<div class="hub-bday__person">';
+      html += '<div class="hub-bday__photo">';
+      html += '<span class="hub-bday__initials">' + esc(iniciales(p.name)) + '</span>';
+      if (p.photo) html += '<img src="' + esc(p.photo) + '" alt="">';
+      html += '</div>';
+      html += '<p class="hub-bday__name">' + esc(p.name) + '</p>';
+      html += '<p class="hub-bday__day">' + esc(String(p.day)) + ' de ' + esc(mes) + '</p>';
+      html += '</div>';
+    });
+    html += '</div></article>';
+    return html;
+  }
+
+  function bindCumplePhotos(feed) {
+    feed.querySelectorAll('.hub-bday__photo img').forEach(function (img) {
+      function hide() { img.hidden = true; }
+      if (img.complete && img.naturalWidth === 0) hide();
+      img.addEventListener('error', hide);
+    });
+  }
+
   function renderBoard(items) {
+    loadCumple().then(function (data) { paintBoard(items, cumpleDelMes(data)); });
+  }
+
+  function paintBoard(items, cumple) {
     var feed = document.getElementById('hubNewsFeed');
     var empty = document.getElementById('hubNewsEmpty');
     var zone = document.getElementById('hubNewsRotator');
@@ -232,7 +305,8 @@
       if (zone) zone.classList.toggle('hub-board__carousel-zone--empty', show);
     }
 
-    if (!list.length) {
+    var cumpleHtml = renderCumpleHtml(cumple || [], true);
+    if (!list.length && !cumpleHtml) {
       feed.innerHTML = '';
       showEmpty(true);
       return;
@@ -240,13 +314,15 @@
 
     showEmpty(false);
 
-    var multi = list.length > 1;
+    var total = list.length + (cumpleHtml ? 1 : 0);
+    var multi = total > 1;
     var html = '<div class="hub-board-carousel" role="region" aria-label="Noticias del almacén" aria-roledescription="carrusel" aria-live="polite">';
     html += '<div class="hub-board-carousel__main">';
     html += '<div class="hub-board-carousel__viewport"><div class="hub-board-carousel__track">';
 
+    if (cumpleHtml) html += cumpleHtml;
     list.forEach(function (item, i) {
-      html += renderItemHtml(item, i === 0);
+      html += renderItemHtml(item, !cumpleHtml && i === 0);
     });
 
     html += '</div></div></div>';
@@ -255,7 +331,7 @@
       html += '<button type="button" class="hub-board-carousel__nav hub-board-carousel__nav--prev" aria-label="Novedad anterior">';
       html += '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       html += '</button>';
-      html += '<p class="hub-board-carousel__counter" aria-live="polite">1 / ' + list.length + '</p>';
+      html += '<p class="hub-board-carousel__counter" aria-live="polite">1 / ' + total + '</p>';
       html += '<button type="button" class="hub-board-carousel__nav hub-board-carousel__nav--next" aria-label="Novedad siguiente">';
       html += '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       html += '</button>';
@@ -267,8 +343,9 @@
 
     carouselIndex = 0;
     carouselPaused = false;
-    bindCarousel(feed, list.length);
-    startCarousel(feed, list.length);
+    bindCumplePhotos(feed);
+    bindCarousel(feed, total);
+    startCarousel(feed, total);
   }
 
   function renderAdminPanel(host, options) {

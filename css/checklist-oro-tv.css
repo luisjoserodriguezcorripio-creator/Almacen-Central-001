@@ -1,0 +1,192 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #070b14;
+  color: #f8fafc;
+  font-family: "Segoe UI", "Source Sans 3", system-ui, sans-serif;
+}
+
+.oro-tv {
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 1.5rem 1.4rem;
+  background:
+    radial-gradient(ellipse 80% 50% at 10% 0%, rgba(20, 184, 166, 0.16), transparent 55%),
+    radial-gradient(ellipse 70% 50% at 90% 0%, rgba(59, 130, 246, 0.18), transparent 50%),
+    #070b14;
+}
+
+.oro-tv__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.oro-tv__kicker {
+  margin: 0;
+  color: #f0a202;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.oro-tv__head h1 {
+  margin: 0.15rem 0 0;
+  font-size: clamp(1.8rem, 3vw, 2.6rem);
+  line-height: 1.05;
+}
+
+.oro-tv__meta {
+  text-align: right;
+}
+
+.oro-tv__clock {
+  font-size: clamp(1.6rem, 2.4vw, 2.2rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.oro-tv__day {
+  color: #94a3b8;
+  font-size: 0.95rem;
+}
+
+.oro-tv__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+  color: #34d399;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.oro-tv__live::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #34d399;
+}
+
+.oro-tv__boards {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.oro-board {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 18px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.oro-board--recepcion { border-top: 4px solid #14b8a6; }
+.oro-board--despacho { border-top: 4px solid #3b82f6; }
+
+.oro-board__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.oro-board h2 {
+  margin: 0;
+  font-size: clamp(1.4rem, 2vw, 1.9rem);
+}
+
+.oro-board__avg {
+  font-size: clamp(1.6rem, 2.4vw, 2.2rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.oro-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  flex: 1;
+}
+
+.oro-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.9rem 1rem 1rem;
+  border-radius: 14px;
+  background: #0c1220;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.oro-card__name {
+  margin: 0;
+  font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+  font-weight: 700;
+}
+
+.oro-card__score {
+  margin: 0.35rem 0 0.15rem;
+  font-size: clamp(3rem, 5vw, 4.4rem);
+  font-weight: 800;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+.oro-card__score small {
+  font-size: 0.42em;
+  margin-left: 0.1rem;
+}
+
+.oro-card--good .oro-card__score { color: #34d399; }
+.oro-card--mid .oro-card__score { color: #f0a202; }
+.oro-card--low .oro-card__score { color: #f87171; }
+.oro-card--empty .oro-card__score { color: #64748b; font-size: clamp(1.4rem, 2vw, 1.8rem); }
+
+.oro-bar {
+  height: 0.45rem;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+  margin: 0.45rem 0 0.55rem;
+}
+
+.oro-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: currentColor;
+}
+
+.oro-card--good .oro-bar span { background: #34d399; }
+.oro-card--mid .oro-bar span { background: #f0a202; }
+.oro-card--low .oro-bar span { background: #f87171; }
+
+.oro-card__counts {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 0.95rem;
+}
+
+.oro-card__when {
+  margin: 0.2rem 0 0;
+  color: #94a3b8;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 900px) {
+  .oro-tv__boards,
+  .oro-cards { grid-template-columns: 1fr; }
+  .oro-tv__head { align-items: flex-start; }
+}

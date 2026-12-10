@@ -735,6 +735,14 @@
     });
     if (backChoice) backChoice.addEventListener('click', showGate);
     if (backCheck) backCheck.addEventListener('click', showGate);
+    function openTv() {
+      var path = global.location.pathname.replace(/[^/]*$/, 'checklist-reglas-oro-tv.html');
+      global.open(path + '?v=1', 'checklist_oro_tv');
+    }
+    var openTvGate = $('agendaOpenTv');
+    var openTvCheck = $('agendaChecklistTv');
+    if (openTvGate) openTvGate.addEventListener('click', openTv);
+    if (openTvCheck) openTvCheck.addEventListener('click', openTv);
     S().subscribe(function () {
       var active = document.activeElement;
       if (state.editMode && active && active.closest && active.closest('.agenda-task--edit')) return;

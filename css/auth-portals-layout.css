@@ -226,8 +226,11 @@ body.auth-locked:has(.auth-layout--hub-news) .auth-video-scrim {
 .auth-portal-card--recepcion .auth-portal-icon--recepcion,
 .auth-layout--hub.auth-layout--portals-only .auth-portal-card--recepcion .auth-portal-icon--recepcion,
 .hub-drawer .auth-portal-card--recepcion .auth-portal-icon--recepcion {
-  font-size: 1.45rem !important;
-  background: linear-gradient(145deg, #7f1d1d 0%, #c8102e 55%, #9f1239 100%);
+  font-size: 0 !important;
+  color: transparent;
+  background:
+    linear-gradient(135deg, rgba(0, 0, 0, 0.12), rgba(185, 28, 28, 0.08)),
+    url('../assets/img/portal-recepcion.png?v=1') center 58% / cover no-repeat;
   border-color: rgba(248, 113, 113, 0.5);
   box-shadow: 0 4px 16px rgba(200, 16, 46, 0.28);
 }

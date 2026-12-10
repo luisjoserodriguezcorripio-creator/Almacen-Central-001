@@ -330,6 +330,8 @@
     .tv-card--list .tv-table td.ubic { width: 6.6rem; }
     .tv-card--list .tv-table th.bloque,
     .tv-card--list .tv-table td.bloque { width: 8.4rem; }
+    .tv-card--list .tv-table th.reporta,
+    .tv-card--list .tv-table td.reporta { width: 8.6rem; }
     .tv-card--list .tv-table th.estado,
     .tv-card--list .tv-table td.estado { width: 6.4rem; }
     .tv-card--list .tv-table th.detalle,
@@ -559,7 +561,7 @@
         <div class="tv-card tv-card--list">
           <h2 style="margin:0 0 0.45rem;font-size:1rem">Incidencias</h2>
           <table class="tv-table">
-            <thead><tr><th class="fecha">Fecha y hora</th><th class="aging">Aging</th><th class="area">Área</th><th class="ubic">Ubicación</th><th class="bloque">Bloque</th><th class="detalle">Detalle</th><th class="estado">Estado</th></tr></thead>
+            <thead><tr><th class="fecha">Fecha y hora</th><th class="aging">Aging</th><th class="area">Área</th><th class="ubic">Ubicación</th><th class="bloque">Bloque</th><th class="detalle">Detalle</th><th class="reporta">Reporta</th><th class="estado">Estado</th></tr></thead>
             <tbody id="tvRows"></tbody>
           </table>
         </div>
@@ -1182,7 +1184,7 @@
         return '<div class="bar"><span>' + nombreBloque(b.id) + '</span>' +
           '<div class="track">' + segs + '</div></div>';
       }).join("");
-      var vacio = { nave: "—", ubicacion: "—", bloque: "seguridad", detalle: "Sin incidencias con ese filtro", estado: "proceso" };
+      var vacio = { nave: "—", ubicacion: "—", bloque: "seguridad", detalle: "Sin incidencias con ese filtro", nombre: "—", estado: "proceso" };
       document.getElementById("tvRows").innerHTML = (list.length ? list : [vacio]).map(function (r) {
         var st = r.estado === "resuelta" ? "Resuelto" : "En proceso";
         var cls = r.estado === "resuelta" ? "ok" : "wait";
@@ -1190,7 +1192,7 @@
         return '<tr><td class="fecha">' + fechaHora(r.at) + '</td><td class="aging' + agingClase(r.at) + '">' + agingDias(r.at) +
           '</td><td class="area">' + esc(r.nave || "—") + '</td><td class="ubic">' + esc(r.ubicacion || "—") + '</td><td class="bloque bloque-' + (r.bloque || "") + '">' +
           (list.length ? esc(nombreBloque(r.bloque)) : "—") + '</td><td class="detalle">' + esc(r.detalle) +
-          '</td><td class="estado pill ' + cls + '">' + st + '</td></tr>';
+          '</td><td class="reporta">' + esc(r.nombre || "—") + '</td><td class="estado pill ' + cls + '">' + st + '</td></tr>';
       }).join("");
       var pct = c.total ? Math.round((c.resuelta / c.total) * 100) : 0;
       var procesoPct = 100 - pct;

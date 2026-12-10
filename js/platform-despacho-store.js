@@ -75,12 +75,15 @@
   var VALIDADOR_ESTADOS = ['pendiente_carga', 'en_validacion', 'listo_despacho'];
   var DEFAULT_VALIDADORES_ASIGNABLES = [
     'Franklin M.',
-    'Francisco Gil',
     'Eduardo L.',
     'Kelvin P.',
     'Ramon M.',
     'Raul M.',
-    'José P.'
+    'Luis V.',
+    'Modesto',
+    'Jose M.',
+    'Jose P.',
+    'Ariel S.'
   ];
   /** Catálogo vivo (se sincroniza desde data.validadoresAsignables). */
   var VALIDADORES_ASIGNABLES = DEFAULT_VALIDADORES_ASIGNABLES.slice();
@@ -88,8 +91,35 @@
   var VALIDADOR_SIN_ASIGNAR = 'No asignado';
   var FLUJO = ['facturado', 'pendiente_carga', 'en_validacion', 'listo_despacho'];
 
+  function sinAcentoValidador(nombre) {
+    return String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  function tituloNombreValidador(palabra) {
+    var limpio = sinAcentoValidador(palabra).replace(/\./g, '');
+    if (!limpio) return '';
+    return limpio.charAt(0).toUpperCase() + limpio.slice(1).toLowerCase();
+  }
+
+  /** Primer nombre con mayúscula inicial y la inicial del apellido con punto: Jose P., Modesto, Raul M. */
+  function formatNombreValidador(nombre) {
+    nombre = String(nombre || '').replace(/\s+/g, ' ').trim();
+    if (!nombre) return '';
+    var clave = sinAcentoValidador(nombre).toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim();
+    if (clave === 'no asignado') return VALIDADOR_SIN_ASIGNAR;
+    if (clave === 'a samboy' || clave === 'ariel samboy') return 'Ariel S.';
+    if (clave === 'modeso' || clave === 'modesto') return 'Modesto';
+    if (clave === 'modeso r' || clave === 'modesto r') return 'Modesto R.';
+    var partes = clave.split(' ').filter(Boolean);
+    if (!partes.length) return '';
+    var primero = tituloNombreValidador(partes[0]);
+    if (partes.length === 1) return primero;
+    var inicial = partes[partes.length - 1].charAt(0).toUpperCase();
+    return primero + ' ' + inicial + '.';
+  }
+
   function normalizeNombreValidador(nombre) {
-    return String(nombre || '').replace(/\s+/g, ' ').trim();
+    return formatNombreValidador(nombre);
   }
 
   function normalizeValidadoresAsignables(list) {
@@ -313,6 +343,8 @@
       }
       if (!pedidosList.length && !data.updatedAt) return emptyPayload();
       data.module = 'despacho';
+      var migrated = !Array.isArray(data.pedidos);
+      var beforeCatalog = JSON.stringify(data.validadoresAsignables || []);
       if (!Array.isArray(data.validadoresAsignables) || !data.validadoresAsignables.length) {
         data.validadoresAsignables = DEFAULT_VALIDADORES_ASIGNABLES.slice();
       } else {
@@ -321,14 +353,16 @@
           ? normalizedList
           : DEFAULT_VALIDADORES_ASIGNABLES.slice();
       }
+      if (JSON.stringify(data.validadoresAsignables) !== beforeCatalog) migrated = true;
       applyValidadoresCache(data.validadoresAsignables);
-      var migrated = !Array.isArray(data.pedidos);
       data.pedidos = pedidosList.map(function (p) {
         var before = p.estado;
         var beforeSeg = p.seguimientoValidador;
+        var beforeVal = String(p.validadorAsignado || '').trim();
         var beforeCargas = JSON.stringify(p.cargasEquipo || []);
         var n = normalizePedido(p);
         if (n.estado !== before || n.seguimientoValidador !== beforeSeg) migrated = true;
+        if (String(n.validadorAsignado || '') !== beforeVal) migrated = true;
         if (JSON.stringify(n.cargasEquipo || []) !== beforeCargas) migrated = true;
         return n;
       });
@@ -397,7 +431,7 @@
       archivadoPasillo: p.archivadoPasillo != null ? String(p.archivadoPasillo) : null,
       createdAt: p.createdAt || nowIso(),
       createdBy: p.createdBy || '—',
-      validadorAsignado: String(p.validadorAsignado || '').trim(),
+      validadorAsignado: formatNombreValidador(p.validadorAsignado),
       fechaEntrega: formatFechaEntrega(p.fechaEntrega),
       cargasEquipo: [],
       cantidadCamiones: 0,
@@ -645,7 +679,7 @@
     for (i = 0; i < VALIDADORES_ASIGNABLES.length; i++) {
       if (normValidadorClave(VALIDADORES_ASIGNABLES[i]) === clave) return VALIDADORES_ASIGNABLES[i];
     }
-    // El login es "Jose Polanco" y el catálogo de piso es "JOSE P".
+    // El login es "Jose Polanco" y el catálogo de piso es "Jose P.".
     // No usar solo "jose": también coincide con JOSE M.
     if (clave.indexOf('polanco') >= 0) {
       for (i = 0; i < VALIDADORES_ASIGNABLES.length; i++) {
@@ -662,9 +696,9 @@
     return unicos.length === 1 ? unicos[0] : '';
   }
 
-  /** "Jose Polanco", "José P." y "JOSE P" quedan en el nombre del catálogo. */
+  /** "Jose Polanco", "José P." y "JOSE P" quedan como Jose P. */
   function canonValidadorNombre(nombre) {
-    nombre = String(nombre || '').trim();
+    nombre = formatNombreValidador(nombre);
     if (!nombre || nombre === VALIDADOR_SIN_ASIGNAR) return nombre;
     var resolved = resolverValidadorUsuario(nombre);
     return resolved || nombre;

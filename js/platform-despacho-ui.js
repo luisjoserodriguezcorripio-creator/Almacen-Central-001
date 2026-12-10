@@ -630,12 +630,15 @@
     if (DS && DS.VALIDADORES_ASIGNABLES) return DS.VALIDADORES_ASIGNABLES.slice();
     return [
       'Franklin M.',
-      'Francisco Gil',
       'Eduardo L.',
       'Kelvin P.',
       'Ramon M.',
       'Raul M.',
-      'José P.'
+      'Luis V.',
+      'Modesto',
+      'Jose M.',
+      'Jose P.',
+      'Ariel S.'
     ];
   }
 

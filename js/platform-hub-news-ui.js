@@ -249,19 +249,17 @@
       html += renderItemHtml(item, i === 0);
     });
 
-    html += '</div></div>';
+    html += '</div></div></div>';
     if (multi) {
+      html += '<div class="hub-board-carousel__bar">';
       html += '<button type="button" class="hub-board-carousel__nav hub-board-carousel__nav--prev" aria-label="Novedad anterior">';
       html += '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       html += '</button>';
+      html += '<p class="hub-board-carousel__counter" aria-live="polite">1 / ' + list.length + '</p>';
       html += '<button type="button" class="hub-board-carousel__nav hub-board-carousel__nav--next" aria-label="Novedad siguiente">';
       html += '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       html += '</button>';
-    }
-    html += '</div>';
-
-    if (multi) {
-      html += '<p class="hub-board-carousel__counter" aria-live="polite">1 / ' + list.length + '</p>';
+      html += '</div>';
     }
 
     html += '</div>';

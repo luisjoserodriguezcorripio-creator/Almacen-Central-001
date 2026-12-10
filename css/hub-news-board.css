@@ -116,8 +116,8 @@
 .hub-board__panel {
   position: relative;
   width: 100%;
-  height: var(--hub-card-h);
-  max-height: var(--hub-card-h);
+  height: calc(var(--hub-card-h) + 36px);
+  max-height: calc(var(--hub-card-h) + 36px);
   min-height: 0;
   overflow: hidden;
 }
@@ -179,13 +179,23 @@
 
 /* —— Carrusel —— */
 .hub-board-carousel {
+  position: relative;
   width: 100%;
   height: 100%;
-  max-height: calc(var(--hub-card-h) + 28px);
+  max-height: calc(var(--hub-card-h) + 36px);
   display: flex;
   flex-direction: column;
   gap: 12px;
   overflow: hidden;
+}
+
+.hub-board-carousel__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--hub-card-h);
+  pointer-events: none;
 }
 
 .hub-board-carousel__main {
@@ -202,6 +212,7 @@ button.hub-board-carousel__nav:not(.nav-module-btn) {
   position: absolute;
   top: 50%;
   z-index: 6;
+  pointer-events: auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -268,12 +279,17 @@ button.hub-board-carousel__nav.is-released {
 }
 
 .hub-board-carousel__counter {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--hub-card-h) + 8px);
   margin: 0;
   text-align: center;
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--hub-text-muted);
   letter-spacing: 0.04em;
+  pointer-events: none;
 }
 
 /* —— Tarjeta noticia: horizontal imagen | texto —— */
@@ -663,45 +679,149 @@ button.hub-board-carousel__nav.is-released {
 }
 
 @media (max-width: 900px) {
+  body.auth-locked.executive-ui .auth-overlay:has(.auth-layout--hub-news) {
+    padding: 0;
+    overflow: hidden;
+    align-items: stretch;
+    justify-content: stretch;
+  }
+
+  .auth-layout--hub.auth-layout--portals-only.auth-layout--hub-news {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    padding: max(58px, calc(env(safe-area-inset-top, 0px) + 52px)) 8px max(8px, env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+  }
+
+  .hub-main-web {
+    height: 100%;
+    max-height: 100%;
+    align-items: stretch;
+  }
+
   .hub-board {
-    max-height: min(calc(100dvh - 4rem), 680px);
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: 100%;
+    --hub-card-h: 100%;
+  }
+
+  .hub-board__header {
+    gap: 10px;
+    padding: 10px 14px;
+  }
+
+  .hub-board__logo {
+    width: 46px;
+    height: 46px;
+  }
+
+  .hub-board__title {
+    font-size: 1.28rem;
+  }
+
+  .hub-board__carousel-zone {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 8px 10px 10px;
+  }
+
+  .hub-board__panel,
+  .hub-board-carousel,
+  .hub-board-carousel__main,
+  .hub-board-carousel__viewport,
+  .hub-board-carousel__track {
+    height: 100%;
+    max-height: none;
+    min-height: 0;
+  }
+
+  .hub-board-carousel {
+    gap: 8px;
+  }
+
+  .hub-board-carousel__main {
+    flex: 1 1 auto;
   }
 
   .hub-board-card {
     flex-direction: column;
-    max-height: var(--hub-card-h);
+    max-height: 100%;
+    min-height: 0;
   }
 
   .hub-board-card__media {
     flex: 0 0 auto;
+    min-height: 0;
     max-width: none;
     width: 100%;
-    height: clamp(160px, 28vw, 220px);
-    max-height: 220px;
+    height: auto;
+    max-height: 48%;
+    aspect-ratio: 3 / 2;
+  }
+
+  .hub-board-card__media img {
+    object-fit: contain;
+    object-position: center;
+    background: #071018;
+  }
+
+  .hub-board-card__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    padding: 12px 14px 14px;
   }
 
   .hub-board-card--image-only .hub-board-card__media {
     position: absolute;
     inset: 0;
-    height: auto;
     max-height: none;
-    min-height: 0;
-    padding: 0;
+    aspect-ratio: auto;
+    height: auto;
   }
 
-  .hub-board__panel,
-  .hub-board-carousel__viewport,
-  .hub-board-carousel__track,
-  .hub-board-carousel__main {
-    height: var(--hub-card-h);
-    max-height: var(--hub-card-h);
+  .hub-board-card--image-only .hub-board-card__media img {
+    object-fit: contain;
+    object-position: center top;
   }
-}
 
-@media (max-width: 560px) {
-  .auth-layout--hub.auth-layout--portals-only.auth-layout--hub-news {
-    width: calc(100vw - 0.75rem);
-    padding-top: max(48px, env(safe-area-inset-top, 0px));
+  .hub-board-carousel__bar {
+    position: static;
+    height: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.85rem;
+    flex: 0 0 auto;
+    pointer-events: auto;
+  }
+
+  button.hub-board-carousel__nav:not(.nav-module-btn),
+  button.hub-board-carousel__nav:hover:not(:disabled),
+  button.hub-board-carousel__nav:focus-visible,
+  button.hub-board-carousel__nav.is-pressed,
+  button.hub-board-carousel__nav.is-released {
+    position: static;
+    top: auto;
+    left: auto;
+    right: auto;
+    width: 2.75rem;
+    height: 2.75rem;
+    transform: none;
+  }
+
+  .hub-board-carousel__counter {
+    position: static;
+    bottom: auto;
+    left: auto;
+    right: auto;
+    width: auto;
+    flex: 0 0 auto;
   }
 }
 

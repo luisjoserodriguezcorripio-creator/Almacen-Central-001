@@ -20,6 +20,8 @@
   var shareDraft = null;
   var knownValidatorIds = Object.create(null);
   var voiceAlertsReady = false;
+  var valListPage = 1;
+  var VAL_PAGE_SIZE = 40;
 
   function fmtCliente(p) {
     var c = p && p.cliente ? String(p.cliente).trim() : '';
@@ -1363,6 +1365,22 @@
     var hoyKey = hoyKeySantoDomingo();
     var ayerKey = shiftDayKey(hoyKey, -1);
     var tieneFiltro = !!(filterEstado || filterQ || filterFecha);
+    var total = list.length;
+    var pages = Math.max(1, Math.ceil(total / VAL_PAGE_SIZE) || 1);
+    if (valListPage > pages) valListPage = pages;
+    if (valListPage < 1) valListPage = 1;
+    var start = (valListPage - 1) * VAL_PAGE_SIZE;
+    var pageRows = list.slice(start, start + VAL_PAGE_SIZE);
+    var fromN = total ? start + 1 : 0;
+    var toN = total ? Math.min(start + pageRows.length, total) : 0;
+    var pager = total
+      ? '<div class="desp-pager">' +
+        '<button type="button" class="btn btn-ghost" id="despValPagePrev"' +
+        (valListPage <= 1 ? ' disabled' : '') + '>Anterior</button>' +
+        '<span class="desp-pager-status">Mostrando ' + fromN + '–' + toN + ' de ' + total + ' IDC</span>' +
+        '<button type="button" class="btn btn-ghost" id="despValPageNext"' +
+        (valListPage >= pages ? ' disabled' : '') + '>Siguiente</button></div>'
+      : '';
 
     return '<section class="desp-panel desp-panel--val" aria-labelledby="despValTitle">' +
       '<header class="desp-panel-head">' +
@@ -1400,10 +1418,11 @@
       (canValidate ? '<th>Acción</th>' : '') +
       '<th></th>' +
       '</tr></thead><tbody>' +
-      (list.length ? list.map(function (p) { return renderValidadorRow(p, opts); }).join('') :
+      (pageRows.length ? pageRows.map(function (p) { return renderValidadorRow(p, opts); }).join('') :
         '<tr><td colspan="' + (canValidate ? 9 : 8) + '" class="desp-empty-row">No hay IDC en seguimiento validador' +
         (tieneFiltro ? ' con este filtro' : ' — el operador debe enviarlos desde su panel') + '.</td></tr>') +
       '</tbody></table></div>' +
+      pager +
       renderRegistroArchivados(archivados, canValidate) +
       '</section>';
   }
@@ -1866,7 +1885,7 @@
     var searchEl = host.querySelector('#despSearch');
     var filtEl = host.querySelector('#despFilterEstado');
     var fechaEl = host.querySelector('#despFilterFecha');
-    function applyFilters() {
+    function rerenderFilters() {
       var focusSnap = captureFocusSnap(host);
       render(host, DS.load(), Object.assign({}, opts, {
         filterQ: searchEl ? searchEl.value : '',
@@ -1874,6 +1893,10 @@
         filterFecha: fechaEl ? fechaEl.value : ''
       }));
       restoreFocusSnap(host, focusSnap);
+    }
+    function applyFilters() {
+      valListPage = 1;
+      rerenderFilters();
     }
     if (searchEl) {
       var debounce;
@@ -1903,6 +1926,21 @@
       btnTodos.addEventListener('click', function () {
         if (fechaEl) fechaEl.value = '';
         applyFilters();
+      });
+    }
+    var pagePrev = host.querySelector('#despValPagePrev');
+    var pageNext = host.querySelector('#despValPageNext');
+    if (pagePrev) {
+      pagePrev.addEventListener('click', function () {
+        if (valListPage <= 1) return;
+        valListPage -= 1;
+        rerenderFilters();
+      });
+    }
+    if (pageNext) {
+      pageNext.addEventListener('click', function () {
+        valListPage += 1;
+        rerenderFilters();
       });
     }
 

@@ -124,7 +124,8 @@
   }
 
   function getValidadoresAsignables() {
-    ensureValidadoresAsignables(load());
+    // El catálogo ya queda en memoria en load()/add/remove.
+    // No volver a parsear todo el despacho: la tabla lo pedía en cada fila y congelaba el panel.
     return VALIDADORES_ASIGNABLES.slice();
   }
 

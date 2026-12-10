@@ -434,9 +434,12 @@
       });
 
       global.addEventListener('despacho-updated', function () {
-        if (state.user) {
-          renderDespacho();
-        }
+        if (!state.user) return;
+        // La tabla ya se refresca en platform-despacho-ui (bindSync) y respeta
+        // el selector abierto. Un segundo render aquí cerraba el desplegable
+        // y, con cientos de IDC, congelaba el panel al entrar.
+        if (global.PlatformDespachoUI && global.PlatformDespachoUI.render) return;
+        renderDespacho();
       });
 
       global.addEventListener('despacho-live-share', function () { /* pantalla externa */ });

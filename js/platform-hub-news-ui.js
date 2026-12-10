@@ -251,7 +251,6 @@
     var mes = MESES[mesActual()] || '';
     var html = '<article class="hub-board-slide hub-bday' + (isActive ? ' is-active' : '') + '" aria-hidden="' + (isActive ? 'false' : 'true') + '" aria-label="Cumpleañeros de ' + esc(mes) + '">';
     html += '<div class="hub-bday__head">';
-    html += '<p class="hub-bday__kicker">Comunicado</p>';
     html += '<h3>Feliz cumpleaños</h3>';
     html += '<p class="hub-bday__month">' + esc(mes.charAt(0).toUpperCase() + mes.slice(1)) + '</p>';
     html += '</div>';

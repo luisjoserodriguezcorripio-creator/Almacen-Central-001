@@ -843,14 +843,6 @@ button.hub-board-carousel__nav.is-released {
   color: #fff;
 }
 
-.hub-bday__kicker {
-  margin: 0;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
 .hub-bday__head h3 {
   margin: 0.15rem 0 0;
   font-size: clamp(1.6rem, 3vw, 2.4rem);

@@ -19,6 +19,7 @@
   var state = emptyState();
   var view = { screen: 'home', role: '', msg: '', msgOk: false, preview: null, q: '' };
   var MARCAS = ['CPH', 'COASIS', 'ALIMENTOS', 'SNACK'];
+  var CAMIONES = ['T1', 'T2', 'T4', 'Frío'];
   var draft = { idc: '', facturas: [], validador: '', marca: '', conduce: '', tipoCamion: '', comentarios: '' };
   var validadores = [];
   var validadoresPedido = false;
@@ -350,7 +351,7 @@
       '<label>Validador<select name="validador" id="liqValidador" required>' + opcionesValidador(draft.validador) + '</select></label>' +
       '<label>Marca desglosada<select name="marca" id="liqMarca" required>' + opcionesMarca(draft.marca) + '</select></label>' +
       '<label>Conduce<input name="conduce" id="liqConduce" value="' + esc(draft.conduce) + '" autocomplete="off" required></label>' +
-      '<label>Tipo de camión<input name="tipoCamion" id="liqTipoCamion" value="' + esc(draft.tipoCamion) + '" autocomplete="off" required></label>' +
+      '<label>Tipo de camión<select name="tipoCamion" id="liqTipoCamion" required>' + opcionesCamion(draft.tipoCamion) + '</select></label>' +
       '<label>Comentarios<textarea name="comentarios" id="liqComentarios" rows="3">' + esc(draft.comentarios) + '</textarea></label>' +
       '<p class="liq-msg" id="liqMsg"></p>' +
       '<div class="liq-actions"><button type="submit" data-estado="despachado">Despachado</button><button type="submit" class="is-pending" data-estado="pendiente">Pendiente</button></div>' +
@@ -493,6 +494,14 @@
 
   function opcionesMarca(selected) {
     return '<option value="">Seleccione la marca</option>' + MARCAS.map(function (n) {
+      return '<option value="' + esc(n) + '"' + (n === selected ? ' selected' : '') + '>' + esc(n) + '</option>';
+    }).join('');
+  }
+
+  function opcionesCamion(selected) {
+    var names = CAMIONES.slice();
+    if (selected && names.indexOf(selected) < 0) names.push(selected);
+    return '<option value="">Seleccione el tipo</option>' + names.map(function (n) {
       return '<option value="' + esc(n) + '"' + (n === selected ? ' selected' : '') + '>' + esc(n) + '</option>';
     }).join('');
   }

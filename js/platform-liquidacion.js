@@ -310,7 +310,7 @@
       ['supervisor', 'Supervisor', 'Monitor por factura y facturación del sistema'],
       ['administrador', 'Administrador', 'Usuarios, contraseñas y corrección de registros']
     ];
-    return '<p class="liq-lead">Elige el acceso. Una ruta queda liquidada solo si todas sus facturas están despachadas, no tienen nota de crédito y el Excel las marca liquidadas. Si falta eso, la ruta sigue pendiente.</p>' +
+    return '<p class="liq-lead">Elige el acceso. Una factura queda liquidada cuando está despachada, recibida y sin nota de crédito. Si falta eso, sigue pendiente.</p>' +
       (hayAdmin ? '' : '<p class="liq-msg">Primero el administrador crea su usuario. Los otros accesos se abren cuando él los registre.</p>') +
       '<div class="liq-doors">' + doors.map(function (d) {
         return '<button type="button" class="liq-door" data-act="entrar" data-role="' + d[0] + '"><strong>' + esc(d[1]) + '</strong><span>' + esc(d[2]) + '</span></button>';

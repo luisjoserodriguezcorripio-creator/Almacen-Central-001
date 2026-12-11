@@ -348,47 +348,7 @@
       '<label>Comentarios<textarea name="comentarios" id="liqComentarios" rows="3">' + esc(draft.comentarios) + '</textarea></label>' +
       '<p class="liq-msg" id="liqMsg"></p>' +
       '<div class="liq-actions"><button type="submit">Despachar Ruta</button></div>' +
-      '</form>' +
-      cuadroFacturas();
-  }
-
-  function facturasVisibles() {
-    var q = normFactura(view.q);
-    var rows = [];
-    (state.despachos || []).forEach(function (d) {
-      if (d.deleted) return;
-      facturasDe(d).forEach(function (f, i) {
-        if (q && f.indexOf(q) < 0) return;
-        rows.push({
-          factura: f,
-          despacho: d,
-          orden: (d.updatedAt || d.at || '') + '-' + String(10000 + i)
-        });
-      });
-    });
-    rows.sort(function (a, b) {
-      if (a.orden === b.orden) return 0;
-      return a.orden < b.orden ? 1 : -1;
-    });
-    return rows.slice(0, 10);
-  }
-
-  function cuadroFacturas() {
-    var lista = facturasVisibles();
-    var vacio = view.q ? 'No hay facturas con ese criterio.' : 'Aún no hay facturas despachadas.';
-    var tabla = lista.length
-      ? '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Factura</th><th>ID de carga</th><th>Validador</th><th>Marca</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody>' +
-        lista.map(function (row) {
-          var d = row.despacho;
-          return '<tr><td>' + esc(row.factura) + '</td><td><button type="button" class="liq-link" data-act="abrir-idc" data-id="' + esc(d.id) + '">' + esc(d.idc) + '</button></td><td>' + esc(d.validador || '') + '</td><td>' + esc(d.marca || '') + '</td><td>' + esc(d.conduce || '') + '</td><td>' + esc(d.tipoCamion || '') + '</td><td>' + esc(d.comentarios || '') + '</td></tr>';
-        }).join('') + '</tbody></table></div>'
-      : '<p class="liq-msg">' + vacio + '</p>';
-    return '<section class="liq-panel">' +
-      '<h2>Buscar facturas</h2>' +
-      '<p class="liq-lead">Últimas 10 facturas despachadas.</p>' +
-      '<label class="liq-form">Factura<input id="liqBuscar" value="' + esc(view.q) + '" autocomplete="off" placeholder="Escribe la factura"></label>' +
-      tabla +
-      '</section>';
+      '</form>';
   }
 
   function renderNotas() {
@@ -577,7 +537,6 @@
     var partes = String(texto || '').split(/[\r\n,;]+/);
     var agregadas = 0;
     var repetidas = 0;
-    var enOtro = '';
     if (!normIdc(draft.idc)) {
       say('Primero escribe el ID de carga. Las facturas entran en ese IDC.');
       return;
@@ -585,24 +544,19 @@
     partes.forEach(function (parte) {
       var factura = normFactura(parte);
       if (!factura) return;
-      if (draft.facturas.indexOf(factura) >= 0) {
-        repetidas += 1;
-        return;
-      }
-      var otra = (state.despachos || []).some(function (d) {
-        return !d.deleted && normIdc(d.idc) !== normIdc(draft.idc) && facturasDe(d).indexOf(factura) >= 0;
+      var ya = draft.facturas.indexOf(factura) >= 0 || (state.despachos || []).some(function (d) {
+        return !d.deleted && facturasDe(d).indexOf(factura) >= 0;
       });
-      if (otra) {
-        enOtro = factura;
+      if (ya) {
+        repetidas += 1;
         return;
       }
       draft.facturas.push(factura);
       agregadas += 1;
     });
-    if (enOtro && !agregadas) say('La factura ' + enOtro + ' ya está en otro IDC.');
+    if (repetidas) say('Esta factura ya ha sido registrada.');
     else if (agregadas === 1) say('Factura ingresada en el IDC ' + normIdc(draft.idc) + '.', true);
     else if (agregadas) say(agregadas + ' facturas ingresadas en el IDC ' + normIdc(draft.idc) + '.', true);
-    else if (repetidas) say('Esa factura ya está en este IDC.');
   }
 
   function guardarDespacho(form, estado) {
@@ -615,6 +569,16 @@
     draft.comentarios = form.comentarios.value.trim();
     if (!idc || !draft.facturas.length || !draft.validador || !draft.marca || !draft.conduce || !draft.tipoCamion) {
       say('Completa el IDC, al menos una factura, el validador, la marca, el conduce y el tipo de camión.');
+      render();
+      return;
+    }
+    var duplicada = draft.facturas.some(function (f) {
+      return (state.despachos || []).some(function (d) {
+        return !d.deleted && facturasDe(d).indexOf(f) >= 0;
+      });
+    });
+    if (duplicada) {
+      say('Esta factura ya ha sido registrada.');
       render();
       return;
     }
@@ -995,7 +959,6 @@
       var known = (state.despachos || []).filter(function (d) { return !d.deleted && normIdc(d.idc) === key; })[0];
       if (known && draft.loadedIdc !== key) {
         draft.loadedIdc = key;
-        draft.facturas = facturasDe(known);
         draft.validador = known.validador || '';
         draft.marca = known.marca || '';
         draft.conduce = known.conduce || '';
@@ -1010,16 +973,6 @@
     if (el.name === 'conduce') draft.conduce = el.value;
     if (el.name === 'tipoCamion') draft.tipoCamion = el.value;
     if (el.name === 'comentarios') draft.comentarios = el.value;
-    if (el.id === 'liqBuscar') {
-      view.q = el.value;
-      var pos = el.selectionStart;
-      render();
-      var again = global.document.getElementById('liqBuscar');
-      if (again) {
-        again.focus();
-        if (again.setSelectionRange) again.setSelectionRange(pos, pos);
-      }
-    }
   }
 
   function onPaste(ev) {

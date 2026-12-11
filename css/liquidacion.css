@@ -160,6 +160,12 @@ body.liq-app {
   border: 1px solid var(--liq-line);
 }
 .liq-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.liq-chip.is-wait {
+  background: #fff;
+  color: var(--liq-muted);
+  border: 1px dashed var(--liq-line);
+}
+
 .liq-chip {
   display: inline-flex;
   align-items: center;

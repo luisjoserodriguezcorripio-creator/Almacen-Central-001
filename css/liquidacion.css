@@ -218,7 +218,11 @@ body.liq-app {
   background: #f4f7fb;
   z-index: 1;
 }
-.liq-monitor td, .liq-monitor th { white-space: nowrap; }
+.liq-monitor td, .liq-monitor th {
+  white-space: nowrap;
+  text-align: center;
+  vertical-align: middle;
+}
 .liq-luz {
   display: inline-flex;
   align-items: center;

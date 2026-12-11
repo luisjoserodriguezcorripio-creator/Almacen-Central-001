@@ -59,7 +59,7 @@ body.liq-app {
 }
 
 .liq-shell {
-  width: min(1120px, calc(100% - 28px));
+  width: min(1280px, calc(100% - 28px));
   margin: 22px auto 40px;
   background: var(--liq-paper);
   border: 1px solid var(--liq-line);
@@ -199,9 +199,20 @@ body.liq-app {
   padding: 16px;
 }
 
-.liq-panel h2 {
+.liq-panel h2,
+.liq-monitor-box h2 {
   margin: 0;
   font-size: 1rem;
+}
+
+.liq-monitor-box { margin-bottom: 8px; }
+.liq-monitor td, .liq-monitor th { white-space: nowrap; }
+.liq-monitor .liq-obs {
+  display: block;
+  max-width: 14rem;
+  white-space: normal;
+  color: var(--liq-muted);
+  font-weight: 600;
 }
 
 .liq-panel .liq-lead { margin-top: 4px; }

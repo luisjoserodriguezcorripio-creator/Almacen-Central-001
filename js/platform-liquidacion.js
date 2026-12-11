@@ -307,7 +307,7 @@
       ['despachador', 'Despachador', 'IDC, facturas con lector y estado del despacho'],
       ['recibidor', 'Recibidor', 'Piqueo de facturas despachadas del mismo IDC'],
       ['notas_credito', 'Notas de crédito', 'Factura, chofer automático y observaciones'],
-      ['supervisor', 'Supervisor', 'Excel oficial y estatus de cada ruta'],
+      ['supervisor', 'Supervisor', 'Monitor por factura y facturación del sistema'],
       ['administrador', 'Administrador', 'Usuarios, contraseñas y corrección de registros']
     ];
     return '<p class="liq-lead">Elige el acceso. Una ruta queda liquidada solo si todas sus facturas están despachadas, no tienen nota de crédito y el Excel las marca liquidadas. Si falta eso, la ruta sigue pendiente.</p>' +
@@ -392,8 +392,54 @@
         }).join('') + '</tbody></table></div>' : '');
   }
 
+  function notaDeFactura(factura) {
+    return (state.notas || []).filter(function (n) {
+      return !n.deleted && normFactura(n.factura) === factura;
+    })[0];
+  }
+
+  function facturaDespachada(factura) {
+    return (state.despachos || []).some(function (d) {
+      return !d.deleted && d.estado === 'despachado' && facturasDe(d).indexOf(factura) >= 0;
+    });
+  }
+
+  function facturaRecibida(factura) {
+    return (state.recibos || []).some(function (r) {
+      return !r.deleted && normFactura(r.factura) === factura;
+    });
+  }
+
+  function marcaSi(ok) {
+    return '<span class="liq-pill ' + (ok ? 'is-ok' : 'is-wait') + '">' + (ok ? 'Sí' : 'No') + '</span>';
+  }
+
+  function filasMonitor() {
+    return (state.facturas || []).filter(function (f) {
+      return !f.deleted && normFactura(f.factura);
+    }).map(function (f) {
+      var factura = normFactura(f.factura);
+      var nota = notaDeFactura(factura);
+      var despachado = facturaDespachada(factura);
+      var recibido = facturaRecibida(factura);
+      var nc = !!nota;
+      return {
+        almacen: f.almacen || '',
+        creadoPor: f.creadoPor || '',
+        fecha: f.fecha || '',
+        factura: factura,
+        ordenVenta: f.ordenVenta || '',
+        despachado: despachado,
+        recibido: recibido,
+        nc: nc,
+        observacion: nota ? (nota.comentario || '') : '',
+        fin: despachado && recibido && !nc
+      };
+    });
+  }
+
   function renderSupervisor() {
-    var rows = rutas();
+    var filas = filasMonitor();
     var preview = view.preview;
     var prevHtml = '';
     if (preview) {
@@ -402,14 +448,22 @@
         (preview.errores.length ? '. ' + esc(preview.errores.slice(0, 4).join(' ')) : '') + '</p>' +
         '<div class="liq-actions"><button type="button" data-act="confirmar-excel">Importar facturación</button></div>';
     }
+    var cuerpo = filas.length ? filas.map(function (f) {
+      var nc = f.nc ? marcaSi(true) + (f.observacion ? '<small class="liq-obs">' + esc(f.observacion) + '</small>' : '') : marcaSi(false);
+      return '<tr><td>' + esc(f.almacen) + '</td><td>' + esc(f.creadoPor) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.factura) + '</td><td>' + esc(f.ordenVenta) + '</td><td>' + marcaSi(f.despachado) + '</td><td>' + marcaSi(f.recibido) + '</td><td>' + nc + '</td><td class="liq-pill ' + (f.fin ? 'is-ok' : 'is-wait') + '">' + (f.fin ? 'Liquidada' : 'Pendiente') + '</td></tr>';
+    }).join('') : '<tr><td colspan="9">Carga el Excel de facturación para ver el detalle.</td></tr>';
     return topbar('Supervisor') +
-      '<p class="liq-lead">Carga el Excel de la facturación oficial. El monitor lo cruza con el despacho y las notas de crédito. Columnas: factura, ID de carga, fecha, cliente, monto y, si existe, liquidada.</p>' +
+      '<section class="liq-monitor-box">' +
+      '<h2>Monitor de liquidación</h2>' +
+      '<p class="liq-lead">Detalle por factura. Despachado, recibido y NC salen de los registros del portal. Fin queda liquidada solo si está despachada, recibida y sin nota de crédito.</p>' +
+      '<label class="liq-form">Buscar<input id="liqMonitorBuscar" autocomplete="off" placeholder="Factura, orden, almacén o quien creó"></label>' +
+      '<div class="liq-table-wrap"><table class="liq-table liq-monitor" id="liqMonitor"><thead><tr><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Fin</th></tr></thead><tbody>' +
+      cuerpo + '</tbody></table></div></section>' +
+      '<section class="liq-panel">' +
+      '<h2>Facturación del sistema</h2>' +
+      '<p class="liq-lead">Carga el Excel al final. Columnas: Almacén, Creado por, Fecha, Factura y Orden de venta.</p>' +
       '<form class="liq-form" data-form="excel"><label>Archivo Excel<input type="file" name="archivo" accept=".xlsx,.xls,.csv" required></label>' +
-      '<div class="liq-actions"><button type="submit">Revisar archivo</button></div>' + prevHtml + msgHtml() + '</form>' +
-      (rows.length ? '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>IDC</th><th>Chofer</th><th>Compañía</th><th>Facturas</th><th>Despachadas</th><th>Estatus</th><th>Detalle</th></tr></thead><tbody>' +
-        rows.map(function (r) {
-          return '<tr><td>' + esc(r.idc) + '</td><td>' + esc(r.chofer) + '</td><td>' + esc(r.compania) + '</td><td>' + r.facturas + '</td><td>' + r.despachadas + '</td><td class="liq-pill ' + (r.estado.kind === 'liquidada' ? 'is-ok' : 'is-wait') + '">' + esc(r.estado.text) + '</td><td>' + esc(r.estado.detail) + '</td></tr>';
-        }).join('') + '</tbody></table></div>' : '<p class="liq-msg">Cuando haya facturación o despacho, el estatus de la ruta aparece aquí.</p>');
+      '<div class="liq-actions"><button type="submit">Revisar archivo</button></div>' + prevHtml + msgHtml() + '</form></section>';
   }
 
   function renderAdmin() {
@@ -845,22 +899,23 @@
         }
         if (vistas[factura]) errores.push('Factura ' + factura + ' repetida. Se queda la última.');
         vistas[factura] = true;
-        var monto = String(pick(row, ['monto', 'valor', 'total', 'monto factura']) || '').replace(/[^0-9,.-]/g, '');
         validas.push({
           id: 'f_' + factura,
           factura: factura,
-          idc: normIdc(pick(row, ['idc', 'id de carga', 'id carga', 'carga', 'id'])),
-          fecha: String(pick(row, ['fecha', 'fecha de facturacion', 'fecha facturacion']) || ''),
-          cliente: String(pick(row, ['cliente', 'nombre cliente']) || ''),
-          monto: monto,
-          liquidada: esLiquidada(pick(row, ['liquidada', 'liquidado', 'estado liquidacion'])),
+          almacen: String(pick(row, ['almacen']) || '').trim(),
+          creadoPor: String(pick(row, ['creado por']) || '').trim(),
+          fecha: String(pick(row, ['fecha']) || '').trim(),
+          ordenVenta: String(pick(row, ['orden de venta']) || '').trim(),
           updatedAt: nowIso()
         });
       });
-      var unicas = [];
+      var orden = [];
       var last = {};
-      validas.forEach(function (f) { last[f.factura] = f; });
-      Object.keys(last).forEach(function (k) { unicas.push(last[k]); });
+      validas.forEach(function (f) {
+        if (!last[f.factura]) orden.push(f.factura);
+        last[f.factura] = f;
+      });
+      var unicas = orden.map(function (k) { return last[k]; });
       return { validas: unicas, errores: errores, archivo: file.name };
     });
   }
@@ -1273,6 +1328,13 @@
     if (el.name === 'conduce') draft.conduce = el.value;
     if (el.name === 'tipoCamion') draft.tipoCamion = el.value;
     if (el.name === 'comentarios') draft.comentarios = el.value;
+    if (el.id === 'liqMonitorBuscar') {
+      var busca = fold(el.value);
+      var trs = global.document.querySelectorAll('#liqMonitor tbody tr');
+      Array.prototype.forEach.call(trs, function (tr) {
+        tr.hidden = !!(busca && fold(tr.textContent).indexOf(busca) < 0);
+      });
+    }
   }
 
   function onPaste(ev) {

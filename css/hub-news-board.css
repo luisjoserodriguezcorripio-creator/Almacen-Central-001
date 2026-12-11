@@ -3,6 +3,39 @@
  * Panel industrial / TV interna · legible a distancia
  */
 
+.hub-board[hidden] {
+  display: none !important;
+}
+
+.hub-monitor__body {
+  padding: 1.35rem 1.5rem 1.6rem;
+}
+
+.hub-monitor__lead,
+.hub-monitor__note {
+  margin: 0;
+  color: var(--hub-text-body);
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.hub-monitor__note {
+  margin-top: 0.75rem;
+  color: var(--hub-text-muted);
+  font-size: 0.95rem;
+}
+
+.hub-monitor__back {
+  margin-top: 1.25rem;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: transparent;
+  color: #f8fafc;
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .hub-board {
   --hub-accent: #3b82f6;
   --hub-accent-soft: rgba(59, 130, 246, 0.15);

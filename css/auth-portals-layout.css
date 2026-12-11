@@ -265,6 +265,20 @@ body.auth-locked:has(.auth-layout--hub-news) .auth-video-scrim {
   box-shadow: 0 4px 16px rgba(217, 119, 6, 0.28);
 }
 
+.auth-portal-card--liquidacion .auth-portal-icon--liquidacion,
+.auth-layout--hub.auth-layout--portals-only .auth-portal-card--liquidacion .auth-portal-icon--liquidacion,
+.hub-drawer .auth-portal-card--liquidacion .auth-portal-icon--liquidacion {
+  font-size: 1.05rem !important;
+  letter-spacing: 0.02em;
+  background: linear-gradient(145deg, #134e4a 0%, #0f766e 55%, #115e59 100%);
+  border-color: rgba(45, 212, 191, 0.5);
+  box-shadow: 0 4px 16px rgba(15, 118, 110, 0.28);
+}
+
+.auth-portal-card--liquidacion .auth-portal-cta {
+  color: #5eead4;
+}
+
 .auth-portal-card--dim-despacho .auth-portal-icon--dim-despacho,
 .auth-layout--hub.auth-layout--portals-only .auth-portal-card--dim-despacho .auth-portal-icon--dim-despacho,
 .hub-drawer .auth-portal-card--dim-despacho .auth-portal-icon--dim-despacho {

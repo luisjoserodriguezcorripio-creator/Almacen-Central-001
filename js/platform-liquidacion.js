@@ -474,6 +474,14 @@
         (preview.errores.length ? '. ' + esc(preview.errores.slice(0, 4).join(' ')) : '') + '</p>' +
         '<div class="liq-actions"><button type="button" data-act="confirmar-excel">Importar facturación</button></div>';
     }
+    var facturadas = filas.length;
+    var despachadas = filas.filter(function (f) { return f.despachado; }).length;
+    var recibidas = filas.filter(function (f) { return f.recibido; }).length;
+    var tarjetas = '<div class="liq-kpis">' +
+      '<article class="liq-kpi"><span>Cantidad de facturas</span><strong>' + facturadas.toLocaleString('es-DO') + '</strong><small>Facturadas</small></article>' +
+      '<article class="liq-kpi"><span>Cantidad despachadas</span><strong>' + despachadas.toLocaleString('es-DO') + '</strong><small>De las facturadas</small></article>' +
+      '<article class="liq-kpi"><span>Cantidad recibidas</span><strong>' + recibidas.toLocaleString('es-DO') + '</strong><small>De las facturadas</small></article>' +
+      '</div>';
     var cuerpo = filas.length ? filas.map(function (f) {
       var nc = f.nc ? marcaSi(true) + (f.observacion ? '<small class="liq-obs">' + esc(f.observacion) + '</small>' : '') : marcaSi(false);
       return '<tr><td>' + esc(f.almacen) + '</td><td>' + esc(f.creadoPor) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.factura) + '</td><td>' + esc(f.ordenVenta) + '</td><td>' + marcaSi(f.despachado) + '</td><td>' + marcaSi(f.recibido) + '</td><td>' + nc + '</td><td>' + semaforo(f.status) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.validador) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.conduce) + '</td><td>' + esc(f.tipoCamion) + '</td><td class="liq-obs">' + esc(f.comentarios) + '</td></tr>';
@@ -481,7 +489,8 @@
     return topbar('Supervisor') +
       '<section class="liq-monitor-box">' +
       '<h2>Monitor de liquidación</h2>' +
-      '<p class="liq-lead">' + (filas.length ? filas.length.toLocaleString('es-DO') + ' facturas cargadas, de la más reciente a la más antigua. ' : '') + 'Verde: despachada, recibida y sin nota. Amarillo: en proceso. Rojo: pendiente o con nota de crédito. Después de Status está lo que cargó el despachador.</p>' +
+      tarjetas +
+      '<p class="liq-lead">De la más reciente a la más antigua. Verde: despachada, recibida y sin nota. Amarillo: en proceso. Rojo: pendiente o con nota de crédito. Después de Status está lo que cargó el despachador.</p>' +
       '<label class="liq-form">Buscar<input id="liqMonitorBuscar" autocomplete="off" placeholder="Factura, orden, almacén, chofer o IDC"></label>' +
       '<div class="liq-table-wrap"><table class="liq-table liq-monitor" id="liqMonitor"><thead><tr><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody>' +
       cuerpo + '</tbody></table></div></section>' +

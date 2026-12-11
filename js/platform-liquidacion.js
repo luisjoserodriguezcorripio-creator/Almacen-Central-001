@@ -334,13 +334,6 @@
     var chips = draft.facturas.map(function (f) {
       return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
     }).join('');
-    var q = normFactura(view.q) || normIdc(view.q);
-    var lista = (state.despachos || []).filter(function (d) {
-      if (d.deleted) return false;
-      if (!q) return true;
-      if (normIdc(d.idc).indexOf(q) >= 0) return true;
-      return facturasDe(d).some(function (f) { return f.indexOf(q) >= 0; });
-    });
     return topbar('Despachador') +
       '<p class="liq-lead">Escribe el IDC una vez. Cada factura leída entra en esa carga y la cantidad se calcula sola.</p>' +
       '<form class="liq-form" data-form="despacho">' +
@@ -354,19 +347,48 @@
       '<label>Tipo de camión<select name="tipoCamion" id="liqTipoCamion" required>' + opcionesCamion(draft.tipoCamion) + '</select></label>' +
       '<label>Comentarios<textarea name="comentarios" id="liqComentarios" rows="3">' + esc(draft.comentarios) + '</textarea></label>' +
       '<p class="liq-msg" id="liqMsg"></p>' +
-      '<div class="liq-actions"><button type="submit" data-estado="despachado">Despachado</button><button type="submit" class="is-pending" data-estado="pendiente">Pendiente</button></div>' +
+      '<div class="liq-actions"><button type="submit">Despachar Ruta</button></div>' +
       '</form>' +
-      '<label class="liq-form">Buscar por IDC o factura<input id="liqBuscar" value="' + esc(view.q) + '" autocomplete="off"></label>' +
-      tablaDespachos(lista);
+      cuadroFacturas();
   }
 
-  function tablaDespachos(lista) {
-    if (!lista.length) return '<p class="liq-msg">No hay despachos guardados con ese criterio.</p>';
-    return '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>ID de carga</th><th>Facturas</th><th>Cantidad</th><th>Validador</th><th>Marca</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th><th>Estado</th></tr></thead><tbody>' +
-      lista.map(function (d) {
-        var facts = facturasDe(d);
-        return '<tr><td><button type="button" class="liq-link" data-act="abrir-idc" data-id="' + esc(d.id) + '">' + esc(d.idc) + '</button></td><td>' + esc(facts.join(', ')) + '</td><td>' + facts.length + '</td><td>' + esc(d.validador || '') + '</td><td>' + esc(d.marca || '') + '</td><td>' + esc(d.conduce || '') + '</td><td>' + esc(d.tipoCamion || '') + '</td><td>' + esc(d.comentarios || '') + '</td><td class="liq-inline"><button type="button" class="liq-mini' + (d.estado === 'pendiente' ? ' is-muted' : '') + '" data-act="marcar" data-id="' + esc(d.id) + '" data-estado="despachado">Despachado</button><button type="button" class="liq-mini is-muted" data-act="marcar" data-id="' + esc(d.id) + '" data-estado="pendiente">Pendiente</button></td></tr>';
-      }).join('') + '</tbody></table></div>';
+  function facturasVisibles() {
+    var q = normFactura(view.q);
+    var rows = [];
+    (state.despachos || []).forEach(function (d) {
+      if (d.deleted) return;
+      facturasDe(d).forEach(function (f, i) {
+        if (q && f.indexOf(q) < 0) return;
+        rows.push({
+          factura: f,
+          despacho: d,
+          orden: (d.updatedAt || d.at || '') + '-' + String(10000 + i)
+        });
+      });
+    });
+    rows.sort(function (a, b) {
+      if (a.orden === b.orden) return 0;
+      return a.orden < b.orden ? 1 : -1;
+    });
+    return rows.slice(0, 10);
+  }
+
+  function cuadroFacturas() {
+    var lista = facturasVisibles();
+    var vacio = view.q ? 'No hay facturas con ese criterio.' : 'Aún no hay facturas despachadas.';
+    var tabla = lista.length
+      ? '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Factura</th><th>ID de carga</th><th>Validador</th><th>Marca</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody>' +
+        lista.map(function (row) {
+          var d = row.despacho;
+          return '<tr><td>' + esc(row.factura) + '</td><td><button type="button" class="liq-link" data-act="abrir-idc" data-id="' + esc(d.id) + '">' + esc(d.idc) + '</button></td><td>' + esc(d.validador || '') + '</td><td>' + esc(d.marca || '') + '</td><td>' + esc(d.conduce || '') + '</td><td>' + esc(d.tipoCamion || '') + '</td><td>' + esc(d.comentarios || '') + '</td></tr>';
+        }).join('') + '</tbody></table></div>'
+      : '<p class="liq-msg">' + vacio + '</p>';
+    return '<section class="liq-panel">' +
+      '<h2>Buscar facturas</h2>' +
+      '<p class="liq-lead">Últimas 10 facturas despachadas.</p>' +
+      '<label class="liq-form">Factura<input id="liqBuscar" value="' + esc(view.q) + '" autocomplete="off" placeholder="Escribe la factura"></label>' +
+      tabla +
+      '</section>';
   }
 
   function renderNotas() {
@@ -634,7 +656,7 @@
     draft.conduce = '';
     draft.comentarios = '';
     draft.loadedIdc = '';
-    say('IDC ' + idc + ' guardado como ' + estado + '. Cantidad: ' + facturas.length + '.', true);
+    say('Ruta ' + idc + ' despachada. Cantidad: ' + facturas.length + '.', true);
     commit();
   }
 
@@ -744,11 +766,8 @@
       return;
     }
     if (kind === 'despacho') {
-      var submitter = ev.submitter;
-      var estado = submitter && submitter.getAttribute('data-estado');
-      if (!estado) estado = 'despachado';
       draft.idc = form.idc.value;
-      guardarDespacho(form, estado);
+      guardarDespacho(form, 'despachado');
       return;
     }
     if (kind === 'nota') {

@@ -169,6 +169,21 @@ body.liq-app {
 .liq-pill { font-weight: 800; }
 .liq-pill.is-ok { color: #047857; }
 .liq-pill.is-wait { color: var(--liq-amber); }
+.liq-panel {
+  margin-top: 22px;
+  border: 1px solid var(--liq-line);
+  background: #f8fafc;
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.liq-panel h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.liq-panel .liq-lead { margin-top: 4px; }
+
 .liq-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 12px; }
 .liq-top p { margin: 0; color: var(--liq-muted); font-size: 0.84rem; }
 

@@ -25,8 +25,18 @@
   font-size: 0.95rem;
 }
 
+.hub-board__header .hub-monitor__back {
+  margin: 0 0 0 auto;
+  flex-shrink: 0;
+}
+
+.hub-monitor {
+  max-height: min(84dvh, 860px);
+  overflow: auto;
+}
+
 .hub-monitor__back {
-  margin-top: 1.25rem;
+  margin-top: 0;
   border: 1px solid rgba(148, 163, 184, 0.35);
   background: transparent;
   color: #f8fafc;
@@ -34,6 +44,91 @@
   padding: 0.45rem 0.9rem;
   font-weight: 700;
   cursor: pointer;
+}
+
+.liq-lead {
+  margin: 0 0 0.85rem;
+  color: var(--hub-text-muted);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.liq-doors {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+}
+
+.liq-door {
+  text-align: left;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.72);
+  color: #f8fafc;
+  border-radius: 14px;
+  padding: 0.85rem 0.9rem;
+  cursor: pointer;
+}
+
+.liq-door strong { display: block; font-size: 0.98rem; }
+.liq-door span { display: block; margin-top: 0.2rem; color: #94a3b8; font-size: 0.8rem; }
+
+.liq-form { display: grid; gap: 0.65rem; }
+.liq-form label { display: grid; gap: 0.28rem; color: #e2e8f0; font-size: 0.82rem; font-weight: 700; }
+.liq-form input,
+.liq-form select,
+.liq-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: #0b1220;
+  color: #f8fafc;
+  border-radius: 10px;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+}
+.liq-actions, .liq-inline { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.liq-actions button, .liq-inline button, .liq-mini {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.48rem 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  color: #fff;
+  background: #0f766e;
+}
+.liq-actions button.is-pending, .liq-mini.is-muted { background: #92400e; }
+.liq-mini.is-danger { background: #b91c1c; }
+.liq-mini.is-ghost, .liq-link {
+  background: transparent;
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+.liq-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.liq-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: rgba(15, 118, 110, 0.25);
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+  color: #ccfbf1;
+  font-size: 0.82rem;
+}
+.liq-msg { margin: 0; font-size: 0.86rem; }
+.liq-msg.is-err { color: #fecaca; }
+.liq-msg.is-ok { color: #99f6e4; }
+.liq-table-wrap { overflow: auto; margin-top: 0.8rem; }
+.liq-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; color: #e2e8f0; }
+.liq-table th, .liq-table td { border-bottom: 1px solid rgba(148, 163, 184, 0.2); padding: 0.4rem 0.35rem; text-align: left; vertical-align: top; }
+.liq-pill { font-weight: 800; }
+.liq-pill.is-ok { color: #6ee7b7; }
+.liq-pill.is-wait { color: #fcd34d; }
+.liq-top { display: flex; justify-content: space-between; gap: 0.6rem; align-items: center; margin-bottom: 0.7rem; }
+.liq-top p { margin: 0; color: #94a3b8; font-size: 0.82rem; }
+
+@media (max-width: 700px) {
+  .liq-doors { grid-template-columns: 1fr; }
+  .hub-board__header .hub-monitor__back { margin-left: 0; }
 }
 
 .hub-board {

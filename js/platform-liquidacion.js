@@ -1,0 +1,888 @@
+/**
+ * Monitor de liquidación de rutas.
+ * Cuatro accesos en la portada. Los registros se comparten por Firebase.
+ */
+(function (global) {
+  'use strict';
+
+  var KEY = 'ac001-liquidacion-v1';
+  var SESSION = 'ac001-liq-session';
+  var PATH = 'liquidacion/snapshot';
+  var ROLES = {
+    despachador: 'Despachador',
+    notas_credito: 'Notas de crédito',
+    supervisor: 'Supervisor',
+    administrador: 'Administrador'
+  };
+
+  var app = null;
+  var state = emptyState();
+  var view = { screen: 'home', role: '', msg: '', msgOk: false, preview: null, q: '' };
+  var draft = { idc: '', facturas: [], chofer: '', compania: '' };
+  var saving = false;
+
+  function emptyState() {
+    return {
+      users: [],
+      motivos: defaultMotivos(),
+      despachos: [],
+      notas: [],
+      facturas: [],
+      importaciones: [],
+      auditoria: []
+    };
+  }
+
+  function defaultMotivos() {
+    return [
+      'Mercancía averiada',
+      'Faltante de mercancía',
+      'Devolución del cliente',
+      'Error de facturación',
+      'Producto equivocado',
+      'Rechazo del cliente',
+      'Diferencia de precio',
+      'Otros'
+    ].map(function (nombre, i) {
+      return { id: 'm' + (i + 1), nombre: nombre, activo: true };
+    });
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function uid(prefix) {
+    return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function nowIso() {
+    return new Date().toISOString();
+  }
+
+  function normFactura(s) {
+    return String(s || '').replace(/\s+/g, '').toUpperCase();
+  }
+
+  function normIdc(s) {
+    return String(s || '').trim().toUpperCase();
+  }
+
+  function hashPass(text) {
+    if (global.PanelCore && global.PanelCore.sha256Sync) return global.PanelCore.sha256Sync(String(text || ''));
+    return '';
+  }
+
+  function session() {
+    try { return JSON.parse(global.sessionStorage.getItem(SESSION) || 'null'); }
+    catch (e) { return null; }
+  }
+
+  function setSession(user) {
+    if (!user) {
+      global.sessionStorage.removeItem(SESSION);
+      return;
+    }
+    global.sessionStorage.setItem(SESSION, JSON.stringify({
+      id: user.id,
+      username: user.username,
+      name: user.name,
+      role: user.role
+    }));
+  }
+
+  function currentUser() {
+    var s = session();
+    if (!s) return null;
+    var user = (state.users || []).filter(function (u) { return u.id === s.id && u.activo !== false; })[0];
+    return user || null;
+  }
+
+  function loadLocal() {
+    try {
+      var raw = JSON.parse(global.localStorage.getItem(KEY) || 'null');
+      if (raw && typeof raw === 'object') state = normalize(raw);
+    } catch (e) { /* vacío */ }
+  }
+
+  function normalize(raw) {
+    raw = raw || {};
+    var next = emptyState();
+    next.users = Array.isArray(raw.users) ? raw.users : [];
+    next.motivos = Array.isArray(raw.motivos) && raw.motivos.length ? raw.motivos : defaultMotivos();
+    next.despachos = Array.isArray(raw.despachos) ? raw.despachos : [];
+    next.notas = Array.isArray(raw.notas) ? raw.notas : [];
+    next.facturas = Array.isArray(raw.facturas) ? raw.facturas : [];
+    next.importaciones = Array.isArray(raw.importaciones) ? raw.importaciones : [];
+    next.auditoria = Array.isArray(raw.auditoria) ? raw.auditoria.slice(-400) : [];
+    return next;
+  }
+
+  function byId(list) {
+    var map = {};
+    (list || []).forEach(function (item) {
+      if (!item || !item.id) return;
+      var prev = map[item.id];
+      var stamp = String(item.updatedAt || item.at || '');
+      if (!prev || stamp >= String(prev.updatedAt || prev.at || '')) map[item.id] = item;
+    });
+    return map;
+  }
+
+  function union(a, b) {
+    var map = byId(a);
+    var other = byId(b);
+    Object.keys(other).forEach(function (id) {
+      var prev = map[id];
+      var next = other[id];
+      if (!prev || String(next.updatedAt || next.at || '') >= String(prev.updatedAt || prev.at || '')) map[id] = next;
+    });
+    return Object.keys(map).map(function (id) { return map[id]; });
+  }
+
+  function mergeState(remote, local) {
+    remote = normalize(remote);
+    local = normalize(local);
+    var motivos = union(remote.motivos, local.motivos);
+    return {
+      users: union(remote.users, local.users),
+      motivos: motivos.length ? motivos : defaultMotivos(),
+      despachos: union(remote.despachos, local.despachos),
+      notas: union(remote.notas, local.notas),
+      facturas: union(remote.facturas, local.facturas),
+      importaciones: union(remote.importaciones, local.importaciones),
+      auditoria: (remote.auditoria || []).concat(local.auditoria || []).slice(-400)
+    };
+  }
+
+  function persistLocal() {
+    try { global.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* noop */ }
+  }
+
+  function pushCloud() {
+    var bridge = global.PlatformFirebaseBridge;
+    if (!bridge || !bridge.pushCas) return Promise.resolve(false);
+    return bridge.pushCas(PATH, state, function (remote, local) {
+      return mergeState(remote, local);
+    }).then(function (res) {
+      if (res && res.ok && res.data) state = normalize(res.data);
+      persistLocal();
+      return !!(res && res.ok);
+    });
+  }
+
+  function pullCloud() {
+    var bridge = global.PlatformFirebaseBridge;
+    if (!bridge || !bridge.pull) return Promise.resolve();
+    return bridge.pull(PATH).then(function (remote) {
+      if (!remote) return;
+      var merged = mergeState(remote, state);
+      var sig = JSON.stringify(merged);
+      if (sig === JSON.stringify(state)) return;
+      state = merged;
+      persistLocal();
+      if (app && app.contains(global.document.activeElement)) return;
+      render();
+    });
+  }
+
+  function audit(accion, detalle) {
+    var user = currentUser();
+    state.auditoria.push({
+      id: uid('a'),
+      at: nowIso(),
+      usuario: user ? user.username : '',
+      accion: accion,
+      detalle: detalle
+    });
+    if (state.auditoria.length > 400) state.auditoria = state.auditoria.slice(-400);
+  }
+
+  function commit() {
+    saving = true;
+    persistLocal();
+    return pushCloud().then(function () {
+      saving = false;
+      render();
+    }, function () {
+      saving = false;
+      render();
+    });
+  }
+
+  function say(text, ok) {
+    view.msg = text || '';
+    view.msgOk = !!ok;
+  }
+
+  function facturasDe(desp) {
+    return ((desp && desp.facturas) || []).map(function (f) {
+      return normFactura(typeof f === 'string' ? f : f.numero);
+    }).filter(Boolean);
+  }
+
+  function estadoRuta(idc) {
+    var key = normIdc(idc);
+    var oficial = (state.facturas || []).filter(function (f) {
+      return !f.deleted && normIdc(f.idc) === key && normFactura(f.factura);
+    });
+    var desp = (state.despachos || []).filter(function (d) {
+      return !d.deleted && normIdc(d.idc) === key;
+    })[0];
+    var nums = {};
+    oficial.forEach(function (f) { nums[normFactura(f.factura)] = true; });
+    facturasDe(desp).forEach(function (n) { nums[n] = true; });
+    var notas = (state.notas || []).filter(function (n) {
+      return !n.deleted && nums[normFactura(n.factura)];
+    });
+    if (!key) return { kind: 'pendiente', text: 'Pendiente', detail: 'La factura oficial no trae ID de carga.' };
+    if (!oficial.length && desp) return { kind: 'pendiente', text: 'Pendiente', detail: 'Hay despacho y no está en la facturación oficial.' };
+    if (!oficial.length) return { kind: 'pendiente', text: 'Pendiente', detail: 'Sin facturas oficiales.' };
+    var despNums = {};
+    facturasDe(desp).forEach(function (n) { despNums[n] = true; });
+    var faltan = oficial.filter(function (f) { return !despNums[normFactura(f.factura)]; });
+    if (!desp || faltan.length) {
+      return { kind: 'pendiente', text: 'Pendiente', detail: 'Falta despacho de ' + (faltan.length || oficial.length) + ' factura(s).' };
+    }
+    if (desp.estado !== 'despachado') return { kind: 'pendiente', text: 'Pendiente', detail: 'El despacho está marcado pendiente.' };
+    if (notas.length) return { kind: 'pendiente', text: 'Pendiente', detail: 'Tiene ' + notas.length + ' nota(s) de crédito.' };
+    var sinLiq = oficial.filter(function (f) { return f.liquidada !== true; });
+    if (sinLiq.length) return { kind: 'pendiente', text: 'Pendiente', detail: 'Despachada, sin evidencia de liquidación.' };
+    return { kind: 'liquidada', text: 'Liquidada', detail: 'Despachada, sin nota de crédito y marcada liquidada en el Excel.' };
+  }
+
+  function rutas() {
+    var map = {};
+    function bucket(idc) {
+      var key = normIdc(idc);
+      if (!map[key]) map[key] = { idc: key, oficial: [], despacho: null };
+      return map[key];
+    }
+    (state.facturas || []).forEach(function (f) {
+      if (f.deleted) return;
+      bucket(f.idc).oficial.push(f);
+    });
+    (state.despachos || []).forEach(function (d) {
+      if (d.deleted) return;
+      bucket(d.idc).despacho = d;
+    });
+    return Object.keys(map).filter(Boolean).map(function (key) {
+      var row = map[key];
+      var st = estadoRuta(key);
+      return {
+        idc: row.idc,
+        chofer: row.despacho ? row.despacho.chofer : '',
+        compania: row.despacho ? row.despacho.compania : '',
+        facturas: row.oficial.length || facturasDe(row.despacho).length,
+        despachadas: row.despacho && row.despacho.estado === 'despachado' ? facturasDe(row.despacho).length : 0,
+        estado: st
+      };
+    }).sort(function (a, b) { return a.idc < b.idc ? -1 : 1; });
+  }
+
+  function msgHtml() {
+    if (!view.msg) return '';
+    return '<p class="liq-msg ' + (view.msgOk ? 'is-ok' : 'is-err') + '">' + esc(view.msg) + '</p>';
+  }
+
+  function topbar(title) {
+    var user = currentUser();
+    return '<div class="liq-top"><p><strong>' + esc(title) + '</strong>' +
+      (user ? ' · ' + esc(user.name || user.username) : '') + '</p>' +
+      '<button type="button" class="liq-link" data-act="salir">Cerrar acceso</button></div>';
+  }
+
+  function renderHome() {
+    var hayAdmin = (state.users || []).some(function (u) { return u.role === 'administrador' && u.activo !== false; });
+    var doors = [
+      ['despachador', 'Despachador', 'IDC, facturas con lector y estado del despacho'],
+      ['notas_credito', 'Notas de crédito', 'Factura, chofer, motivo y comentario'],
+      ['supervisor', 'Supervisor', 'Excel oficial y estatus de cada ruta'],
+      ['administrador', 'Administrador', 'Usuarios, contraseñas y corrección de registros']
+    ];
+    return '<p class="liq-lead">Elige el acceso. Una ruta queda liquidada solo si todas sus facturas están despachadas, no tienen nota de crédito y el Excel las marca liquidadas. Si falta eso, la ruta sigue pendiente.</p>' +
+      (hayAdmin ? '' : '<p class="liq-msg">Primero el administrador crea su usuario. Los otros accesos se abren cuando él los registre.</p>') +
+      '<div class="liq-doors">' + doors.map(function (d) {
+        return '<button type="button" class="liq-door" data-act="entrar" data-role="' + d[0] + '"><strong>' + esc(d[1]) + '</strong><span>' + esc(d[2]) + '</span></button>';
+      }).join('') + '</div>';
+  }
+
+  function renderLogin() {
+    if (view.role === 'administrador' && !(state.users || []).some(function (u) { return u.role === 'administrador' && u.activo !== false; })) {
+      return '<p class="liq-lead">Crea la primera cuenta de administrador. La contraseña queda protegida y no se vuelve a mostrar.</p>' +
+        '<form class="liq-form" data-form="setup">' +
+        '<label>Nombre<input name="name" required autocomplete="name"></label>' +
+        '<label>Usuario<input name="username" required autocomplete="username"></label>' +
+        '<label>Contraseña<input name="password" type="password" required minlength="4" autocomplete="new-password"></label>' +
+        msgHtml() +
+        '<div class="liq-actions"><button type="submit">Crear administrador</button><button type="button" class="liq-link" data-act="home">Volver</button></div></form>';
+    }
+    return '<p class="liq-lead">Acceso de ' + esc(ROLES[view.role] || '') + '.</p>' +
+      '<form class="liq-form" data-form="login">' +
+      '<label>Usuario<input name="username" required autocomplete="username"></label>' +
+      '<label>Contraseña<input name="password" type="password" required autocomplete="current-password"></label>' +
+      msgHtml() +
+      '<div class="liq-actions"><button type="submit">Entrar</button><button type="button" class="liq-link" data-act="home">Volver</button></div></form>';
+  }
+
+  function renderDespacho() {
+    var chips = draft.facturas.map(function (f) {
+      return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
+    }).join('');
+    var q = normFactura(view.q) || normIdc(view.q);
+    var lista = (state.despachos || []).filter(function (d) {
+      if (d.deleted) return false;
+      if (!q) return true;
+      if (normIdc(d.idc).indexOf(q) >= 0) return true;
+      return facturasDe(d).some(function (f) { return f.indexOf(q) >= 0; });
+    });
+    return topbar('Despachador') +
+      '<p class="liq-lead">Escribe el IDC y escanea las facturas. Cada lectura entra en ese mismo IDC. El lector debe enviar Enter al final de cada código.</p>' +
+      '<form class="liq-form" data-form="despacho">' +
+      '<label>ID de carga<input name="idc" value="' + esc(draft.idc) + '" autocomplete="off" required></label>' +
+      '<label>Factura con lector o teclado<input name="scan" id="liqScan" autocomplete="off" placeholder="Escanea y sigue con la siguiente"></label>' +
+      '<div class="liq-chips">' + (chips || '<span class="liq-msg">Todavía no hay facturas en este IDC.</span>') + '</div>' +
+      '<label>Nombre del chofer<input name="chofer" value="' + esc(draft.chofer) + '" required></label>' +
+      '<label>Compañía del chofer<input name="compania" value="' + esc(draft.compania) + '" required></label>' +
+      msgHtml() +
+      '<div class="liq-actions"><button type="submit" data-estado="despachado">Despachado</button><button type="submit" class="is-pending" data-estado="pendiente">Pendiente</button></div>' +
+      '</form>' +
+      '<label class="liq-form">Buscar por IDC o factura<input id="liqBuscar" value="' + esc(view.q) + '" autocomplete="off"></label>' +
+      tablaDespachos(lista);
+  }
+
+  function tablaDespachos(lista) {
+    if (!lista.length) return '<p class="liq-msg">No hay despachos guardados con ese criterio.</p>';
+    return '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>IDC</th><th>Facturas</th><th>Chofer</th><th>Compañía</th><th>Estado</th></tr></thead><tbody>' +
+      lista.map(function (d) {
+        return '<tr><td>' + esc(d.idc) + '</td><td>' + esc(facturasDe(d).join(', ')) + '</td><td>' + esc(d.chofer) + '</td><td>' + esc(d.compania) + '</td><td>' + esc(d.estado) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  function renderNotas() {
+    var motivos = (state.motivos || []).filter(function (m) { return m.activo !== false; });
+    var opciones = motivos.map(function (m) {
+      return '<option value="' + esc(m.id) + '">' + esc(m.nombre) + '</option>';
+    }).join('');
+    var lista = (state.notas || []).filter(function (n) { return !n.deleted; }).slice().reverse();
+    return topbar('Notas de crédito') +
+      '<p class="liq-lead">Registra la factura, el chofer y el motivo. Puedes escribir un comentario. Una nota registrada no liquida la ruta.</p>' +
+      '<form class="liq-form" data-form="nota">' +
+      '<label>Factura<input name="factura" id="liqScan" required autocomplete="off"></label>' +
+      '<label>Nombre del chofer<input name="chofer" required></label>' +
+      '<label>Motivo de la NC<select name="motivo" required>' + opciones + '</select></label>' +
+      '<label>Comentario<textarea name="comentario" rows="2"></textarea></label>' +
+      msgHtml() +
+      '<div class="liq-actions"><button type="submit">Registrar nota</button></div></form>' +
+      (lista.length ? '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Factura</th><th>Chofer</th><th>Motivo</th><th>Comentario</th></tr></thead><tbody>' +
+        lista.slice(0, 40).map(function (n) {
+          var motivo = (state.motivos || []).filter(function (m) { return m.id === n.motivoId; })[0];
+          return '<tr><td>' + esc(n.factura) + '</td><td>' + esc(n.chofer) + '</td><td>' + esc(motivo ? motivo.nombre : '') + '</td><td>' + esc(n.comentario || '') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' : '');
+  }
+
+  function renderSupervisor() {
+    var rows = rutas();
+    var preview = view.preview;
+    var prevHtml = '';
+    if (preview) {
+      prevHtml = '<p class="liq-msg ' + (preview.errores.length ? 'is-err' : 'is-ok') + '">' +
+        esc(preview.validas.length + ' factura(s) listas') +
+        (preview.errores.length ? '. ' + esc(preview.errores.slice(0, 4).join(' ')) : '') + '</p>' +
+        '<div class="liq-actions"><button type="button" data-act="confirmar-excel">Importar facturación</button></div>';
+    }
+    return topbar('Supervisor') +
+      '<p class="liq-lead">Carga el Excel de la facturación oficial. El monitor lo cruza con el despacho y las notas de crédito. Columnas: factura, ID de carga, fecha, cliente, monto y, si existe, liquidada.</p>' +
+      '<form class="liq-form" data-form="excel"><label>Archivo Excel<input type="file" name="archivo" accept=".xlsx,.xls,.csv" required></label>' +
+      '<div class="liq-actions"><button type="submit">Revisar archivo</button></div>' + prevHtml + msgHtml() + '</form>' +
+      (rows.length ? '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>IDC</th><th>Chofer</th><th>Compañía</th><th>Facturas</th><th>Despachadas</th><th>Estatus</th><th>Detalle</th></tr></thead><tbody>' +
+        rows.map(function (r) {
+          return '<tr><td>' + esc(r.idc) + '</td><td>' + esc(r.chofer) + '</td><td>' + esc(r.compania) + '</td><td>' + r.facturas + '</td><td>' + r.despachadas + '</td><td class="liq-pill ' + (r.estado.kind === 'liquidada' ? 'is-ok' : 'is-wait') + '">' + esc(r.estado.text) + '</td><td>' + esc(r.estado.detail) + '</td></tr>';
+        }).join('') + '</tbody></table></div>' : '<p class="liq-msg">Cuando haya facturación o despacho, el estatus de la ruta aparece aquí.</p>');
+  }
+
+  function renderAdmin() {
+    var users = state.users || [];
+    var roles = Object.keys(ROLES).map(function (id) {
+      return '<option value="' + id + '">' + esc(ROLES[id]) + '</option>';
+    }).join('');
+    return topbar('Administrador') +
+      '<p class="liq-lead">Crea los accesos, cambia la contraseña o desactiva un usuario. También puedes retirar un despacho o una nota con una justificación.</p>' +
+      '<form class="liq-form" data-form="usuario">' +
+      '<label>Nombre<input name="name" required></label>' +
+      '<label>Usuario<input name="username" required autocomplete="off"></label>' +
+      '<label>Contraseña<input name="password" type="password" required minlength="4" autocomplete="new-password"></label>' +
+      '<label>Acceso<select name="role">' + roles + '</select></label>' +
+      msgHtml() +
+      '<div class="liq-actions"><button type="submit">Guardar usuario</button></div></form>' +
+      '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Nombre</th><th>Usuario</th><th>Acceso</th><th></th></tr></thead><tbody>' +
+      users.map(function (u) {
+        return '<tr><td>' + esc(u.name) + (u.activo === false ? ' (inactivo)' : '') + '</td><td>' + esc(u.username) + '</td><td>' + esc(ROLES[u.role] || u.role) + '</td><td class="liq-inline">' +
+          '<button type="button" class="liq-mini is-muted" data-act="clave" data-id="' + esc(u.id) + '">Nueva clave</button>' +
+          '<button type="button" class="liq-mini is-danger" data-act="desactivar" data-id="' + esc(u.id) + '">' + (u.activo === false ? 'Reactivar' : 'Desactivar') + '</button></td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      renderAdminRegistros();
+  }
+
+  function renderAdminRegistros() {
+    var desp = (state.despachos || []).filter(function (d) { return !d.deleted; });
+    var notas = (state.notas || []).filter(function (n) { return !n.deleted; });
+    var html = '<p class="liq-lead">Registros. Eliminar pide justificación y no borra el historial.</p>';
+    html += '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>IDC</th><th>Estado</th><th></th></tr></thead><tbody>';
+    html += desp.slice().reverse().slice(0, 30).map(function (d) {
+      return '<tr><td>' + esc(d.idc) + '</td><td>' + esc(d.estado) + '</td><td><button type="button" class="liq-mini is-danger" data-act="borrar-despacho" data-id="' + esc(d.id) + '">Eliminar</button></td></tr>';
+    }).join('') || '<tr><td colspan="3">Sin despachos.</td></tr>';
+    html += '</tbody></table></div>';
+    html += '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Factura NC</th><th></th></tr></thead><tbody>';
+    html += notas.slice().reverse().slice(0, 30).map(function (n) {
+      return '<tr><td>' + esc(n.factura) + '</td><td><button type="button" class="liq-mini is-danger" data-act="borrar-nota" data-id="' + esc(n.id) + '">Eliminar</button></td></tr>';
+    }).join('') || '<tr><td colspan="2">Sin notas.</td></tr>';
+    html += '</tbody></table></div>';
+    return html;
+  }
+
+  function render() {
+    if (!app) return;
+    var user = currentUser();
+    var html;
+    if (!user || view.screen === 'home' || view.screen === 'login') {
+      if (view.screen === 'login') html = renderLogin();
+      else html = renderHome();
+    } else if (user.role === 'despachador') html = renderDespacho();
+    else if (user.role === 'notas_credito') html = renderNotas();
+    else if (user.role === 'supervisor') html = renderSupervisor();
+    else if (user.role === 'administrador') html = renderAdmin();
+    else html = renderHome();
+    app.innerHTML = html;
+    var scan = global.document.getElementById('liqScan');
+    if (scan && user && (user.role === 'despachador' || user.role === 'notas_credito')) scan.focus();
+  }
+
+  function agregarFacturas(texto) {
+    var partes = String(texto || '').split(/[\r\n,;]+/);
+    var agregadas = 0;
+    if (!normIdc(draft.idc)) {
+      say('Primero escribe el ID de carga. Las facturas entran en ese IDC.');
+      return;
+    }
+    partes.forEach(function (parte) {
+      var factura = normFactura(parte);
+      if (!factura) return;
+      if (draft.facturas.indexOf(factura) >= 0) return;
+      var otra = (state.despachos || []).some(function (d) {
+        return !d.deleted && normIdc(d.idc) !== normIdc(draft.idc) && facturasDe(d).indexOf(factura) >= 0;
+      });
+      if (otra) {
+        say('La factura ' + factura + ' ya está en otro IDC.');
+        return;
+      }
+      draft.facturas.push(factura);
+      agregadas += 1;
+    });
+    if (agregadas) say(agregadas + ' factura(s) ingresada(s) en el IDC ' + normIdc(draft.idc) + '.', true);
+  }
+
+  function guardarDespacho(form, estado) {
+    var idc = normIdc(form.idc.value);
+    draft.idc = idc;
+    draft.chofer = form.chofer.value.trim();
+    draft.compania = form.compania.value.trim();
+    if (!idc || !draft.facturas.length || !draft.chofer || !draft.compania) {
+      say('Completa el IDC, al menos una factura, el chofer y la compañía.');
+      render();
+      return;
+    }
+    var prev = (state.despachos || []).filter(function (d) { return !d.deleted && normIdc(d.idc) === idc; })[0];
+    var user = currentUser();
+    var facturas = draft.facturas.slice();
+    if (prev) {
+      facturasDe(prev).forEach(function (f) {
+        if (facturas.indexOf(f) < 0) facturas.push(f);
+      });
+      prev.facturas = facturas.map(function (numero) { return { numero: numero }; });
+      prev.chofer = draft.chofer;
+      prev.compania = draft.compania;
+      prev.estado = estado;
+      prev.updatedAt = nowIso();
+      prev.usuario = user ? user.username : '';
+    } else {
+      state.despachos.push({
+        id: uid('d'),
+        idc: idc,
+        facturas: facturas.map(function (numero) { return { numero: numero }; }),
+        chofer: draft.chofer,
+        compania: draft.compania,
+        estado: estado,
+        usuario: user ? user.username : '',
+        at: nowIso(),
+        updatedAt: nowIso()
+      });
+    }
+    audit('despacho', idc + ' ' + estado + ' · ' + facturas.join(', '));
+    draft.facturas = [];
+    say('IDC ' + idc + ' guardado como ' + estado + '.', true);
+    commit();
+  }
+
+  function headerKey(h) {
+    return String(h || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+
+  function pick(row, names) {
+    var keys = Object.keys(row || {});
+    var i;
+    for (i = 0; i < keys.length; i++) {
+      var key = headerKey(keys[i]);
+      if (names.indexOf(key) >= 0) return row[keys[i]];
+    }
+    return '';
+  }
+
+  function esLiquidada(value) {
+    var v = headerKey(value);
+    return v === 'si' || v === 's' || v === '1' || v === 'true' || v === 'x' || v === 'liquidada' || v === 'liquidado';
+  }
+
+  function leerExcel(file) {
+    return file.arrayBuffer().then(function (buf) {
+      if (!global.XLSX) throw new Error('No se pudo leer Excel.');
+      var wb = global.XLSX.read(buf, { type: 'array' });
+      var sheet = wb.Sheets[wb.SheetNames[0]];
+      var rows = global.XLSX.utils.sheet_to_json(sheet, { defval: '', raw: false });
+      var validas = [];
+      var errores = [];
+      var vistas = {};
+      rows.forEach(function (row, idx) {
+        var factura = normFactura(pick(row, ['factura', 'numero de factura', 'no factura', 'n factura', 'numero factura']));
+        if (!factura) {
+          errores.push('Fila ' + (idx + 2) + ' sin número de factura.');
+          return;
+        }
+        if (vistas[factura]) errores.push('Factura ' + factura + ' repetida. Se queda la última.');
+        vistas[factura] = true;
+        var monto = String(pick(row, ['monto', 'valor', 'total', 'monto factura']) || '').replace(/[^0-9,.-]/g, '');
+        validas.push({
+          id: 'f_' + factura,
+          factura: factura,
+          idc: normIdc(pick(row, ['idc', 'id de carga', 'id carga', 'carga', 'id'])),
+          fecha: String(pick(row, ['fecha', 'fecha de facturacion', 'fecha facturacion']) || ''),
+          cliente: String(pick(row, ['cliente', 'nombre cliente']) || ''),
+          monto: monto,
+          liquidada: esLiquidada(pick(row, ['liquidada', 'liquidado', 'estado liquidacion'])),
+          updatedAt: nowIso()
+        });
+      });
+      var unicas = [];
+      var last = {};
+      validas.forEach(function (f) { last[f.factura] = f; });
+      Object.keys(last).forEach(function (k) { unicas.push(last[k]); });
+      return { validas: unicas, errores: errores, archivo: file.name };
+    });
+  }
+
+  function onSubmit(ev) {
+    var form = ev.target;
+    if (!form || !form.getAttribute) return;
+    var kind = form.getAttribute('data-form');
+    if (!kind) return;
+    ev.preventDefault();
+    if (kind === 'setup') {
+      var name = form.name.value.trim();
+      var username = form.username.value.trim();
+      var password = form.password.value;
+      if (!name || !username || password.length < 4) {
+        say('Completa nombre, usuario y una contraseña de al menos 4 caracteres.');
+        render();
+        return;
+      }
+      state.users.push({
+        id: uid('u'),
+        name: name,
+        username: username,
+        role: 'administrador',
+        passwordHash: hashPass(password),
+        activo: true,
+        at: nowIso(),
+        updatedAt: nowIso()
+      });
+      audit('usuario', 'Alta del administrador ' + username);
+      setSession(state.users[state.users.length - 1]);
+      view.screen = 'app';
+      say('Administrador creado.', true);
+      commit();
+      return;
+    }
+    if (kind === 'login') {
+      var un = form.username.value.trim().toLowerCase();
+      var pass = hashPass(form.password.value);
+      var user = (state.users || []).filter(function (u) {
+        return String(u.username || '').toLowerCase() === un && u.activo !== false && u.role === view.role && u.passwordHash === pass;
+      })[0];
+      if (!user) {
+        say('Usuario o contraseña no coinciden con este acceso.');
+        render();
+        return;
+      }
+      setSession(user);
+      view.screen = 'app';
+      say('', true);
+      render();
+      return;
+    }
+    if (kind === 'despacho') {
+      var submitter = ev.submitter;
+      var estado = submitter && submitter.getAttribute('data-estado');
+      if (!estado) estado = 'despachado';
+      draft.idc = form.idc.value;
+      draft.chofer = form.chofer.value;
+      draft.compania = form.compania.value;
+      guardarDespacho(form, estado);
+      return;
+    }
+    if (kind === 'nota') {
+      var factura = normFactura(form.factura.value);
+      var chofer = form.chofer.value.trim();
+      var motivoId = form.motivo.value;
+      var comentario = form.comentario.value.trim();
+      if (!factura || !chofer || !motivoId) {
+        say('Completa la factura, el chofer y el motivo.');
+        render();
+        return;
+      }
+      var repetida = (state.notas || []).some(function (n) {
+        return !n.deleted && normFactura(n.factura) === factura && n.motivoId === motivoId && String(n.comentario || '') === comentario;
+      });
+      if (repetida) {
+        say('Esa nota ya está registrada para la factura.');
+        render();
+        return;
+      }
+      var actor = currentUser();
+      state.notas.push({
+        id: uid('n'),
+        factura: factura,
+        chofer: chofer,
+        motivoId: motivoId,
+        comentario: comentario,
+        usuario: actor ? actor.username : '',
+        at: nowIso(),
+        updatedAt: nowIso()
+      });
+      audit('nota', factura + ' motivo ' + motivoId);
+      say('Nota registrada. La ruta sigue pendiente hasta que la liquidación quede resuelta.', true);
+      commit();
+      return;
+    }
+    if (kind === 'excel') {
+      var file = form.archivo.files && form.archivo.files[0];
+      if (!file) return;
+      leerExcel(file).then(function (preview) {
+        view.preview = preview;
+        say(preview.validas.length ? 'Revisa la vista previa antes de importar.' : 'El archivo no trae facturas reconocibles.', !!preview.validas.length);
+        render();
+      }).catch(function () {
+        say('No se pudo leer el archivo.');
+        render();
+      });
+      return;
+    }
+    if (kind === 'usuario') {
+      var nuevo = form.username.value.trim();
+      var existe = (state.users || []).some(function (u) {
+        return String(u.username || '').toLowerCase() === nuevo.toLowerCase();
+      });
+      if (existe) {
+        say('Ese usuario ya existe. Usa Nueva clave si vas a cambiar la contraseña.');
+        render();
+        return;
+      }
+      state.users.push({
+        id: uid('u'),
+        name: form.name.value.trim(),
+        username: nuevo,
+        role: form.role.value,
+        passwordHash: hashPass(form.password.value),
+        activo: true,
+        at: nowIso(),
+        updatedAt: nowIso()
+      });
+      audit('usuario', 'Alta ' + nuevo + ' ' + form.role.value);
+      say('Usuario ' + nuevo + ' creado.', true);
+      commit();
+    }
+  }
+
+  function onClick(ev) {
+    var btn = ev.target.closest ? ev.target.closest('[data-act]') : null;
+    if (!btn || !app.contains(btn)) return;
+    var act = btn.getAttribute('data-act');
+    if (act === 'home') {
+      view.screen = 'home';
+      say('');
+      render();
+      return;
+    }
+    if (act === 'entrar') {
+      view.role = btn.getAttribute('data-role');
+      view.screen = 'login';
+      say('');
+      render();
+      return;
+    }
+    if (act === 'salir') {
+      setSession(null);
+      view.screen = 'home';
+      say('');
+      render();
+      return;
+    }
+    if (act === 'quitar-factura') {
+      var factura = btn.getAttribute('data-factura');
+      draft.facturas = draft.facturas.filter(function (f) { return f !== factura; });
+      render();
+      return;
+    }
+    if (act === 'confirmar-excel') {
+      if (!view.preview || !view.preview.validas.length) return;
+      var actor = currentUser();
+      state.facturas = view.preview.validas;
+      state.importaciones.push({
+        id: uid('i'),
+        at: nowIso(),
+        updatedAt: nowIso(),
+        usuario: actor ? actor.username : '',
+        archivo: view.preview.archivo,
+        filas: view.preview.validas.length
+      });
+      audit('excel', view.preview.archivo + ' · ' + view.preview.validas.length + ' facturas');
+      view.preview = null;
+      say('Facturación importada. El estatus de las rutas ya está cruzado.', true);
+      commit();
+      return;
+    }
+    if (act === 'clave') {
+      var id = btn.getAttribute('data-id');
+      var user = (state.users || []).filter(function (u) { return u.id === id; })[0];
+      if (!user) return;
+      var clave = global.prompt('Nueva contraseña para ' + user.username);
+      if (!clave) return;
+      if (clave.length < 4) {
+        say('La contraseña necesita al menos 4 caracteres.');
+        render();
+        return;
+      }
+      user.passwordHash = hashPass(clave);
+      user.updatedAt = nowIso();
+      audit('clave', user.username);
+      say('Contraseña actualizada.', true);
+      commit();
+      return;
+    }
+    if (act === 'desactivar') {
+      var uidUser = btn.getAttribute('data-id');
+      var target = (state.users || []).filter(function (u) { return u.id === uidUser; })[0];
+      if (!target) return;
+      var admins = (state.users || []).filter(function (u) { return u.role === 'administrador' && u.activo !== false; });
+      if (target.activo !== false && target.role === 'administrador' && admins.length < 2) {
+        say('Debe quedar al menos un administrador activo.');
+        render();
+        return;
+      }
+      target.activo = target.activo === false;
+      target.updatedAt = nowIso();
+      audit('usuario', (target.activo ? 'Reactivar ' : 'Desactivar ') + target.username);
+      say(target.activo ? 'Usuario reactivado.' : 'Usuario desactivado.', true);
+      commit();
+      return;
+    }
+    if (act === 'borrar-despacho' || act === 'borrar-nota') {
+      var justificacion = global.prompt('Escribe la justificación para eliminar.');
+      if (!justificacion || !justificacion.trim()) return;
+      var recId = btn.getAttribute('data-id');
+      var lista = act === 'borrar-despacho' ? state.despachos : state.notas;
+      var rec = (lista || []).filter(function (r) { return r.id === recId; })[0];
+      if (!rec) return;
+      rec.deleted = true;
+      rec.updatedAt = nowIso();
+      rec.justificacion = justificacion.trim();
+      audit('eliminar', act + ' ' + recId + ' · ' + rec.justificacion);
+      say('Registro retirado. Queda en el historial.', true);
+      commit();
+    }
+  }
+
+  function onKey(ev) {
+    var el = ev.target;
+    if (!el || el.id !== 'liqScan') return;
+    if (ev.key !== 'Enter') return;
+    ev.preventDefault();
+    var form = el.form;
+    if (form && form.idc) draft.idc = form.idc.value;
+    agregarFacturas(el.value);
+    el.value = '';
+    render();
+  }
+
+  function onInput(ev) {
+    var el = ev.target;
+    if (!el) return;
+    if (el.name === 'idc') {
+      draft.idc = el.value;
+      var key = normIdc(el.value);
+      var known = (state.despachos || []).filter(function (d) { return !d.deleted && normIdc(d.idc) === key; })[0];
+      if (known && draft.loadedIdc !== key) {
+        draft.loadedIdc = key;
+        draft.facturas = facturasDe(known);
+        draft.chofer = known.chofer || '';
+        draft.compania = known.compania || '';
+        render();
+      }
+      return;
+    }
+    if (el.name === 'chofer') draft.chofer = el.value;
+    if (el.name === 'compania') draft.compania = el.value;
+    if (el.id === 'liqBuscar') {
+      view.q = el.value;
+      var pos = el.selectionStart;
+      render();
+      var again = global.document.getElementById('liqBuscar');
+      if (again) {
+        again.focus();
+        if (again.setSelectionRange) again.setSelectionRange(pos, pos);
+      }
+    }
+  }
+
+  function onPaste(ev) {
+    var el = ev.target;
+    if (!el || el.id !== 'liqScan') return;
+    var text = ev.clipboardData && ev.clipboardData.getData('text');
+    if (!text || !/[\r\n,;]/.test(text)) return;
+    ev.preventDefault();
+    var form = el.form;
+    if (form && form.idc) draft.idc = form.idc.value;
+    agregarFacturas(text);
+    render();
+  }
+
+  function init() {
+    app = global.document.getElementById('monitorLiquidacionApp');
+    if (!app) return;
+    loadLocal();
+    app.addEventListener('submit', onSubmit);
+    app.addEventListener('click', onClick);
+    app.addEventListener('keydown', onKey);
+    app.addEventListener('input', onInput);
+    app.addEventListener('paste', onPaste);
+    render();
+    pullCloud();
+    global.setInterval(pullCloud, 4000);
+  }
+
+  if (global.document.readyState === 'loading') {
+    global.document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})(typeof window !== 'undefined' ? window : this);

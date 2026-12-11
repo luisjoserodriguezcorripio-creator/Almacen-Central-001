@@ -1,6 +1,6 @@
 /**
  * Monitor de liquidación de rutas.
- * Cuatro accesos en la portada. Los registros se comparten por Firebase.
+ * Accesos en la portada. Los registros se comparten por Firebase.
  */
 (function (global) {
   'use strict';
@@ -10,6 +10,7 @@
   var PATH = 'platform/liquidacion';
   var ROLES = {
     despachador: 'Despachador',
+    recibidor: 'Recibidor',
     notas_credito: 'Notas de crédito',
     supervisor: 'Supervisor',
     administrador: 'Administrador'
@@ -30,6 +31,7 @@
       users: [],
       motivos: defaultMotivos(),
       despachos: [],
+      recibos: [],
       notas: [],
       facturas: [],
       importaciones: [],
@@ -116,6 +118,7 @@
     next.users = Array.isArray(raw.users) ? raw.users : [];
     next.motivos = Array.isArray(raw.motivos) && raw.motivos.length ? raw.motivos : defaultMotivos();
     next.despachos = Array.isArray(raw.despachos) ? raw.despachos : [];
+    next.recibos = Array.isArray(raw.recibos) ? raw.recibos : [];
     next.notas = Array.isArray(raw.notas) ? raw.notas : [];
     next.facturas = Array.isArray(raw.facturas) ? raw.facturas : [];
     next.importaciones = Array.isArray(raw.importaciones) ? raw.importaciones : [];
@@ -153,6 +156,7 @@
       users: union(remote.users, local.users),
       motivos: motivos.length ? motivos : defaultMotivos(),
       despachos: union(remote.despachos, local.despachos),
+      recibos: union(remote.recibos, local.recibos),
       notas: union(remote.notas, local.notas),
       facturas: union(remote.facturas, local.facturas),
       importaciones: union(remote.importaciones, local.importaciones),
@@ -301,6 +305,7 @@
     var hayAdmin = (state.users || []).some(function (u) { return u.role === 'administrador' && u.activo !== false; });
     var doors = [
       ['despachador', 'Despachador', 'IDC, facturas con lector y estado del despacho'],
+      ['recibidor', 'Recibidor', 'Factura con lector y nombre del chofer'],
       ['notas_credito', 'Notas de crédito', 'Factura, chofer, motivo y comentario'],
       ['supervisor', 'Supervisor', 'Excel oficial y estatus de cada ruta'],
       ['administrador', 'Administrador', 'Usuarios, contraseñas y corrección de registros']
@@ -350,6 +355,24 @@
       '<label>Comentarios<textarea name="comentarios" id="liqComentarios" rows="3">' + esc(draft.comentarios) + '</textarea></label>' +
       '<p class="liq-msg" id="liqMsg"></p>' +
       '<div class="liq-actions"><button type="submit">Despachar Ruta</button></div>' +
+      '</form>';
+  }
+
+  function renderRecibo() {
+    var chips = draft.facturas.map(function (f) {
+      return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
+    }).join('');
+    return topbar('Recibidor') +
+      '<p class="liq-lead">Escanea la factura y escribe el chofer. Si no está en el listado, completa la compañía y la cédula a mano.</p>' +
+      '<form class="liq-form" data-form="recibo">' +
+      '<label>Factura<input name="scan" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escanea la factura"></label>' +
+      '<div class="liq-chips" id="liqChips">' + chips + '</div>' +
+      '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" autocomplete="off" placeholder="Escribe el nombre" required></label>' +
+      '<div class="liq-suggest" id="liqChoferList"></div>' +
+      '<label>Compañía transportista<input name="compania" id="liqCompania" value="' + esc(draft.compania) + '" autocomplete="off" required></label>' +
+      '<label>Cédula<input name="cedula" id="liqCedula" value="' + esc(draft.cedula) + '" autocomplete="off" required></label>' +
+      '<p class="liq-msg" id="liqMsg"></p>' +
+      '<div class="liq-actions"><button type="submit">Registrar recepción</button></div>' +
       '</form>';
   }
 
@@ -443,21 +466,22 @@
       if (view.screen === 'login') html = renderLogin();
       else html = renderHome();
     } else if (user.role === 'despachador') html = renderDespacho();
+    else if (user.role === 'recibidor') html = renderRecibo();
     else if (user.role === 'notas_credito') html = renderNotas();
     else if (user.role === 'supervisor') html = renderSupervisor();
     else if (user.role === 'administrador') html = renderAdmin();
     else html = renderHome();
     app.innerHTML = html;
-    if (user && user.role === 'despachador' && view.screen === 'app') {
+    if (user && view.screen === 'app' && (user.role === 'despachador' || user.role === 'recibidor')) {
       pintarFacturas();
-      cargarValidadores();
+      if (user.role === 'despachador') cargarValidadores();
     }
     var scan = global.document.getElementById('liqScan');
     var idc = global.document.getElementById('liqIdc');
     if (user && user.role === 'despachador' && view.screen === 'app') {
       if (!draft.idc && idc) idc.focus();
       else if (scan) scan.focus();
-    } else if (scan && user && user.role === 'notas_credito') scan.focus();
+    } else if (scan && user && (user.role === 'recibidor' || user.role === 'notas_credito')) scan.focus();
   }
 
   function pintarFacturas() {
@@ -527,21 +551,34 @@
     }, function () { validadoresPedido = false; });
   }
 
+  function esRecibidor() {
+    var user = currentUser();
+    return !!(user && user.role === 'recibidor');
+  }
+
+  function facturaOcupada(factura) {
+    if (esRecibidor()) {
+      return (state.recibos || []).some(function (r) {
+        return !r.deleted && normFactura(r.factura) === factura;
+      });
+    }
+    return (state.despachos || []).some(function (d) {
+      return !d.deleted && facturasDe(d).indexOf(factura) >= 0;
+    });
+  }
+
   function agregarFacturas(texto) {
     var partes = String(texto || '').split(/[\r\n,;]+/);
     var agregadas = 0;
     var repetidas = 0;
-    if (!normIdc(draft.idc)) {
+    if (!esRecibidor() && !normIdc(draft.idc)) {
       say('Primero escribe el ID de carga. Las facturas entran en ese IDC.');
       return;
     }
     partes.forEach(function (parte) {
       var factura = normFactura(parte);
       if (!factura) return;
-      var ya = draft.facturas.indexOf(factura) >= 0 || (state.despachos || []).some(function (d) {
-        return !d.deleted && facturasDe(d).indexOf(factura) >= 0;
-      });
-      if (ya) {
+      if (draft.facturas.indexOf(factura) >= 0 || facturaOcupada(factura)) {
         repetidas += 1;
         return;
       }
@@ -549,6 +586,8 @@
       agregadas += 1;
     });
     if (repetidas) say('Esta factura ya ha sido registrada.');
+    else if (esRecibidor() && agregadas === 1) say('Factura leída.', true);
+    else if (esRecibidor() && agregadas) say(agregadas + ' facturas leídas.', true);
     else if (agregadas === 1) say('Factura ingresada en el IDC ' + normIdc(draft.idc) + '.', true);
     else if (agregadas) say(agregadas + ' facturas ingresadas en el IDC ' + normIdc(draft.idc) + '.', true);
   }
@@ -626,6 +665,43 @@
     draft.comentarios = '';
     draft.loadedIdc = '';
     say('Ruta ' + idc + ' despachada.', true);
+    commit();
+  }
+
+  function guardarRecibo(form) {
+    draft.chofer = form.chofer.value.trim();
+    draft.compania = form.compania.value.trim();
+    draft.cedula = form.cedula.value.trim();
+    var elegido = choferes.filter(function (c) { return fold(c.nombre) === fold(draft.chofer); });
+    if (elegido.length === 1) draft.chofer = elegido[0].nombre;
+    if (!draft.facturas.length || !draft.chofer || !draft.compania || !draft.cedula) {
+      say('Escanea la factura y completa el chofer, la compañía y la cédula.');
+      render();
+      return;
+    }
+    var duplicada = draft.facturas.some(facturaOcupada);
+    if (duplicada) {
+      say('Esta factura ya ha sido registrada.');
+      render();
+      return;
+    }
+    var user = currentUser();
+    var cantidad = draft.facturas.length;
+    draft.facturas.forEach(function (factura) {
+      state.recibos.push({
+        id: uid('r'),
+        factura: factura,
+        chofer: draft.chofer,
+        compania: draft.compania,
+        cedula: draft.cedula,
+        usuario: user ? user.username : '',
+        at: nowIso(),
+        updatedAt: nowIso()
+      });
+    });
+    audit('recibo', draft.chofer + ' · ' + draft.facturas.join(', '));
+    draft.facturas = [];
+    say(cantidad === 1 ? 'Recepción registrada.' : cantidad + ' recepciones registradas.', true);
     commit();
   }
 
@@ -737,6 +813,10 @@
     if (kind === 'despacho') {
       draft.idc = form.idc.value;
       guardarDespacho(form, 'despachado');
+      return;
+    }
+    if (kind === 'recibo') {
+      guardarRecibo(form);
       return;
     }
     if (kind === 'nota') {

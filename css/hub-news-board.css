@@ -114,6 +114,16 @@
   color: #ccfbf1;
   font-size: 0.82rem;
 }
+.liq-scan {
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+  min-height: 3rem;
+}
+.liq-count {
+  margin: 0;
+  color: #99f6e4;
+  font-weight: 800;
+}
 .liq-msg { margin: 0; font-size: 0.86rem; }
 .liq-msg.is-err { color: #fecaca; }
 .liq-msg.is-ok { color: #99f6e4; }

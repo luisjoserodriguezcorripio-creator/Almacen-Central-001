@@ -338,14 +338,15 @@
       return facturasDe(d).some(function (f) { return f.indexOf(q) >= 0; });
     });
     return topbar('Despachador') +
-      '<p class="liq-lead">Escribe el IDC y escanea las facturas. Cada lectura entra en ese mismo IDC. El lector debe enviar Enter al final de cada código.</p>' +
+      '<p class="liq-lead">Escribe el IDC una vez. Después escanea las facturas: cada lectura entra en ese mismo IDC.</p>' +
       '<form class="liq-form" data-form="despacho">' +
-      '<label>ID de carga<input name="idc" value="' + esc(draft.idc) + '" autocomplete="off" required></label>' +
-      '<label>Factura con lector o teclado<input name="scan" id="liqScan" autocomplete="off" placeholder="Escanea y sigue con la siguiente"></label>' +
-      '<div class="liq-chips">' + (chips || '<span class="liq-msg">Todavía no hay facturas en este IDC.</span>') + '</div>' +
-      '<label>Nombre del chofer<input name="chofer" value="' + esc(draft.chofer) + '" required></label>' +
-      '<label>Compañía del chofer<input name="compania" value="' + esc(draft.compania) + '" required></label>' +
-      msgHtml() +
+      '<label>ID de carga<input name="idc" id="liqIdc" value="' + esc(draft.idc) + '" autocomplete="off" required></label>' +
+      '<label>Factura<input name="scan" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escanea la siguiente factura"></label>' +
+      '<p class="liq-count" id="liqCount"></p>' +
+      '<div class="liq-chips" id="liqChips">' + chips + '</div>' +
+      '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" required></label>' +
+      '<label>Compañía del chofer<input name="compania" id="liqCompania" value="' + esc(draft.compania) + '" required></label>' +
+      '<p class="liq-msg" id="liqMsg"></p>' +
       '<div class="liq-actions"><button type="submit" data-estado="despachado">Despachado</button><button type="submit" class="is-pending" data-estado="pendiente">Pendiente</button></div>' +
       '</form>' +
       '<label class="liq-form">Buscar por IDC o factura<input id="liqBuscar" value="' + esc(view.q) + '" autocomplete="off"></label>' +
@@ -356,7 +357,7 @@
     if (!lista.length) return '<p class="liq-msg">No hay despachos guardados con ese criterio.</p>';
     return '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>IDC</th><th>Facturas</th><th>Chofer</th><th>Compañía</th><th>Estado</th></tr></thead><tbody>' +
       lista.map(function (d) {
-        return '<tr><td>' + esc(d.idc) + '</td><td>' + esc(facturasDe(d).join(', ')) + '</td><td>' + esc(d.chofer) + '</td><td>' + esc(d.compania) + '</td><td>' + esc(d.estado) + '</td></tr>';
+        return '<tr><td><button type="button" class="liq-link" data-act="abrir-idc" data-id="' + esc(d.id) + '">' + esc(d.idc) + '</button></td><td>' + esc(facturasDe(d).join(', ')) + '</td><td>' + esc(d.chofer) + '</td><td>' + esc(d.compania) + '</td><td class="liq-inline"><button type="button" class="liq-mini' + (d.estado === 'pendiente' ? ' is-muted' : '') + '" data-act="marcar" data-id="' + esc(d.id) + '" data-estado="despachado">Despachado</button><button type="button" class="liq-mini is-muted" data-act="marcar" data-id="' + esc(d.id) + '" data-estado="pendiente">Pendiente</button></td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
@@ -455,13 +456,36 @@
     else if (user.role === 'administrador') html = renderAdmin();
     else html = renderHome();
     app.innerHTML = html;
+    if (user && user.role === 'despachador' && view.screen === 'app') pintarFacturas();
     var scan = global.document.getElementById('liqScan');
-    if (scan && user && (user.role === 'despachador' || user.role === 'notas_credito')) scan.focus();
+    var idc = global.document.getElementById('liqIdc');
+    if (user && user.role === 'despachador' && view.screen === 'app') {
+      if (!draft.idc && idc) idc.focus();
+      else if (scan) scan.focus();
+    } else if (scan && user && user.role === 'notas_credito') scan.focus();
+  }
+
+  function pintarFacturas() {
+    var box = global.document.getElementById('liqChips');
+    var count = global.document.getElementById('liqCount');
+    var msg = global.document.getElementById('liqMsg');
+    if (count) count.textContent = draft.facturas.length + (draft.facturas.length === 1 ? ' factura en este IDC' : ' facturas en este IDC');
+    if (box) {
+      box.innerHTML = draft.facturas.map(function (f) {
+        return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
+      }).join('');
+    }
+    if (msg) {
+      msg.textContent = view.msg || '';
+      msg.className = 'liq-msg' + (view.msg ? (view.msgOk ? ' is-ok' : ' is-err') : '');
+    }
   }
 
   function agregarFacturas(texto) {
     var partes = String(texto || '').split(/[\r\n,;]+/);
     var agregadas = 0;
+    var repetidas = 0;
+    var enOtro = '';
     if (!normIdc(draft.idc)) {
       say('Primero escribe el ID de carga. Las facturas entran en ese IDC.');
       return;
@@ -469,18 +493,24 @@
     partes.forEach(function (parte) {
       var factura = normFactura(parte);
       if (!factura) return;
-      if (draft.facturas.indexOf(factura) >= 0) return;
+      if (draft.facturas.indexOf(factura) >= 0) {
+        repetidas += 1;
+        return;
+      }
       var otra = (state.despachos || []).some(function (d) {
         return !d.deleted && normIdc(d.idc) !== normIdc(draft.idc) && facturasDe(d).indexOf(factura) >= 0;
       });
       if (otra) {
-        say('La factura ' + factura + ' ya está en otro IDC.');
+        enOtro = factura;
         return;
       }
       draft.facturas.push(factura);
       agregadas += 1;
     });
-    if (agregadas) say(agregadas + ' factura(s) ingresada(s) en el IDC ' + normIdc(draft.idc) + '.', true);
+    if (enOtro && !agregadas) say('La factura ' + enOtro + ' ya está en otro IDC.');
+    else if (agregadas === 1) say('Factura ingresada en el IDC ' + normIdc(draft.idc) + '.', true);
+    else if (agregadas) say(agregadas + ' facturas ingresadas en el IDC ' + normIdc(draft.idc) + '.', true);
+    else if (repetidas) say('Esa factura ya está en este IDC.');
   }
 
   function guardarDespacho(form, estado) {
@@ -520,8 +550,10 @@
       });
     }
     audit('despacho', idc + ' ' + estado + ' · ' + facturas.join(', '));
+    draft.idc = '';
     draft.facturas = [];
-    say('IDC ' + idc + ' guardado como ' + estado + '.', true);
+    draft.loadedIdc = '';
+    say('IDC ' + idc + ' guardado como ' + estado + '. El chofer queda listo para el siguiente.', true);
     commit();
   }
 
@@ -740,7 +772,35 @@
     if (act === 'quitar-factura') {
       var factura = btn.getAttribute('data-factura');
       draft.facturas = draft.facturas.filter(function (f) { return f !== factura; });
+      say('');
+      pintarFacturas();
+      var scanAgain = global.document.getElementById('liqScan');
+      if (scanAgain) scanAgain.focus();
+      return;
+    }
+    if (act === 'abrir-idc') {
+      var abierto = (state.despachos || []).filter(function (d) { return d.id === btn.getAttribute('data-id') && !d.deleted; })[0];
+      if (!abierto) return;
+      draft.idc = abierto.idc;
+      draft.loadedIdc = normIdc(abierto.idc);
+      draft.facturas = facturasDe(abierto);
+      draft.chofer = abierto.chofer || '';
+      draft.compania = abierto.compania || '';
+      say('IDC ' + abierto.idc + ' listo para seguir escaneando.', true);
       render();
+      return;
+    }
+    if (act === 'marcar') {
+      var marcado = (state.despachos || []).filter(function (d) { return d.id === btn.getAttribute('data-id') && !d.deleted; })[0];
+      var nuevoEstado = btn.getAttribute('data-estado');
+      if (!marcado || (nuevoEstado !== 'despachado' && nuevoEstado !== 'pendiente')) return;
+      if (marcado.estado === nuevoEstado) return;
+      marcado.estado = nuevoEstado;
+      marcado.updatedAt = nowIso();
+      marcado.usuario = (currentUser() || {}).username || '';
+      audit('despacho', marcado.idc + ' pasó a ' + nuevoEstado);
+      say('IDC ' + marcado.idc + ' quedó ' + nuevoEstado + '.', true);
+      commit();
       return;
     }
     if (act === 'confirmar-excel') {
@@ -821,7 +881,8 @@
     if (form && form.idc) draft.idc = form.idc.value;
     agregarFacturas(el.value);
     el.value = '';
-    render();
+    pintarFacturas();
+    el.focus();
   }
 
   function onInput(ev) {
@@ -863,7 +924,9 @@
     var form = el.form;
     if (form && form.idc) draft.idc = form.idc.value;
     agregarFacturas(text);
-    render();
+    el.value = '';
+    pintarFacturas();
+    el.focus();
   }
 
   function init() {

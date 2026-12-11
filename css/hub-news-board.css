@@ -942,23 +942,60 @@ button.hub-board-carousel__nav.is-released {
 }
 
 @media (max-width: 900px) {
-  .hub-bday__head h3 { font-size: 1.45rem; }
-  .hub-bday__grid {
-    align-content: start;
-    padding-bottom: 4.6rem;
+  .hub-bday {
+    overflow: hidden;
   }
-  .hub-bday__person,
+  .hub-bday__head {
+    padding: 0.4rem 0.6rem 0.35rem;
+  }
+  .hub-bday__head h3 {
+    margin: 0;
+    font-size: 1.2rem;
+  }
+  .hub-bday__month {
+    margin: 0;
+    font-size: 0.82rem;
+  }
+  .hub-bday__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: center;
+    gap: 0.4rem 0.3rem;
+    padding: 0.4rem 0.35rem 0.3rem;
+    overflow: hidden;
+  }
+  .hub-bday__person {
+    width: auto;
+    flex: none;
+    min-width: 0;
+  }
   .hub-bday__name {
-    width: 8.4rem;
-    flex-basis: 8.4rem;
+    width: 100%;
+    min-height: 1.85rem;
+    margin-top: 0.2rem;
+    padding: 0.18rem 0.2rem;
+    font-size: 0.68rem;
+  }
+  .hub-bday__day {
+    margin-top: 0.08rem;
+    font-size: 0.66rem;
   }
   .hub-bday__photo {
-    width: 4.6rem;
-    height: 4.6rem;
+    width: 3.15rem;
+    height: 3.15rem;
+    margin-bottom: 0.15rem;
+  }
+  .hub-bday__initials {
+    font-size: 0.95rem;
   }
   .hub-bday__cake {
-    width: 5.2rem;
-    height: 4.6rem;
+    position: static;
+    grid-column: 3;
+    justify-self: end;
+    align-self: end;
+    width: 3.3rem;
+    height: 3rem;
+    margin: 0 0.15rem 0.1rem 0;
   }
 }
 

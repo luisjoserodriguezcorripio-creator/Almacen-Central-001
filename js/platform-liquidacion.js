@@ -306,7 +306,7 @@
     var doors = [
       ['despachador', 'Despachador', 'IDC, facturas con lector y estado del despacho'],
       ['recibidor', 'Recibidor', 'Piqueo de facturas despachadas del mismo IDC'],
-      ['notas_credito', 'Notas de crédito', 'Factura, chofer automático y comentario'],
+      ['notas_credito', 'Notas de crédito', 'Factura, chofer automático y observaciones'],
       ['supervisor', 'Supervisor', 'Excel oficial y estatus de cada ruta'],
       ['administrador', 'Administrador', 'Usuarios, contraseñas y corrección de registros']
     ];
@@ -379,14 +379,14 @@
   function renderNotas() {
     var lista = (state.notas || []).filter(function (n) { return !n.deleted; }).slice().reverse();
     return topbar('Notas de crédito') +
-      '<p class="liq-lead">Escanea la factura. El chofer aparece solo, del despacho de esa factura. En el comentario escribe el detalle.</p>' +
+      '<p class="liq-lead">Escanea la factura. El chofer aparece solo, del despacho de esa factura. En observaciones escribe lo que viste en la nota.</p>' +
       '<form class="liq-form" data-form="nota">' +
       '<label>Factura<input name="factura" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escanea la factura" required></label>' +
       '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" readonly tabindex="-1"></label>' +
-      '<label>Comentario<textarea name="comentario" id="liqComentario" rows="3" placeholder="Escribe el detalle"></textarea></label>' +
+      '<label>Observaciones<textarea name="comentario" id="liqComentario" rows="3" placeholder="Escribe tus observaciones" required></textarea></label>' +
       '<p class="liq-msg" id="liqMsg"></p>' +
       '<div class="liq-actions"><button type="submit">Registrar nota</button></div></form>' +
-      (lista.length ? '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Factura</th><th>Chofer</th><th>Comentario</th></tr></thead><tbody>' +
+      (lista.length ? '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Factura</th><th>Chofer</th><th>Observaciones</th></tr></thead><tbody>' +
         lista.slice(0, 40).map(function (n) {
           return '<tr><td>' + esc(n.factura) + '</td><td>' + esc(n.chofer) + '</td><td>' + esc(n.comentario || '') + '</td></tr>';
         }).join('') + '</tbody></table></div>' : '');
@@ -929,6 +929,11 @@
       var comentario = form.comentario.value.trim();
       if (!factura || !despNota || !despNota.chofer) {
         say('Escanea una factura despachada. El chofer se completa solo.');
+        render();
+        return;
+      }
+      if (!comentario) {
+        say('Escribe las observaciones de la nota.');
         render();
         return;
       }

@@ -206,6 +206,18 @@ body.liq-app {
 }
 
 .liq-monitor-box { margin-bottom: 8px; }
+.liq-monitor-box .liq-table-wrap {
+  max-height: calc(100vh - 230px);
+  overflow: auto;
+  border: 1px solid var(--liq-line);
+  border-radius: 12px;
+}
+.liq-monitor thead th {
+  position: sticky;
+  top: 0;
+  background: #f4f7fb;
+  z-index: 1;
+}
 .liq-monitor td, .liq-monitor th { white-space: nowrap; }
 .liq-monitor .liq-obs {
   display: block;

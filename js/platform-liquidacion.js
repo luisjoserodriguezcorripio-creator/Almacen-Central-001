@@ -435,7 +435,22 @@
         observacion: nota ? (nota.comentario || '') : '',
         fin: despachado && recibido && !nc
       };
+    }).sort(function (a, b) {
+      var fa = ordenFecha(a.fecha);
+      var fb = ordenFecha(b.fecha);
+      if (fa !== fb) return fa < fb ? 1 : -1;
+      if (a.almacen !== b.almacen) return a.almacen < b.almacen ? -1 : 1;
+      return a.factura < b.factura ? -1 : 1;
     });
+  }
+
+  function ordenFecha(s) {
+    var m = String(s || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+    if (!m) return '00000000';
+    var y = m[3].length === 2 ? '20' + m[3] : m[3];
+    var mes = m[2].length === 1 ? '0' + m[2] : m[2];
+    var dia = m[1].length === 1 ? '0' + m[1] : m[1];
+    return y + mes + dia;
   }
 
   function renderSupervisor() {
@@ -455,7 +470,7 @@
     return topbar('Supervisor') +
       '<section class="liq-monitor-box">' +
       '<h2>Monitor de liquidación</h2>' +
-      '<p class="liq-lead">Detalle por factura. Despachado, recibido y NC salen de los registros del portal. Fin queda liquidada solo si está despachada, recibida y sin nota de crédito.</p>' +
+      '<p class="liq-lead">' + (filas.length ? filas.length.toLocaleString('es-DO') + ' facturas cargadas, de la más reciente a la más antigua. ' : '') + 'Despachado, recibido y NC salen del portal. Fin queda liquidada solo si está despachada, recibida y sin nota de crédito.</p>' +
       '<label class="liq-form">Buscar<input id="liqMonitorBuscar" autocomplete="off" placeholder="Factura, orden, almacén o quien creó"></label>' +
       '<div class="liq-table-wrap"><table class="liq-table liq-monitor" id="liqMonitor"><thead><tr><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Fin</th></tr></thead><tbody>' +
       cuerpo + '</tbody></table></div></section>' +

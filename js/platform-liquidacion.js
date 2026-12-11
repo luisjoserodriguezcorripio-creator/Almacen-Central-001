@@ -7,7 +7,7 @@
 
   var KEY = 'ac001-liquidacion-v1';
   var SESSION = 'ac001-liq-session';
-  var PATH = 'liquidacion/snapshot';
+  var PATH = 'platform/liquidacion';
   var ROLES = {
     despachador: 'Despachador',
     notas_credito: 'Notas de crédito',

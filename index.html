@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#e8eef5" media="(prefers-color-scheme: light)">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdn.sheetjs.com https://challenges.cloudflare.com https://www.gstatic.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http://localhost:* http://127.0.0.1:* http://192.168.0.0/16 http://10.0.0.0/8 https://api.openai.com https://api.jsonbin.io https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.googleapis.com https://*.supabase.co wss://*.supabase.co https://luisjoserodriguezcorripio-creator.github.io https://challenges.cloudflare.com; img-src 'self' data: https://challenges.cloudflare.com; media-src 'self'; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdn.sheetjs.com https://challenges.cloudflare.com https://www.gstatic.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http://localhost:* http://127.0.0.1:* http://192.168.0.0/16 http://10.0.0.0/8 https://api.openai.com https://api.jsonbin.io https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.googleapis.com https://*.supabase.co wss://*.supabase.co https://luisjoserodriguezcorripio-creator.github.io https://challenges.cloudflare.com; img-src 'self' data: https://challenges.cloudflare.com; media-src 'self'; frame-src 'self' https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Almacén Central 001</title>
   <script src="js/platform-perf.js"></script>
   <script src="js/relay-bootstrap.js?v=2"></script>
@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="css/auth-cinematic.css?v=18">
   <link rel="stylesheet" href="css/auth-security.css?v=3">
   <link rel="stylesheet" href="css/auth-portals-layout.css?v=43">
-  <link rel="stylesheet" href="css/hub-news-board.css?v=29">
+  <link rel="stylesheet" href="css/hub-news-board.css?v=31">
   <link rel="stylesheet" href="css/perf-lite.css?v=17">
   <link rel="stylesheet" href="css/despacho-auth.css?v=30">
   <link rel="stylesheet" href="css/averias-auth.css?v=3">
@@ -92,7 +92,7 @@
                   <span class="auth-portal-cta">Entrar a despacho →</span>
                 </div>
               </a>
-              <a href="reporte-incidencias.html?v=11" class="auth-portal-card auth-portal-card--incidencias">
+              <a href="reporte-incidencias.html?v=12" class="auth-portal-card auth-portal-card--incidencias">
                 <span class="auth-portal-icon auth-portal-icon--photo auth-portal-icon--incidencias" aria-hidden="true"></span>
                 <div class="auth-portal-body">
                   <strong>Reporte de Incidencias</strong>
@@ -168,7 +168,7 @@
             <img class="jc-logo-img hub-board__logo" src="assets/img/ac001-logo.svg?v=3" alt="AC" width="52" height="52">
             <div class="hub-board__head-copy">
               <h1 class="hub-board__title">Tablón Informativo</h1>
-              <p class="hub-board__subtitle">Comunicados y avisos</p>
+              <p class="hub-board__subtitle" id="hubBoardMode">Comunicado</p>
             </div>
           </header>
           <section class="hub-board__carousel-zone" id="hubNewsRotator" aria-label="Noticias del almacén">
@@ -681,7 +681,7 @@
   <script defer src="js/platform-wake-lock.js?v=1"></script>
   <script defer src="js/platform-hub-news-core.js?v=17"></script>
   <script defer src="js/platform-hub-news-sync.js?v=5"></script>
-  <script defer src="js/platform-hub-news-ui.js?v=21"></script>
+  <script defer src="js/platform-hub-news-ui.js?v=23"></script>
   <script defer src="js/platform-hub-news-app.js?v=3"></script>
   <script defer src="js/platform-app.js?v=59"></script>
   <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" crossorigin="anonymous"></script>

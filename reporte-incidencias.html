@@ -1207,6 +1207,13 @@
     if (window.speechSynthesis) {
       window.speechSynthesis.onvoiceschanged = function () { window.speechSynthesis.getVoices(); };
     }
+    try {
+      if (new URLSearchParams(location.search).get("tv") === "1") {
+        var volver = document.getElementById("tvBack");
+        if (volver) volver.hidden = true;
+        show("view-tv");
+      }
+    } catch (e) { /* noop */ }
     iniciarVivo();
   </script>
 </body>

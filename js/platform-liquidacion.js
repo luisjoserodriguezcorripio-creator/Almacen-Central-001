@@ -306,7 +306,7 @@
     var doors = [
       ['despachador', 'Despachador', 'IDC, facturas con lector y estado del despacho'],
       ['recibidor', 'Recibidor', 'Piqueo de facturas despachadas del mismo IDC'],
-      ['notas_credito', 'Notas de crédito', 'Factura, chofer, motivo y comentario'],
+      ['notas_credito', 'Notas de crédito', 'Factura, chofer automático y comentario'],
       ['supervisor', 'Supervisor', 'Excel oficial y estatus de cada ruta'],
       ['administrador', 'Administrador', 'Usuarios, contraseñas y corrección de registros']
     ];
@@ -377,24 +377,18 @@
   }
 
   function renderNotas() {
-    var motivos = (state.motivos || []).filter(function (m) { return m.activo !== false; });
-    var opciones = motivos.map(function (m) {
-      return '<option value="' + esc(m.id) + '">' + esc(m.nombre) + '</option>';
-    }).join('');
     var lista = (state.notas || []).filter(function (n) { return !n.deleted; }).slice().reverse();
     return topbar('Notas de crédito') +
-      '<p class="liq-lead">Registra la factura, el chofer y el motivo. Puedes escribir un comentario. Una nota registrada no liquida la ruta.</p>' +
+      '<p class="liq-lead">Escanea la factura. El chofer aparece solo, del despacho de esa factura. En el comentario escribe el detalle.</p>' +
       '<form class="liq-form" data-form="nota">' +
-      '<label>Factura<input name="factura" id="liqScan" required autocomplete="off"></label>' +
-      '<label>Nombre del chofer<input name="chofer" required></label>' +
-      '<label>Motivo de la NC<select name="motivo" required>' + opciones + '</select></label>' +
-      '<label>Comentario<textarea name="comentario" rows="2"></textarea></label>' +
-      msgHtml() +
+      '<label>Factura<input name="factura" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escanea la factura" required></label>' +
+      '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" readonly tabindex="-1"></label>' +
+      '<label>Comentario<textarea name="comentario" id="liqComentario" rows="3" placeholder="Escribe el detalle"></textarea></label>' +
+      '<p class="liq-msg" id="liqMsg"></p>' +
       '<div class="liq-actions"><button type="submit">Registrar nota</button></div></form>' +
-      (lista.length ? '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Factura</th><th>Chofer</th><th>Motivo</th><th>Comentario</th></tr></thead><tbody>' +
+      (lista.length ? '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Factura</th><th>Chofer</th><th>Comentario</th></tr></thead><tbody>' +
         lista.slice(0, 40).map(function (n) {
-          var motivo = (state.motivos || []).filter(function (m) { return m.id === n.motivoId; })[0];
-          return '<tr><td>' + esc(n.factura) + '</td><td>' + esc(n.chofer) + '</td><td>' + esc(motivo ? motivo.nombre : '') + '</td><td>' + esc(n.comentario || '') + '</td></tr>';
+          return '<tr><td>' + esc(n.factura) + '</td><td>' + esc(n.chofer) + '</td><td>' + esc(n.comentario || '') + '</td></tr>';
         }).join('') + '</tbody></table></div>' : '');
   }
 
@@ -587,6 +581,39 @@
       var quitar = leida ? ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button>' : '';
       return '<span class="liq-chip' + (leida ? '' : ' is-wait') + '">' + esc(f) + quitar + '</span>';
     }).join('');
+  }
+
+  function esNotas() {
+    var user = currentUser();
+    return !!(user && user.role === 'notas_credito');
+  }
+
+  function aplicarNota(valor) {
+    var factura = normFactura(valor);
+    var input = global.document.getElementById('liqScan');
+    var chofer = global.document.getElementById('liqChofer');
+    var msg = global.document.getElementById('liqMsg');
+    var desp = factura ? despachoDeFactura(factura) : null;
+    if (!desp || !desp.chofer) {
+      draft.chofer = '';
+      draft.compania = '';
+      draft.cedula = '';
+      draft.idc = '';
+      if (chofer) chofer.value = '';
+      say(factura ? 'Esa factura no está despachada.' : '');
+    } else {
+      draft.chofer = desp.chofer || '';
+      draft.compania = desp.compania || '';
+      draft.cedula = desp.cedula || '';
+      draft.idc = desp.idc || '';
+      if (input) input.value = factura;
+      if (chofer) chofer.value = draft.chofer;
+      say('Chofer completado.', true);
+    }
+    if (msg) {
+      msg.textContent = view.msg || '';
+      msg.className = 'liq-msg' + (view.msg ? (view.msgOk ? ' is-ok' : ' is-err') : '');
+    }
   }
 
   function esRecibidor() {
@@ -898,19 +925,18 @@
     }
     if (kind === 'nota') {
       var factura = normFactura(form.factura.value);
-      var chofer = form.chofer.value.trim();
-      var motivoId = form.motivo.value;
+      var despNota = despachoDeFactura(factura);
       var comentario = form.comentario.value.trim();
-      if (!factura || !chofer || !motivoId) {
-        say('Completa la factura, el chofer y el motivo.');
+      if (!factura || !despNota || !despNota.chofer) {
+        say('Escanea una factura despachada. El chofer se completa solo.');
         render();
         return;
       }
       var repetida = (state.notas || []).some(function (n) {
-        return !n.deleted && normFactura(n.factura) === factura && n.motivoId === motivoId && String(n.comentario || '') === comentario;
+        return !n.deleted && normFactura(n.factura) === factura;
       });
       if (repetida) {
-        say('Esa nota ya está registrada para la factura.');
+        say('Esta factura ya ha sido registrada.');
         render();
         return;
       }
@@ -918,15 +944,21 @@
       state.notas.push({
         id: uid('n'),
         factura: factura,
-        chofer: chofer,
-        motivoId: motivoId,
+        idc: normIdc(despNota.idc),
+        chofer: despNota.chofer || '',
+        compania: despNota.compania || '',
+        cedula: despNota.cedula || '',
         comentario: comentario,
         usuario: actor ? actor.username : '',
         at: nowIso(),
         updatedAt: nowIso()
       });
-      audit('nota', factura + ' motivo ' + motivoId);
-      say('Nota registrada. La ruta sigue pendiente hasta que la liquidación quede resuelta.', true);
+      audit('nota', factura + ' · ' + (despNota.chofer || ''));
+      draft.chofer = '';
+      draft.compania = '';
+      draft.cedula = '';
+      draft.idc = '';
+      say('Nota registrada.', true);
       commit();
       return;
     }
@@ -1176,6 +1208,13 @@
     if (!el || el.id !== 'liqScan') return;
     if (ev.key !== 'Enter') return;
     ev.preventDefault();
+    if (esNotas()) {
+      aplicarNota(el.value);
+      var comentario = global.document.getElementById('liqComentario');
+      if (comentario && draft.chofer) comentario.focus();
+      else el.focus();
+      return;
+    }
     var form = el.form;
     if (form && form.idc) draft.idc = form.idc.value;
     agregarFacturas(el.value);

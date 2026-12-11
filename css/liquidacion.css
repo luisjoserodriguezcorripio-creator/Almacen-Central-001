@@ -107,6 +107,22 @@ body.liq-app {
   font: inherit;
 }
 
+.liq-form input[readonly] { background: #f4f7fb; color: var(--liq-navy); }
+
+.liq-suggest { display: grid; gap: 4px; }
+.liq-suggest:empty { display: none; }
+.liq-suggest button {
+  text-align: left;
+  border: 1px solid var(--liq-line);
+  background: #fff;
+  color: var(--liq-ink);
+  border-radius: 10px;
+  padding: 0.45rem 0.7rem;
+  cursor: pointer;
+}
+.liq-suggest strong { display: block; font-size: 0.92rem; }
+.liq-suggest small { display: block; margin-top: 2px; color: var(--liq-muted); font-weight: 600; }
+
 .liq-scan {
   font-size: 1.2rem;
   letter-spacing: 0.03em;

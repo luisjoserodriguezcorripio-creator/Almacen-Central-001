@@ -20,8 +20,9 @@
   var view = { screen: 'home', role: '', msg: '', msgOk: false, preview: null, q: '' };
   var MARCAS = ['CPH', 'COASIS', 'ALIMENTOS', 'SNACK'];
   var CAMIONES = ['T1', 'T2', 'T4', 'Frío'];
-  var draft = { idc: '', facturas: [], validador: '', marca: '', conduce: '', tipoCamion: '', comentarios: '' };
+  var draft = { idc: '', facturas: [], validador: '', chofer: '', compania: '', cedula: '', marca: '', conduce: '', tipoCamion: '', comentarios: '' };
   var validadores = [];
+  var choferes = [];
   var validadoresPedido = false;
   var saving = false;
 
@@ -342,6 +343,10 @@
       '<div class="liq-chips" id="liqChips">' + chips + '</div>' +
       '<div class="liq-cantidad"><span>Cantidad de facturas</span><strong id="liqCount">0</strong></div>' +
       '<label>Validador<select name="validador" id="liqValidador" required>' + opcionesValidador(draft.validador) + '</select></label>' +
+      '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" autocomplete="off" placeholder="Escribe el nombre" required></label>' +
+      '<div class="liq-suggest" id="liqChoferList"></div>' +
+      '<label>Compañía transportista<input name="compania" id="liqCompania" value="' + esc(draft.compania) + '" readonly tabindex="-1"></label>' +
+      '<label>Cédula<input name="cedula" id="liqCedula" value="' + esc(draft.cedula) + '" readonly tabindex="-1"></label>' +
       '<label>Marca desglosada<select name="marca" id="liqMarca" required>' + opcionesMarca(draft.marca) + '</select></label>' +
       '<label>Conduce<input name="conduce" id="liqConduce" value="' + esc(draft.conduce) + '" autocomplete="off" required></label>' +
       '<label>Tipo de camión<select name="tipoCamion" id="liqTipoCamion" required>' + opcionesCamion(draft.tipoCamion) + '</select></label>' +
@@ -563,15 +568,24 @@
     var idc = normIdc(form.idc.value);
     draft.idc = idc;
     draft.validador = form.validador.value.trim();
+    draft.chofer = form.chofer.value.trim();
+    draft.compania = form.compania.value.trim();
+    draft.cedula = form.cedula.value.trim();
     draft.marca = form.marca.value.trim();
     draft.conduce = form.conduce.value.trim();
     draft.tipoCamion = form.tipoCamion.value.trim();
     draft.comentarios = form.comentarios.value.trim();
-    if (!idc || !draft.facturas.length || !draft.validador || !draft.marca || !draft.conduce || !draft.tipoCamion) {
-      say('Completa el IDC, al menos una factura, el validador, la marca, el conduce y el tipo de camión.');
+    var elegido = choferes.filter(function (c) {
+      return fold(c.nombre) === fold(draft.chofer) && c.cedula === draft.cedula;
+    })[0];
+    if (!idc || !draft.facturas.length || !draft.validador || !elegido || !draft.marca || !draft.conduce || !draft.tipoCamion) {
+      say(elegido ? 'Completa el IDC, al menos una factura, el validador, la marca, el conduce y el tipo de camión.' : 'Elige el chofer del listado. La compañía y la cédula se completan solas.');
       render();
       return;
     }
+    draft.chofer = elegido.nombre;
+    draft.compania = elegido.compania;
+    draft.cedula = elegido.cedula;
     var duplicada = draft.facturas.some(function (f) {
       return (state.despachos || []).some(function (d) {
         return !d.deleted && facturasDe(d).indexOf(f) >= 0;
@@ -591,6 +605,9 @@
       });
       prev.facturas = facturas.map(function (numero) { return { numero: numero }; });
       prev.validador = draft.validador;
+      prev.chofer = draft.chofer;
+      prev.compania = draft.compania;
+      prev.cedula = draft.cedula;
       prev.marca = draft.marca;
       prev.conduce = draft.conduce;
       prev.tipoCamion = draft.tipoCamion;
@@ -604,6 +621,9 @@
         idc: idc,
         facturas: facturas.map(function (numero) { return { numero: numero }; }),
         validador: draft.validador,
+        chofer: draft.chofer,
+        compania: draft.compania,
+        cedula: draft.cedula,
         marca: draft.marca,
         conduce: draft.conduce,
         tipoCamion: draft.tipoCamion,
@@ -617,6 +637,9 @@
     audit('despacho', idc + ' ' + estado + ' · ' + draft.validador + ' · ' + facturas.join(', '));
     draft.idc = '';
     draft.facturas = [];
+    draft.chofer = '';
+    draft.compania = '';
+    draft.cedula = '';
     draft.conduce = '';
     draft.comentarios = '';
     draft.loadedIdc = '';
@@ -831,6 +854,12 @@
       render();
       return;
     }
+    if (act === 'elegir-chofer') {
+      var cedula = btn.getAttribute('data-cedula');
+      var item = choferes.filter(function (c) { return c.cedula === cedula; })[0];
+      if (item) aplicarChofer(item, true);
+      return;
+    }
     if (act === 'quitar-factura') {
       var factura = btn.getAttribute('data-factura');
       draft.facturas = draft.facturas.filter(function (f) { return f !== factura; });
@@ -847,6 +876,9 @@
       draft.loadedIdc = normIdc(abierto.idc);
       draft.facturas = facturasDe(abierto);
       draft.validador = abierto.validador || '';
+      draft.chofer = abierto.chofer || '';
+      draft.compania = abierto.compania || '';
+      draft.cedula = abierto.cedula || '';
       draft.marca = abierto.marca || '';
       draft.conduce = abierto.conduce || '';
       draft.tipoCamion = abierto.tipoCamion || '';
@@ -937,8 +969,66 @@
     }
   }
 
+  function fold(s) {
+    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
+  function cargarChoferes() {
+    if (choferes.length) return;
+    fetch('data/choferes.json?v=1').then(function (res) {
+      if (!res.ok) return [];
+      return res.json();
+    }).then(function (list) {
+      if (!Array.isArray(list) || !list.length) return;
+      choferes = list;
+    }).catch(function () { /* el listado se vuelve a pedir al escribir */ });
+  }
+
+  function aplicarChofer(item, mover) {
+    draft.chofer = item.nombre;
+    draft.compania = item.compania;
+    draft.cedula = item.cedula;
+    var input = global.document.getElementById('liqChofer');
+    var comp = global.document.getElementById('liqCompania');
+    var ced = global.document.getElementById('liqCedula');
+    var box = global.document.getElementById('liqChoferList');
+    if (input) input.value = item.nombre;
+    if (comp) comp.value = item.compania;
+    if (ced) ced.value = item.cedula;
+    if (box) box.innerHTML = '';
+    if (mover) {
+      var marca = global.document.getElementById('liqMarca');
+      if (marca) marca.focus();
+    }
+  }
+
+  function pintarSugerencias() {
+    var box = global.document.getElementById('liqChoferList');
+    var input = global.document.getElementById('liqChofer');
+    if (!box || !input) return;
+    var q = fold(input.value);
+    if (!q) {
+      box.innerHTML = '';
+      return;
+    }
+    var hits = choferes.filter(function (c) { return fold(c.nombre).indexOf(q) >= 0; }).slice(0, 8);
+    var nombres = {};
+    hits.forEach(function (c) { nombres[fold(c.nombre)] = (nombres[fold(c.nombre)] || 0) + 1; });
+    box.innerHTML = hits.map(function (c) {
+      var extra = esc(c.compania);
+      if (nombres[fold(c.nombre)] > 1) extra += ' · ' + esc(c.cedula);
+      return '<button type="button" data-act="elegir-chofer" data-cedula="' + esc(c.cedula) + '"><strong>' + esc(c.nombre) + '</strong><small>' + extra + '</small></button>';
+    }).join('');
+  }
+
   function onKey(ev) {
     var el = ev.target;
+    if (el && el.id === 'liqChofer' && ev.key === 'Enter') {
+      ev.preventDefault();
+      var first = global.document.querySelector('#liqChoferList [data-act="elegir-chofer"]');
+      if (first) first.click();
+      return;
+    }
     if (!el || el.id !== 'liqScan') return;
     if (ev.key !== 'Enter') return;
     ev.preventDefault();
@@ -960,11 +1050,29 @@
       if (known && draft.loadedIdc !== key) {
         draft.loadedIdc = key;
         draft.validador = known.validador || '';
+        draft.chofer = known.chofer || '';
+        draft.compania = known.compania || '';
+        draft.cedula = known.cedula || '';
         draft.marca = known.marca || '';
         draft.conduce = known.conduce || '';
         draft.tipoCamion = known.tipoCamion || '';
         draft.comentarios = known.comentarios || '';
         render();
+      }
+      return;
+    }
+    if (el.name === 'chofer') {
+      draft.chofer = el.value;
+      var exact = choferes.filter(function (c) { return fold(c.nombre) === fold(el.value); });
+      if (exact.length === 1) aplicarChofer(exact[0], false);
+      else {
+        draft.compania = '';
+        draft.cedula = '';
+        var comp = global.document.getElementById('liqCompania');
+        var ced = global.document.getElementById('liqCedula');
+        if (comp) comp.value = '';
+        if (ced) ced.value = '';
+        pintarSugerencias();
       }
       return;
     }
@@ -993,6 +1101,7 @@
     app = global.document.getElementById('monitorLiquidacionApp');
     if (!app) return;
     loadLocal();
+    cargarChoferes();
     app.addEventListener('submit', onSubmit);
     app.addEventListener('click', onClick);
     app.addEventListener('keydown', onKey);

@@ -385,7 +385,7 @@
       '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" readonly tabindex="-1"></label>' +
       '<label>Observaciones<textarea name="comentario" id="liqComentario" rows="3" placeholder="Escribe tus observaciones" required></textarea></label>' +
       '<p class="liq-msg" id="liqMsg"></p>' +
-      '<div class="liq-actions"><button type="submit">Registrar nota</button></div></form>' +
+      '<div class="liq-actions"><button type="submit">Registrar</button></div></form>' +
       (lista.length ? '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Factura</th><th>Chofer</th><th>Observaciones</th></tr></thead><tbody>' +
         lista.slice(0, 40).map(function (n) {
           return '<tr><td>' + esc(n.factura) + '</td><td>' + esc(n.chofer) + '</td><td>' + esc(n.comentario || '') + '</td></tr>';

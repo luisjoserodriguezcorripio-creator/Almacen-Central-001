@@ -160,64 +160,6 @@
     }
   }
 
-  var DASHBOARDS = [
-    { id: 'validador', title: 'Validador de IDC', src: 'despacho-pantalla.html?v=lista' },
-    { id: 'incidencias', title: 'Reporte de incidencias', src: 'reporte-incidencias.html?tv=1&v=12' },
-    { id: 'descarga', title: 'Descarga de contenedores', src: 'recepcion-pantalla.html' }
-  ];
-
-  function esPortalRetirado(item) {
-    if (!item) return true;
-    var theme = item.theme || '';
-    var id = item.id || '';
-    if (theme === 'despacho' || theme === 'agenda' || theme === 'recepcion') return true;
-    if (id === 'seed_portal_despacho' || id === 'seed_portal_agenda' || id === 'seed_portal_recepcion') return true;
-    return false;
-  }
-
-  function marcarModo(slide) {
-    var mode = document.getElementById('hubBoardMode');
-    if (!mode) return;
-    mode.textContent = slide && slide.classList.contains('hub-dash') ? 'Dashboards' : 'Comunicado';
-  }
-
-  var DASH_W = 1366;
-  var DASH_H = 768;
-
-  function cargarDashboard(slide) {
-    if (!slide || !slide.classList.contains('hub-dash')) return;
-    var frame = slide.querySelector('iframe');
-    if (!frame) return;
-    var src = frame.getAttribute('data-src');
-    if (src && frame.getAttribute('src') !== src) frame.setAttribute('src', src);
-    ajustarMarco(slide);
-  }
-
-  function ajustarMarco(slide) {
-    if (!slide) return;
-    var frame = slide.querySelector('.hub-dash__frame');
-    if (!frame) return;
-    var w = slide.clientWidth;
-    var h = slide.clientHeight;
-    if (!w || !h || w >= 900) {
-      frame.style.width = '100%';
-      frame.style.height = '100%';
-      frame.style.transform = 'none';
-      return;
-    }
-    frame.style.width = DASH_W + 'px';
-    frame.style.height = DASH_H + 'px';
-    var scale = Math.min(w / DASH_W, h / DASH_H);
-    var x = Math.max(0, (w - DASH_W * scale) / 2);
-    var y = Math.max(0, (h - DASH_H * scale) / 2);
-    frame.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
-  }
-
-  function ajustarMarcos(feed) {
-    if (!feed) return;
-    feed.querySelectorAll('.hub-dash').forEach(ajustarMarco);
-  }
-
   function setActiveSlide(feed, index, total) {
     var slides = feed.querySelectorAll('.hub-board-slide');
     var counter = feed.querySelector('.hub-board-carousel__counter');
@@ -228,8 +170,8 @@
       slide.classList.toggle('is-active', active);
       slide.setAttribute('aria-hidden', active ? 'false' : 'true');
       if (active) {
-        marcarModo(slide);
-        cargarDashboard(slide);
+        var mode = document.getElementById('hubBoardMode');
+        if (mode) mode.textContent = 'Comunicado';
       }
     });
 
@@ -338,16 +280,6 @@
     return html;
   }
 
-  function renderDashboardsHtml(firstActive) {
-    return DASHBOARDS.map(function (d, i) {
-      var active = firstActive && i === 0;
-      return '<article class="hub-board-slide hub-dash' + (active ? ' is-active' : '') + '" data-dash="' + esc(d.id) + '" aria-hidden="' + (active ? 'false' : 'true') + '" aria-label="' + esc(d.title) + '">' +
-        '<p class="hub-dash__tag">Dashboards · ' + esc(d.title) + ' · 20 s</p>' +
-        '<iframe class="hub-dash__frame" title="' + esc(d.title) + '" data-src="' + esc(d.src) + '"></iframe>' +
-        '</article>';
-    }).join('');
-  }
-
   function bindCumplePhotos(feed) {
     feed.querySelectorAll('.hub-bday__photo img').forEach(function (img) {
       function hide() { img.hidden = true; }
@@ -369,7 +301,6 @@
     stopCarousel();
     carouselFeed = null;
     carouselTotal = 0;
-    var list = (items || []).filter(function (item) { return !esPortalRetirado(item); });
 
     function showEmpty(show) {
       if (empty) {
@@ -384,8 +315,7 @@
     }
 
     var cumpleHtml = renderCumpleHtml(cumple || [], true);
-    var dashHtml = renderDashboardsHtml(!cumpleHtml);
-    if (!list.length && !cumpleHtml && !dashHtml) {
+    if (!cumpleHtml) {
       feed.innerHTML = '';
       showEmpty(true);
       return;
@@ -393,40 +323,17 @@
 
     showEmpty(false);
 
-    var total = list.length + (cumpleHtml ? 1 : 0) + DASHBOARDS.length;
-    var multi = total > 1;
-    var html = '<div class="hub-board-carousel" role="region" aria-label="Noticias del almacén" aria-roledescription="carrusel" aria-live="polite">';
+    var html = '<div class="hub-board-carousel" role="region" aria-label="Cumpleañeros del mes" aria-roledescription="carrusel" aria-live="polite">';
     html += '<div class="hub-board-carousel__main">';
     html += '<div class="hub-board-carousel__viewport"><div class="hub-board-carousel__track">';
-
-    if (cumpleHtml) html += cumpleHtml;
-    html += dashHtml;
-    list.forEach(function (item, i) {
-      html += renderItemHtml(item, !cumpleHtml && !DASHBOARDS.length && i === 0);
-    });
-
-    html += '</div></div></div>';
-    if (multi) {
-      html += '<div class="hub-board-carousel__bar">';
-      html += '<button type="button" class="hub-board-carousel__nav hub-board-carousel__nav--prev" aria-label="Novedad anterior">';
-      html += '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      html += '</button>';
-      html += '<p class="hub-board-carousel__counter" aria-live="polite">1 / ' + total + '</p>';
-      html += '<button type="button" class="hub-board-carousel__nav hub-board-carousel__nav--next" aria-label="Novedad siguiente">';
-      html += '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      html += '</button>';
-      html += '</div>';
-    }
-
-    html += '</div>';
+    html += cumpleHtml;
+    html += '</div></div></div></div>';
     feed.innerHTML = html;
 
     carouselPaused = false;
     bindCumplePhotos(feed);
-    bindCarousel(feed, total);
-    setActiveSlide(feed, 0, total);
-    ajustarMarcos(feed);
-    startCarousel(feed, total);
+    var mode = document.getElementById('hubBoardMode');
+    if (mode) mode.textContent = 'Comunicado';
   }
 
   function renderAdminPanel(host, options) {
@@ -574,10 +481,6 @@
       });
     });
   }
-
-  global.addEventListener('resize', function () {
-    ajustarMarcos(document.getElementById('hubNewsFeed'));
-  });
 
   global.PlatformHubNewsUI = {
     renderBoard: renderBoard,

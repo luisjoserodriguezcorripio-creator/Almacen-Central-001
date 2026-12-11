@@ -231,7 +231,13 @@ body.liq-app {
   font: inherit;
   font-size: 0.84rem;
 }
-.liq-filtros input[type="date"] { width: 148px; }
+.liq-filtros input[type="date"] {
+  width: 148px;
+  color: var(--liq-muted);
+}
+.liq-filtros input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
+}
 .liq-kpis {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

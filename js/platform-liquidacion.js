@@ -545,7 +545,6 @@
       '<section class="liq-monitor-box">' +
       '<h2>Monitor de liquidación</h2>' +
       tarjetas +
-      '<p class="liq-lead">De la más reciente a la más antigua. Verde: despachada, recibida y sin nota. Amarillo: en proceso. Rojo: pendiente o con nota de crédito. Después de Status está lo que cargó el despachador.</p>' +
       '<div class="liq-filtros">' +
       '<label class="liq-buscar">Buscar<input id="liqMonitorBuscar" type="search" autocomplete="off" placeholder="Factura, orden, almacén…" value="' + esc(view.q) + '"></label>' +
       '<label>Desde<input id="liqDesde" type="date" value="' + esc(view.desde) + '"></label>' +

@@ -18,7 +18,7 @@
 
   var app = null;
   var state = emptyState();
-  var view = { screen: 'home', role: '', msg: '', msgOk: false, preview: null, q: '' };
+  var view = { screen: 'home', role: '', msg: '', msgOk: false, preview: null, q: '', desde: '', hasta: '' };
   var CAMIONES = ['T1', 'T2', 'T4', 'Frío'];
   var draft = { idc: '', facturas: [], validador: '', chofer: '', compania: '', cedula: '', conduce: '', tipoCamion: '', comentarios: '' };
   var validadores = [];
@@ -472,6 +472,53 @@
     return y + mes + dia;
   }
 
+  function isoAOrden(iso) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? m[1] + m[2] + m[3] : '';
+  }
+
+  function aplicarFiltroMonitor() {
+    var tabla = global.document.getElementById('liqMonitor');
+    if (!tabla) return;
+    var buscar = global.document.getElementById('liqMonitorBuscar');
+    var desdeEl = global.document.getElementById('liqDesde');
+    var hastaEl = global.document.getElementById('liqHasta');
+    view.q = buscar ? buscar.value : view.q;
+    view.desde = desdeEl ? desdeEl.value : view.desde;
+    view.hasta = hastaEl ? hastaEl.value : view.hasta;
+    var busca = fold(view.q || '');
+    var desde = isoAOrden(view.desde);
+    var hasta = isoAOrden(view.hasta);
+    if (desde && hasta && desde > hasta) {
+      var swap = desde;
+      desde = hasta;
+      hasta = swap;
+    }
+    var fact = 0;
+    var desp = 0;
+    var rec = 0;
+    var datos = 0;
+    Array.prototype.forEach.call(tabla.querySelectorAll('tbody tr'), function (tr) {
+      if (!tr.hasAttribute('data-fecha')) return;
+      datos += 1;
+      var fecha = tr.getAttribute('data-fecha') || '';
+      var ok = (!busca || fold(tr.textContent).indexOf(busca) >= 0) &&
+        (!desde || (fecha && fecha >= desde)) &&
+        (!hasta || (fecha && fecha <= hasta));
+      tr.hidden = !ok;
+      if (!ok) return;
+      fact += 1;
+      if (tr.getAttribute('data-desp') === '1') desp += 1;
+      if (tr.getAttribute('data-rec') === '1') rec += 1;
+    });
+    var nums = global.document.querySelectorAll('.liq-kpi strong');
+    if (datos && nums.length >= 3) {
+      nums[0].textContent = fact.toLocaleString('es-DO');
+      nums[1].textContent = desp.toLocaleString('es-DO');
+      nums[2].textContent = rec.toLocaleString('es-DO');
+    }
+  }
+
   function renderSupervisor() {
     var filas = filasMonitor();
     var preview = view.preview;
@@ -492,14 +539,18 @@
       '</div>';
     var cuerpo = filas.length ? filas.map(function (f) {
       var nc = f.nc ? marcaSi(true) + (f.observacion ? '<small class="liq-obs">' + esc(f.observacion) + '</small>' : '') : marcaSi(false);
-      return '<tr><td>' + esc(f.almacen) + '</td><td>' + esc(f.creadoPor) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.factura) + '</td><td>' + esc(f.ordenVenta) + '</td><td>' + marcaSi(f.despachado) + '</td><td>' + marcaSi(f.recibido) + '</td><td>' + nc + '</td><td>' + semaforo(f.status) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.validador) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.conduce) + '</td><td>' + esc(f.tipoCamion) + '</td><td class="liq-obs">' + esc(f.comentarios) + '</td></tr>';
+      return '<tr data-fecha="' + ordenFecha(f.fecha) + '" data-desp="' + (f.despachado ? '1' : '0') + '" data-rec="' + (f.recibido ? '1' : '0') + '"><td>' + esc(f.almacen) + '</td><td>' + esc(f.creadoPor) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.factura) + '</td><td>' + esc(f.ordenVenta) + '</td><td>' + marcaSi(f.despachado) + '</td><td>' + marcaSi(f.recibido) + '</td><td>' + nc + '</td><td>' + semaforo(f.status) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.validador) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.conduce) + '</td><td>' + esc(f.tipoCamion) + '</td><td class="liq-obs">' + esc(f.comentarios) + '</td></tr>';
     }).join('') : '<tr><td colspan="17">Carga el Excel de facturación para ver el detalle.</td></tr>';
     return topbar('Supervisor') +
       '<section class="liq-monitor-box">' +
       '<h2>Monitor de liquidación</h2>' +
       tarjetas +
       '<p class="liq-lead">De la más reciente a la más antigua. Verde: despachada, recibida y sin nota. Amarillo: en proceso. Rojo: pendiente o con nota de crédito. Después de Status está lo que cargó el despachador.</p>' +
-      '<label class="liq-form">Buscar<input id="liqMonitorBuscar" autocomplete="off" placeholder="Factura, orden, almacén, chofer o IDC"></label>' +
+      '<div class="liq-filtros">' +
+      '<label class="liq-buscar">Buscar<input id="liqMonitorBuscar" type="search" autocomplete="off" placeholder="Factura, orden, almacén…" value="' + esc(view.q) + '"></label>' +
+      '<label>Desde<input id="liqDesde" type="date" value="' + esc(view.desde) + '"></label>' +
+      '<label>Hasta<input id="liqHasta" type="date" value="' + esc(view.hasta) + '"></label>' +
+      '</div>' +
       '<div class="liq-table-wrap"><table class="liq-table liq-monitor" id="liqMonitor"><thead><tr><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody>' +
       cuerpo + '</tbody></table></div></section>' +
       '<section class="liq-panel">' +
@@ -577,6 +628,7 @@
       if (!draft.idc && idc) idc.focus();
       else if (scan) scan.focus();
     } else if (scan && user && (user.role === 'recibidor' || user.role === 'notas_credito')) scan.focus();
+    if (global.document.getElementById('liqMonitor')) aplicarFiltroMonitor();
   }
 
   function pintarFacturas() {
@@ -1355,13 +1407,7 @@
     if (el.name === 'conduce') draft.conduce = el.value;
     if (el.name === 'tipoCamion') draft.tipoCamion = el.value;
     if (el.name === 'comentarios') draft.comentarios = el.value;
-    if (el.id === 'liqMonitorBuscar') {
-      var busca = fold(el.value);
-      var trs = global.document.querySelectorAll('#liqMonitor tbody tr');
-      Array.prototype.forEach.call(trs, function (tr) {
-        tr.hidden = !!(busca && fold(tr.textContent).indexOf(busca) < 0);
-      });
-    }
+    if (el.id === 'liqMonitorBuscar' || el.id === 'liqDesde' || el.id === 'liqHasta') aplicarFiltroMonitor();
   }
 
   function onPaste(ev) {

@@ -206,6 +206,32 @@ body.liq-app {
 }
 
 .liq-monitor-box { margin-bottom: 8px; }
+.liq-filtros {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 10px 0 12px;
+  flex-wrap: wrap;
+}
+.liq-filtros label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--liq-muted);
+}
+.liq-filtros .liq-buscar { width: 220px; flex: 0 0 220px; }
+.liq-filtros input {
+  width: 100%;
+  border: 1px solid var(--liq-line);
+  background: #fff;
+  color: var(--liq-ink);
+  border-radius: 10px;
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  font-size: 0.84rem;
+}
+.liq-filtros input[type="date"] { width: 148px; }
 .liq-kpis {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -292,6 +318,7 @@ body.liq-app {
 
 @media (max-width: 700px) {
   .liq-doors, .liq-kpis { grid-template-columns: 1fr; }
+  .liq-filtros .liq-buscar { width: 100%; flex-basis: 100%; }
   .liq-topbar { flex-wrap: wrap; }
   .liq-topbar a { margin-left: 0; }
 }

@@ -363,9 +363,9 @@
       return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
     }).join('');
     return topbar('Recibidor') +
-      '<p class="liq-lead">Escanea una factura despachada. El chofer, la compañía y la cédula salen de ese despacho. Las demás facturas tienen que ser del mismo IDC.</p>' +
+      '<p class="liq-lead">Escanea el IDC o una factura despachada. El chofer, la compañía y la cédula salen de ese despacho. Las demás facturas tienen que ser del mismo IDC.</p>' +
       '<form class="liq-form" data-form="recibo">' +
-      '<label>Factura<input name="scan" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escanea la factura"></label>' +
+      '<label>IDC o factura<input name="scan" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escanea el IDC o la factura"></label>' +
       '<div class="liq-chips" id="liqChips">' + chips + '</div>' +
       '<label>ID de carga<input name="idc" id="liqIdc" value="' + esc(draft.idc) + '" readonly tabindex="-1"></label>' +
       '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" readonly tabindex="-1"></label>' +
@@ -610,7 +610,9 @@
     var agregadas = 0;
     var repetidas = 0;
     var ajenas = 0;
+    var idcAjeno = 0;
     var sinDespacho = 0;
+    var idcLeido = 0;
     if (!esRecibidor() && !normIdc(draft.idc)) {
       say('Primero escribe el ID de carga. Las facturas entran en ese IDC.');
       return;
@@ -619,7 +621,24 @@
       var factura = normFactura(parte);
       if (!factura) return;
       if (esRecibidor()) {
+        var porIdc = despachoDelIdc(factura);
         var desp = despachoDeFactura(factura);
+        if (porIdc && (!desp || facturasDe(porIdc).indexOf(factura) < 0)) {
+          if (porIdc.estado !== 'despachado') {
+            sinDespacho += 1;
+            return;
+          }
+          if (draft.idc && normIdc(draft.idc) !== normIdc(porIdc.idc)) {
+            idcAjeno += 1;
+            return;
+          }
+          draft.idc = porIdc.idc || '';
+          draft.chofer = porIdc.chofer || '';
+          draft.compania = porIdc.compania || '';
+          draft.cedula = porIdc.cedula || '';
+          idcLeido += 1;
+          return;
+        }
         if (!desp) {
           sinDespacho += 1;
           return;
@@ -649,13 +668,16 @@
       draft.facturas.push(factura);
       agregadas += 1;
     });
-    if (esRecibidor() && (sinDespacho || ajenas || repetidas)) {
-      if (sinDespacho) say('Esa factura no está despachada.');
+    if (esRecibidor() && (sinDespacho || ajenas || idcAjeno || repetidas)) {
+      if (sinDespacho && despachoDelIdc(partes[0])) say('Ese IDC no está despachado.');
+      else if (sinDespacho) say('Esa factura no está despachada.');
+      else if (idcAjeno) say('Ese IDC no corresponde a esta recepción.');
       else if (ajenas) say('Esa factura no pertenece al IDC ' + normIdc(draft.idc) + '.');
       else say('Esta factura ya ha sido registrada.');
       return;
     }
     if (repetidas) say('Esta factura ya ha sido registrada.');
+    else if (esRecibidor() && idcLeido && !agregadas) say('IDC ' + normIdc(draft.idc) + ' leído. Escanea las facturas de este juego.', true);
     else if (esRecibidor() && agregadas) {
       var juego = despachoDelIdc(draft.idc);
       var total = juego ? facturasDe(juego).length : draft.facturas.length;

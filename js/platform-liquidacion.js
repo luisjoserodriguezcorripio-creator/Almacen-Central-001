@@ -18,7 +18,9 @@
   var app = null;
   var state = emptyState();
   var view = { screen: 'home', role: '', msg: '', msgOk: false, preview: null, q: '' };
-  var draft = { idc: '', facturas: [], chofer: '', compania: '' };
+  var draft = { idc: '', facturas: [], chofer: '', compania: '', validador: '' };
+  var validadores = [];
+  var validadoresPedido = false;
   var saving = false;
 
   function emptyState() {
@@ -346,6 +348,7 @@
       '<div class="liq-chips" id="liqChips">' + chips + '</div>' +
       '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" required></label>' +
       '<label>Compañía del chofer<input name="compania" id="liqCompania" value="' + esc(draft.compania) + '" required></label>' +
+      '<label>Validador<select name="validador" id="liqValidador" required>' + opcionesValidador(draft.validador) + '</select></label>' +
       '<p class="liq-msg" id="liqMsg"></p>' +
       '<div class="liq-actions"><button type="submit" data-estado="despachado">Despachado</button><button type="submit" class="is-pending" data-estado="pendiente">Pendiente</button></div>' +
       '</form>' +
@@ -355,9 +358,9 @@
 
   function tablaDespachos(lista) {
     if (!lista.length) return '<p class="liq-msg">No hay despachos guardados con ese criterio.</p>';
-    return '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>IDC</th><th>Facturas</th><th>Chofer</th><th>Compañía</th><th>Estado</th></tr></thead><tbody>' +
+    return '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>IDC</th><th>Facturas</th><th>Chofer</th><th>Compañía</th><th>Validador</th><th>Estado</th></tr></thead><tbody>' +
       lista.map(function (d) {
-        return '<tr><td><button type="button" class="liq-link" data-act="abrir-idc" data-id="' + esc(d.id) + '">' + esc(d.idc) + '</button></td><td>' + esc(facturasDe(d).join(', ')) + '</td><td>' + esc(d.chofer) + '</td><td>' + esc(d.compania) + '</td><td class="liq-inline"><button type="button" class="liq-mini' + (d.estado === 'pendiente' ? ' is-muted' : '') + '" data-act="marcar" data-id="' + esc(d.id) + '" data-estado="despachado">Despachado</button><button type="button" class="liq-mini is-muted" data-act="marcar" data-id="' + esc(d.id) + '" data-estado="pendiente">Pendiente</button></td></tr>';
+        return '<tr><td><button type="button" class="liq-link" data-act="abrir-idc" data-id="' + esc(d.id) + '">' + esc(d.idc) + '</button></td><td>' + esc(facturasDe(d).join(', ')) + '</td><td>' + esc(d.chofer) + '</td><td>' + esc(d.compania) + '</td><td>' + esc(d.validador || '') + '</td><td class="liq-inline"><button type="button" class="liq-mini' + (d.estado === 'pendiente' ? ' is-muted' : '') + '" data-act="marcar" data-id="' + esc(d.id) + '" data-estado="despachado">Despachado</button><button type="button" class="liq-mini is-muted" data-act="marcar" data-id="' + esc(d.id) + '" data-estado="pendiente">Pendiente</button></td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
@@ -456,7 +459,10 @@
     else if (user.role === 'administrador') html = renderAdmin();
     else html = renderHome();
     app.innerHTML = html;
-    if (user && user.role === 'despachador' && view.screen === 'app') pintarFacturas();
+    if (user && user.role === 'despachador' && view.screen === 'app') {
+      pintarFacturas();
+      cargarValidadores();
+    }
     var scan = global.document.getElementById('liqScan');
     var idc = global.document.getElementById('liqIdc');
     if (user && user.role === 'despachador' && view.screen === 'app') {
@@ -479,6 +485,51 @@
       msg.textContent = view.msg || '';
       msg.className = 'liq-msg' + (view.msg ? (view.msgOk ? ' is-ok' : ' is-err') : '');
     }
+  }
+
+  function opcionesValidador(selected) {
+    var names = validadores.slice();
+    if (selected && names.indexOf(selected) < 0) names.unshift(selected);
+    return '<option value="">Seleccione quién validó</option>' + names.map(function (n) {
+      return '<option value="' + esc(n) + '"' + (n === selected ? ' selected' : '') + '>' + esc(n) + '</option>';
+    }).join('');
+  }
+
+  function aplicarValidadores(list) {
+    var next = [];
+    var seen = {};
+    (list || []).forEach(function (n) {
+      var name = String(n || '').replace(/\s+/g, ' ').trim();
+      if (!name || name.toLowerCase() === 'no asignado') return;
+      var key = name.toLowerCase();
+      if (seen[key]) return;
+      seen[key] = true;
+      next.push(name);
+    });
+    if (!next.length || next.join('|') === validadores.join('|')) return;
+    validadores = next;
+    var sel = global.document.getElementById('liqValidador');
+    if (!sel) return;
+    var actual = sel.value || draft.validador;
+    sel.innerHTML = opcionesValidador(actual);
+    sel.value = actual;
+    draft.validador = sel.value;
+  }
+
+  function cargarValidadores() {
+    try {
+      var raw = global.localStorage.getItem('almacen_platform_data_despacho');
+      var data = raw ? JSON.parse(raw) : null;
+      if (data && Array.isArray(data.validadoresAsignables)) aplicarValidadores(data.validadoresAsignables);
+    } catch (e) { /* el catálogo de la nube lo completa */ }
+    if (validadoresPedido) return;
+    var bridge = global.PlatformFirebaseBridge;
+    if (!bridge || !bridge.pull) return;
+    validadoresPedido = true;
+    bridge.pull('despacho/snapshot/validadoresAsignables').then(function (list) {
+      validadoresPedido = false;
+      if (Array.isArray(list)) aplicarValidadores(list);
+    }, function () { validadoresPedido = false; });
   }
 
   function agregarFacturas(texto) {
@@ -518,8 +569,9 @@
     draft.idc = idc;
     draft.chofer = form.chofer.value.trim();
     draft.compania = form.compania.value.trim();
-    if (!idc || !draft.facturas.length || !draft.chofer || !draft.compania) {
-      say('Completa el IDC, al menos una factura, el chofer y la compañía.');
+    draft.validador = form.validador.value.trim();
+    if (!idc || !draft.facturas.length || !draft.chofer || !draft.compania || !draft.validador) {
+      say('Completa el IDC, al menos una factura, el chofer, la compañía y el validador.');
       render();
       return;
     }
@@ -533,6 +585,7 @@
       prev.facturas = facturas.map(function (numero) { return { numero: numero }; });
       prev.chofer = draft.chofer;
       prev.compania = draft.compania;
+      prev.validador = draft.validador;
       prev.estado = estado;
       prev.updatedAt = nowIso();
       prev.usuario = user ? user.username : '';
@@ -543,13 +596,14 @@
         facturas: facturas.map(function (numero) { return { numero: numero }; }),
         chofer: draft.chofer,
         compania: draft.compania,
+        validador: draft.validador,
         estado: estado,
         usuario: user ? user.username : '',
         at: nowIso(),
         updatedAt: nowIso()
       });
     }
-    audit('despacho', idc + ' ' + estado + ' · ' + facturas.join(', '));
+    audit('despacho', idc + ' ' + estado + ' · ' + draft.validador + ' · ' + facturas.join(', '));
     draft.idc = '';
     draft.facturas = [];
     draft.loadedIdc = '';
@@ -786,6 +840,7 @@
       draft.facturas = facturasDe(abierto);
       draft.chofer = abierto.chofer || '';
       draft.compania = abierto.compania || '';
+      draft.validador = abierto.validador || '';
       say('IDC ' + abierto.idc + ' listo para seguir escaneando.', true);
       render();
       return;
@@ -897,12 +952,14 @@
         draft.facturas = facturasDe(known);
         draft.chofer = known.chofer || '';
         draft.compania = known.compania || '';
+        draft.validador = known.validador || '';
         render();
       }
       return;
     }
     if (el.name === 'chofer') draft.chofer = el.value;
     if (el.name === 'compania') draft.compania = el.value;
+    if (el.name === 'validador') draft.validador = el.value;
     if (el.id === 'liqBuscar') {
       view.q = el.value;
       var pos = el.selectionStart;
@@ -937,6 +994,7 @@
     app.addEventListener('click', onClick);
     app.addEventListener('keydown', onKey);
     app.addEventListener('input', onInput);
+    app.addEventListener('change', onInput);
     app.addEventListener('paste', onPaste);
     render();
     pullCloud();

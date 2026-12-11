@@ -602,10 +602,12 @@
   function render() {
     if (!app) return;
     if (!cloudReady && !hayCuentas()) {
+      global.document.body.classList.remove('is-monitor');
       app.innerHTML = '<p class="liq-lead">Cargando los accesos…</p>';
       return;
     }
     var user = currentUser();
+    global.document.body.classList.toggle('is-monitor', !!(user && user.role === 'supervisor' && view.screen === 'app'));
     var html;
     if (!user || view.screen === 'home' || view.screen === 'login') {
       if (view.screen === 'login') html = renderLogin();

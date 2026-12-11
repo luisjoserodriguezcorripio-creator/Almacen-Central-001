@@ -18,7 +18,8 @@
   var app = null;
   var state = emptyState();
   var view = { screen: 'home', role: '', msg: '', msgOk: false, preview: null, q: '' };
-  var draft = { idc: '', facturas: [], chofer: '', compania: '', validador: '' };
+  var MARCAS = ['CPH', 'COASIS', 'ALIMENTOS', 'SNACK'];
+  var draft = { idc: '', facturas: [], validador: '', marca: '', conduce: '', tipoCamion: '', comentarios: '' };
   var validadores = [];
   var validadoresPedido = false;
   var saving = false;
@@ -340,15 +341,17 @@
       return facturasDe(d).some(function (f) { return f.indexOf(q) >= 0; });
     });
     return topbar('Despachador') +
-      '<p class="liq-lead">Escribe el IDC una vez. Después escanea las facturas: cada lectura entra en ese mismo IDC.</p>' +
+      '<p class="liq-lead">Escribe el IDC una vez. Cada factura leída entra en esa carga y la cantidad se calcula sola.</p>' +
       '<form class="liq-form" data-form="despacho">' +
       '<label>ID de carga<input name="idc" id="liqIdc" value="' + esc(draft.idc) + '" autocomplete="off" required></label>' +
       '<label>Factura<input name="scan" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escanea la siguiente factura"></label>' +
-      '<p class="liq-count" id="liqCount"></p>' +
       '<div class="liq-chips" id="liqChips">' + chips + '</div>' +
-      '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" required></label>' +
-      '<label>Compañía del chofer<input name="compania" id="liqCompania" value="' + esc(draft.compania) + '" required></label>' +
+      '<div class="liq-cantidad"><span>Cantidad de facturas</span><strong id="liqCount">0</strong></div>' +
       '<label>Validador<select name="validador" id="liqValidador" required>' + opcionesValidador(draft.validador) + '</select></label>' +
+      '<label>Marca desglosada<select name="marca" id="liqMarca" required>' + opcionesMarca(draft.marca) + '</select></label>' +
+      '<label>Conduce<input name="conduce" id="liqConduce" value="' + esc(draft.conduce) + '" autocomplete="off" required></label>' +
+      '<label>Tipo de camión<input name="tipoCamion" id="liqTipoCamion" value="' + esc(draft.tipoCamion) + '" autocomplete="off" required></label>' +
+      '<label>Comentarios<textarea name="comentarios" id="liqComentarios" rows="3">' + esc(draft.comentarios) + '</textarea></label>' +
       '<p class="liq-msg" id="liqMsg"></p>' +
       '<div class="liq-actions"><button type="submit" data-estado="despachado">Despachado</button><button type="submit" class="is-pending" data-estado="pendiente">Pendiente</button></div>' +
       '</form>' +
@@ -358,9 +361,10 @@
 
   function tablaDespachos(lista) {
     if (!lista.length) return '<p class="liq-msg">No hay despachos guardados con ese criterio.</p>';
-    return '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>IDC</th><th>Facturas</th><th>Chofer</th><th>Compañía</th><th>Validador</th><th>Estado</th></tr></thead><tbody>' +
+    return '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>ID de carga</th><th>Facturas</th><th>Cantidad</th><th>Validador</th><th>Marca</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th><th>Estado</th></tr></thead><tbody>' +
       lista.map(function (d) {
-        return '<tr><td><button type="button" class="liq-link" data-act="abrir-idc" data-id="' + esc(d.id) + '">' + esc(d.idc) + '</button></td><td>' + esc(facturasDe(d).join(', ')) + '</td><td>' + esc(d.chofer) + '</td><td>' + esc(d.compania) + '</td><td>' + esc(d.validador || '') + '</td><td class="liq-inline"><button type="button" class="liq-mini' + (d.estado === 'pendiente' ? ' is-muted' : '') + '" data-act="marcar" data-id="' + esc(d.id) + '" data-estado="despachado">Despachado</button><button type="button" class="liq-mini is-muted" data-act="marcar" data-id="' + esc(d.id) + '" data-estado="pendiente">Pendiente</button></td></tr>';
+        var facts = facturasDe(d);
+        return '<tr><td><button type="button" class="liq-link" data-act="abrir-idc" data-id="' + esc(d.id) + '">' + esc(d.idc) + '</button></td><td>' + esc(facts.join(', ')) + '</td><td>' + facts.length + '</td><td>' + esc(d.validador || '') + '</td><td>' + esc(d.marca || '') + '</td><td>' + esc(d.conduce || '') + '</td><td>' + esc(d.tipoCamion || '') + '</td><td>' + esc(d.comentarios || '') + '</td><td class="liq-inline"><button type="button" class="liq-mini' + (d.estado === 'pendiente' ? ' is-muted' : '') + '" data-act="marcar" data-id="' + esc(d.id) + '" data-estado="despachado">Despachado</button><button type="button" class="liq-mini is-muted" data-act="marcar" data-id="' + esc(d.id) + '" data-estado="pendiente">Pendiente</button></td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
@@ -475,7 +479,7 @@
     var box = global.document.getElementById('liqChips');
     var count = global.document.getElementById('liqCount');
     var msg = global.document.getElementById('liqMsg');
-    if (count) count.textContent = draft.facturas.length + (draft.facturas.length === 1 ? ' factura en este IDC' : ' facturas en este IDC');
+    if (count) count.textContent = String(draft.facturas.length);
     if (box) {
       box.innerHTML = draft.facturas.map(function (f) {
         return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
@@ -485,6 +489,12 @@
       msg.textContent = view.msg || '';
       msg.className = 'liq-msg' + (view.msg ? (view.msgOk ? ' is-ok' : ' is-err') : '');
     }
+  }
+
+  function opcionesMarca(selected) {
+    return '<option value="">Seleccione la marca</option>' + MARCAS.map(function (n) {
+      return '<option value="' + esc(n) + '"' + (n === selected ? ' selected' : '') + '>' + esc(n) + '</option>';
+    }).join('');
   }
 
   function opcionesValidador(selected) {
@@ -567,11 +577,13 @@
   function guardarDespacho(form, estado) {
     var idc = normIdc(form.idc.value);
     draft.idc = idc;
-    draft.chofer = form.chofer.value.trim();
-    draft.compania = form.compania.value.trim();
     draft.validador = form.validador.value.trim();
-    if (!idc || !draft.facturas.length || !draft.chofer || !draft.compania || !draft.validador) {
-      say('Completa el IDC, al menos una factura, el chofer, la compañía y el validador.');
+    draft.marca = form.marca.value.trim();
+    draft.conduce = form.conduce.value.trim();
+    draft.tipoCamion = form.tipoCamion.value.trim();
+    draft.comentarios = form.comentarios.value.trim();
+    if (!idc || !draft.facturas.length || !draft.validador || !draft.marca || !draft.conduce || !draft.tipoCamion) {
+      say('Completa el IDC, al menos una factura, el validador, la marca, el conduce y el tipo de camión.');
       render();
       return;
     }
@@ -583,9 +595,11 @@
         if (facturas.indexOf(f) < 0) facturas.push(f);
       });
       prev.facturas = facturas.map(function (numero) { return { numero: numero }; });
-      prev.chofer = draft.chofer;
-      prev.compania = draft.compania;
       prev.validador = draft.validador;
+      prev.marca = draft.marca;
+      prev.conduce = draft.conduce;
+      prev.tipoCamion = draft.tipoCamion;
+      prev.comentarios = draft.comentarios;
       prev.estado = estado;
       prev.updatedAt = nowIso();
       prev.usuario = user ? user.username : '';
@@ -594,9 +608,11 @@
         id: uid('d'),
         idc: idc,
         facturas: facturas.map(function (numero) { return { numero: numero }; }),
-        chofer: draft.chofer,
-        compania: draft.compania,
         validador: draft.validador,
+        marca: draft.marca,
+        conduce: draft.conduce,
+        tipoCamion: draft.tipoCamion,
+        comentarios: draft.comentarios,
         estado: estado,
         usuario: user ? user.username : '',
         at: nowIso(),
@@ -606,8 +622,10 @@
     audit('despacho', idc + ' ' + estado + ' · ' + draft.validador + ' · ' + facturas.join(', '));
     draft.idc = '';
     draft.facturas = [];
+    draft.conduce = '';
+    draft.comentarios = '';
     draft.loadedIdc = '';
-    say('IDC ' + idc + ' guardado como ' + estado + '. El chofer queda listo para el siguiente.', true);
+    say('IDC ' + idc + ' guardado como ' + estado + '. Cantidad: ' + facturas.length + '.', true);
     commit();
   }
 
@@ -721,8 +739,6 @@
       var estado = submitter && submitter.getAttribute('data-estado');
       if (!estado) estado = 'despachado';
       draft.idc = form.idc.value;
-      draft.chofer = form.chofer.value;
-      draft.compania = form.compania.value;
       guardarDespacho(form, estado);
       return;
     }
@@ -838,9 +854,11 @@
       draft.idc = abierto.idc;
       draft.loadedIdc = normIdc(abierto.idc);
       draft.facturas = facturasDe(abierto);
-      draft.chofer = abierto.chofer || '';
-      draft.compania = abierto.compania || '';
       draft.validador = abierto.validador || '';
+      draft.marca = abierto.marca || '';
+      draft.conduce = abierto.conduce || '';
+      draft.tipoCamion = abierto.tipoCamion || '';
+      draft.comentarios = abierto.comentarios || '';
       say('IDC ' + abierto.idc + ' listo para seguir escaneando.', true);
       render();
       return;
@@ -950,16 +968,20 @@
       if (known && draft.loadedIdc !== key) {
         draft.loadedIdc = key;
         draft.facturas = facturasDe(known);
-        draft.chofer = known.chofer || '';
-        draft.compania = known.compania || '';
         draft.validador = known.validador || '';
+        draft.marca = known.marca || '';
+        draft.conduce = known.conduce || '';
+        draft.tipoCamion = known.tipoCamion || '';
+        draft.comentarios = known.comentarios || '';
         render();
       }
       return;
     }
-    if (el.name === 'chofer') draft.chofer = el.value;
-    if (el.name === 'compania') draft.compania = el.value;
     if (el.name === 'validador') draft.validador = el.value;
+    if (el.name === 'marca') draft.marca = el.value;
+    if (el.name === 'conduce') draft.conduce = el.value;
+    if (el.name === 'tipoCamion') draft.tipoCamion = el.value;
+    if (el.name === 'comentarios') draft.comentarios = el.value;
     if (el.id === 'liqBuscar') {
       view.q = el.value;
       var pos = el.selectionStart;

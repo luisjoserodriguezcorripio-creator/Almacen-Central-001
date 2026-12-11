@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Monitor de liquidación de rutas — Almacén Central 001">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdn.sheetjs.com https://www.gstatic.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' http://localhost:* http://127.0.0.1:* https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.googleapis.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>Liquidación de rutas — Almacén Central 001</title>
+  <link rel="icon" type="image/png" href="assets/img/ac001-logo.svg?v=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/liquidacion.css?v=1">
+</head>
+<body class="liq-app">
+  <header class="liq-topbar">
+    <img src="assets/img/ac001-logo.svg?v=3" alt="AC" width="42" height="42">
+    <div>
+      <h1>Monitor de liquidación de rutas</h1>
+      <p>Control financiero de cargas, facturas y notas de crédito</p>
+    </div>
+    <a href="index.html">Volver al centro</a>
+  </header>
+  <main class="liq-shell" id="monitorLiquidacionApp" aria-label="Monitor de liquidación"></main>
+  <script defer src="js/panel-core.js?v=19"></script>
+  <script defer src="js/platform-firebase-bridge.js?v=5"></script>
+  <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
+  <script defer src="js/platform-liquidacion.js?v=5"></script>
+</body>
+</html>

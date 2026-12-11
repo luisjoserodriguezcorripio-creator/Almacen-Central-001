@@ -505,25 +505,6 @@
     if (overlay) {
       bindOnce(overlay, 'click', function () { setHubDrawerOpen(false); });
     }
-    var monitorLink = $('authPortalLiquidacion');
-    var monitor = $('monitorLiquidacion');
-    var board = document.querySelector('#hubMainWeb > .hub-board:not(.hub-monitor)');
-    var back = $('monitorLiquidacionBack');
-    function showMonitor(open) {
-      if (board) board.hidden = !!open;
-      if (monitor) {
-        monitor.hidden = !open;
-        monitor.setAttribute('aria-hidden', open ? 'false' : 'true');
-      }
-      if (open) setHubDrawerOpen(false);
-    }
-    if (monitorLink) {
-      bindOnce(monitorLink, 'click', function (ev) {
-        if (ev && ev.preventDefault) ev.preventDefault();
-        showMonitor(true);
-      });
-    }
-    if (back) bindOnce(back, 'click', function () { showMonitor(false); });
   }
 
   function syncHubNewsWakeLock() {

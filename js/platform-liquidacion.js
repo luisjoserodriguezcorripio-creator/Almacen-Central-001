@@ -25,6 +25,7 @@
   var choferes = [];
   var validadoresPedido = false;
   var saving = false;
+  var cloudReady = false;
 
   function emptyState() {
     return {
@@ -180,17 +181,30 @@
     });
   }
 
+  function hayCuentas() {
+    return (state.users || []).some(function (u) { return u && u.activo !== false && u.passwordHash; });
+  }
+
   function pullCloud() {
     var bridge = global.PlatformFirebaseBridge;
-    if (!bridge || !bridge.pull) return Promise.resolve();
+    var first = !cloudReady;
+    if (!bridge || !bridge.pull) {
+      cloudReady = true;
+      if (first) render();
+      return Promise.resolve();
+    }
     return bridge.pull(PATH).then(function (remote) {
-      if (!remote) return;
-      var merged = mergeState(remote, state);
-      var sig = JSON.stringify(merged);
-      if (sig === JSON.stringify(state)) return;
-      state = merged;
-      persistLocal();
-      if (app && app.contains(global.document.activeElement)) return;
+      cloudReady = true;
+      if (remote) {
+        var merged = mergeState(remote, state);
+        if (JSON.stringify(merged) !== JSON.stringify(state)) {
+          state = merged;
+          persistLocal();
+        }
+      }
+      if (first || !app.contains(global.document.activeElement)) render();
+    }, function () {
+      cloudReady = true;
       render();
     });
   }
@@ -302,7 +316,6 @@
   }
 
   function renderHome() {
-    var hayAdmin = (state.users || []).some(function (u) { return u.role === 'administrador' && u.activo !== false; });
     var doors = [
       ['despachador', 'Despachador', 'IDC, facturas con lector y estado del despacho'],
       ['recibidor', 'Recibidor', 'Piqueo de facturas despachadas del mismo IDC'],
@@ -310,24 +323,19 @@
       ['supervisor', 'Supervisor', 'Monitor por factura y facturación del sistema'],
       ['administrador', 'Administrador', 'Usuarios, contraseñas y corrección de registros']
     ];
+    if (!hayCuentas()) {
+      return '<p class="liq-lead">Elige el acceso. Una factura queda liquidada cuando está despachada, recibida y sin nota de crédito. Si falta eso, sigue pendiente.</p>' +
+        '<p class="liq-msg is-err">No se pudieron cargar los accesos. Las cuentas ya existen; no se crea un usuario nuevo desde aquí.</p>' +
+        '<div class="liq-actions"><button type="button" data-act="reintentar">Reintentar</button></div>';
+    }
     return '<p class="liq-lead">Elige el acceso. Una factura queda liquidada cuando está despachada, recibida y sin nota de crédito. Si falta eso, sigue pendiente.</p>' +
-      (hayAdmin ? '' : '<p class="liq-msg">Primero el administrador crea su usuario. Los otros accesos se abren cuando él los registre.</p>') +
       '<div class="liq-doors">' + doors.map(function (d) {
         return '<button type="button" class="liq-door" data-act="entrar" data-role="' + d[0] + '"><strong>' + esc(d[1]) + '</strong><span>' + esc(d[2]) + '</span></button>';
       }).join('') + '</div>';
   }
 
   function renderLogin() {
-    if (view.role === 'administrador' && !(state.users || []).some(function (u) { return u.role === 'administrador' && u.activo !== false; })) {
-      return '<p class="liq-lead">Crea la primera cuenta de administrador. La contraseña queda protegida y no se vuelve a mostrar.</p>' +
-        '<form class="liq-form" data-form="setup">' +
-        '<label>Nombre<input name="name" required autocomplete="name"></label>' +
-        '<label>Usuario<input name="username" required autocomplete="username"></label>' +
-        '<label>Contraseña<input name="password" type="password" required minlength="4" autocomplete="new-password"></label>' +
-        msgHtml() +
-        '<div class="liq-actions"><button type="submit">Crear administrador</button><button type="button" class="liq-link" data-act="home">Volver</button></div></form>';
-    }
-    return '<p class="liq-lead">Acceso de ' + esc(ROLES[view.role] || '') + '.</p>' +
+    return '<p class="liq-lead">Acceso de ' + esc(ROLES[view.role] || '') + '. Entra con el usuario que ya está creado.</p>' +
       '<form class="liq-form" data-form="login">' +
       '<label>Usuario<input name="username" required autocomplete="username"></label>' +
       '<label>Contraseña<input name="password" type="password" required autocomplete="current-password"></label>' +
@@ -543,6 +551,10 @@
 
   function render() {
     if (!app) return;
+    if (!cloudReady && !hayCuentas()) {
+      app.innerHTML = '<p class="liq-lead">Cargando los accesos…</p>';
+      return;
+    }
     var user = currentUser();
     var html;
     if (!user || view.screen === 'home' || view.screen === 'login') {
@@ -961,32 +973,6 @@
     var kind = form.getAttribute('data-form');
     if (!kind) return;
     ev.preventDefault();
-    if (kind === 'setup') {
-      var name = form.name.value.trim();
-      var username = form.username.value.trim();
-      var password = form.password.value;
-      if (!name || !username || password.length < 4) {
-        say('Completa nombre, usuario y una contraseña de al menos 4 caracteres.');
-        render();
-        return;
-      }
-      state.users.push({
-        id: uid('u'),
-        name: name,
-        username: username,
-        role: 'administrador',
-        passwordHash: hashPass(password),
-        activo: true,
-        at: nowIso(),
-        updatedAt: nowIso()
-      });
-      audit('usuario', 'Alta del administrador ' + username);
-      setSession(state.users[state.users.length - 1]);
-      view.screen = 'app';
-      say('Administrador creado.', true);
-      commit();
-      return;
-    }
     if (kind === 'login') {
       var un = form.username.value.trim().toLowerCase();
       var pass = hashPass(form.password.value);
@@ -1104,6 +1090,12 @@
       view.screen = 'home';
       say('');
       render();
+      return;
+    }
+    if (act === 'reintentar') {
+      cloudReady = false;
+      render();
+      pullCloud();
       return;
     }
     if (act === 'entrar') {

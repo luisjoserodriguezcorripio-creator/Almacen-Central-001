@@ -398,12 +398,6 @@
     })[0];
   }
 
-  function facturaDespachada(factura) {
-    return (state.despachos || []).some(function (d) {
-      return !d.deleted && d.estado === 'despachado' && facturasDe(d).indexOf(factura) >= 0;
-    });
-  }
-
   function facturaRecibida(factura) {
     return (state.recibos || []).some(function (r) {
       return !r.deleted && normFactura(r.factura) === factura;
@@ -414,15 +408,24 @@
     return '<span class="liq-pill ' + (ok ? 'is-ok' : 'is-wait') + '">' + (ok ? 'Sí' : 'No') + '</span>';
   }
 
+  function semaforo(status) {
+    var texto = status === 'verde' ? 'Liquidada' : (status === 'amarillo' ? 'En proceso' : 'Pendiente');
+    return '<span class="liq-luz is-' + status + '"><i></i>' + texto + '</span>';
+  }
+
   function filasMonitor() {
     return (state.facturas || []).filter(function (f) {
       return !f.deleted && normFactura(f.factura);
     }).map(function (f) {
       var factura = normFactura(f.factura);
       var nota = notaDeFactura(factura);
-      var despachado = facturaDespachada(factura);
+      var desp = despachoDeFactura(factura);
+      var despachado = !!desp;
       var recibido = facturaRecibida(factura);
       var nc = !!nota;
+      var status = 'rojo';
+      if (despachado && recibido && !nc) status = 'verde';
+      else if ((despachado || recibido) && !nc) status = 'amarillo';
       return {
         almacen: f.almacen || '',
         creadoPor: f.creadoPor || '',
@@ -433,7 +436,15 @@
         recibido: recibido,
         nc: nc,
         observacion: nota ? (nota.comentario || '') : '',
-        fin: despachado && recibido && !nc
+        status: status,
+        idc: desp ? (desp.idc || '') : '',
+        validador: desp ? (desp.validador || '') : '',
+        chofer: desp ? (desp.chofer || '') : '',
+        compania: desp ? (desp.compania || '') : '',
+        cedula: desp ? (desp.cedula || '') : '',
+        conduce: desp ? (desp.conduce || '') : '',
+        tipoCamion: desp ? (desp.tipoCamion || '') : '',
+        comentarios: desp ? (desp.comentarios || '') : ''
       };
     }).sort(function (a, b) {
       var fa = ordenFecha(a.fecha);
@@ -465,14 +476,14 @@
     }
     var cuerpo = filas.length ? filas.map(function (f) {
       var nc = f.nc ? marcaSi(true) + (f.observacion ? '<small class="liq-obs">' + esc(f.observacion) + '</small>' : '') : marcaSi(false);
-      return '<tr><td>' + esc(f.almacen) + '</td><td>' + esc(f.creadoPor) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.factura) + '</td><td>' + esc(f.ordenVenta) + '</td><td>' + marcaSi(f.despachado) + '</td><td>' + marcaSi(f.recibido) + '</td><td>' + nc + '</td><td class="liq-pill ' + (f.fin ? 'is-ok' : 'is-wait') + '">' + (f.fin ? 'Liquidada' : 'Pendiente') + '</td></tr>';
-    }).join('') : '<tr><td colspan="9">Carga el Excel de facturación para ver el detalle.</td></tr>';
+      return '<tr><td>' + esc(f.almacen) + '</td><td>' + esc(f.creadoPor) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.factura) + '</td><td>' + esc(f.ordenVenta) + '</td><td>' + marcaSi(f.despachado) + '</td><td>' + marcaSi(f.recibido) + '</td><td>' + nc + '</td><td>' + semaforo(f.status) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.validador) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.conduce) + '</td><td>' + esc(f.tipoCamion) + '</td><td class="liq-obs">' + esc(f.comentarios) + '</td></tr>';
+    }).join('') : '<tr><td colspan="17">Carga el Excel de facturación para ver el detalle.</td></tr>';
     return topbar('Supervisor') +
       '<section class="liq-monitor-box">' +
       '<h2>Monitor de liquidación</h2>' +
-      '<p class="liq-lead">' + (filas.length ? filas.length.toLocaleString('es-DO') + ' facturas cargadas, de la más reciente a la más antigua. ' : '') + 'Despachado, recibido y NC salen del portal. Fin queda liquidada solo si está despachada, recibida y sin nota de crédito.</p>' +
-      '<label class="liq-form">Buscar<input id="liqMonitorBuscar" autocomplete="off" placeholder="Factura, orden, almacén o quien creó"></label>' +
-      '<div class="liq-table-wrap"><table class="liq-table liq-monitor" id="liqMonitor"><thead><tr><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Fin</th></tr></thead><tbody>' +
+      '<p class="liq-lead">' + (filas.length ? filas.length.toLocaleString('es-DO') + ' facturas cargadas, de la más reciente a la más antigua. ' : '') + 'Verde: despachada, recibida y sin nota. Amarillo: en proceso. Rojo: pendiente o con nota de crédito. Después de Status está lo que cargó el despachador.</p>' +
+      '<label class="liq-form">Buscar<input id="liqMonitorBuscar" autocomplete="off" placeholder="Factura, orden, almacén, chofer o IDC"></label>' +
+      '<div class="liq-table-wrap"><table class="liq-table liq-monitor" id="liqMonitor"><thead><tr><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody>' +
       cuerpo + '</tbody></table></div></section>' +
       '<section class="liq-panel">' +
       '<h2>Facturación del sistema</h2>' +

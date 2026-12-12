@@ -436,12 +436,12 @@
     var archivo = puesto === 'recibidor' ? 'base-historica-recibidor.xlsx' : 'base-historica-despachador.xlsx';
     var columnas = puesto === 'recibidor'
       ? 'A Factura, B IDC, C Chofer, D Compañía, E Cédula.'
-      : 'A IDC, B Factura, C Validador, D Chofer, E Compañía, F Cédula, G Conduce, H Tipo de camión, I Comentarios.';
+      : 'A IDC, B Factura, C Validador, D Chofer, E Compañía, F Cédula, G Conduce, H Tipo de camión, I Comentarios, J Fecha, K Hora.';
     return '<section class="liq-franja"><h2>Base histórica</h2>' +
       '<p class="liq-lead">Descarga el Excel de esta posición, llena una fila por factura y adjúntalo. Columnas por posición: ' + columnas + '</p>' +
       '<form class="liq-form" data-form="historico" data-puesto="' + puesto + '">' +
       '<label>Archivo Excel<input type="file" name="archivo" accept=".xlsx,.xls,.csv" required></label>' +
-      '<div class="liq-actions"><a class="liq-link" href="plantilla/' + archivo + '" download>Descargar Excel</a>' +
+      '<div class="liq-actions"><a class="liq-link" href="plantilla/' + archivo + (puesto === 'despachador' ? '?v=2' : '') + '" download="' + archivo + '">Descargar Excel</a>' +
       '<button type="submit">Adjuntar base histórica</button></div></form></section>';
   }
 
@@ -1100,6 +1100,40 @@
     });
   }
 
+  function fechaTexto(valor) {
+    if (valor instanceof Date && !isNaN(valor.getTime())) {
+      var dia = valor.getDate();
+      var mes = valor.getMonth() + 1;
+      return (dia < 10 ? '0' : '') + dia + '/' + (mes < 10 ? '0' : '') + mes + '/' + valor.getFullYear();
+    }
+    var s = String(valor || '').trim();
+    var serial = Number(s);
+    if (s && /^\d+(\.\d+)?$/.test(s) && serial > 20000 && serial < 80000) {
+      var utc = new Date(Date.UTC(1899, 11, 30) + Math.floor(serial) * 86400000);
+      var dia2 = utc.getUTCDate();
+      var mes2 = utc.getUTCMonth() + 1;
+      return (dia2 < 10 ? '0' : '') + dia2 + '/' + (mes2 < 10 ? '0' : '') + mes2 + '/' + utc.getUTCFullYear();
+    }
+    return s;
+  }
+
+  function horaTexto(valor) {
+    if (valor instanceof Date && !isNaN(valor.getTime())) {
+      var h = valor.getHours();
+      var m = valor.getMinutes();
+      return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+    }
+    var s = String(valor || '').trim();
+    var serial = Number(s);
+    if (s && /^\d+(\.\d+)?$/.test(s) && serial >= 0 && serial < 1) {
+      var mins = Math.round(serial * 24 * 60);
+      var hh = Math.floor(mins / 60) % 24;
+      var mm = mins % 60;
+      return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+    }
+    return s;
+  }
+
   function filaVacia(celdas) {
     return !(celdas || []).some(function (c) { return String(c || '').trim(); });
   }
@@ -1129,11 +1163,13 @@
       var conduce = String(celdas[6] || '').trim();
       var tipo = tipoCamionDe(celdas[7]);
       var comentarios = String(celdas[8] || '').trim();
+      var fecha = fechaTexto(celdas[9]);
+      var hora = horaTexto(celdas[10]);
       if (!idc || !factura || !validador || !chofer || !compania || !cedula || !conduce || !tipo) {
         errores.push('Fila ' + n + ' incompleta o con tipo de camión distinto de T1, T2, T4 o Frío.');
         return;
       }
-      if (facturaYaDespachada(factura) || (grupos[idc] && grupos[idc].facturas.indexOf(factura) >= 0)) {
+      if (facturaYaDespachada(factura) || (grupos[idc] && grupos[idc].facturas.some(function (f) { return f.numero === factura; }))) {
         repetidas += 1;
         return;
       }
@@ -1147,11 +1183,13 @@
           cedula: cedula,
           conduce: conduce,
           tipoCamion: tipo,
-          comentarios: comentarios
+          comentarios: comentarios,
+          fecha: fecha,
+          hora: hora
         };
         orden.push(idc);
       }
-      grupos[idc].facturas.push(factura);
+      grupos[idc].facturas.push({ numero: factura, fecha: fecha, hora: hora });
       nuevas += 1;
     });
     var actor = currentUser();
@@ -1160,9 +1198,15 @@
       var g = grupos[idc];
       var prev = (state.despachos || []).filter(function (d) { return !d.deleted && normIdc(d.idc) === idc; })[0];
       if (prev) {
-        var todas = facturasDe(prev);
-        g.facturas.forEach(function (f) { if (todas.indexOf(f) < 0) todas.push(f); });
-        prev.facturas = todas.map(function (numero) { return { numero: numero }; });
+        var todas = (prev.facturas || []).map(function (f) {
+          return typeof f === 'string' ? { numero: normFactura(f), fecha: '', hora: '' } : { numero: normFactura(f.numero), fecha: f.fecha || '', hora: f.hora || '' };
+        }).filter(function (f) { return f.numero; });
+        g.facturas.forEach(function (f) {
+          if (!todas.some(function (x) { return x.numero === f.numero; })) todas.push(f);
+        });
+        prev.facturas = todas;
+        prev.fecha = g.fecha;
+        prev.hora = g.hora;
         prev.validador = g.validador;
         prev.chofer = g.chofer;
         prev.compania = g.compania;
@@ -1177,7 +1221,9 @@
         state.despachos.push({
           id: uid('d'),
           idc: g.idc,
-          facturas: g.facturas.map(function (numero) { return { numero: numero }; }),
+          facturas: g.facturas,
+          fecha: g.fecha,
+          hora: g.hora,
           validador: g.validador,
           chofer: g.chofer,
           compania: g.compania,

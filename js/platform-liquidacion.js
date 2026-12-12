@@ -91,6 +91,13 @@
     return idc.length > PREFIJO_IDC.length ? idc : '';
   }
 
+  function pareceIdc(valor) {
+    var t = String(valor || '').trim();
+    if (!t) return '';
+    if (/^idc/i.test(t) || /^\d+$/.test(t)) return idcListo(t);
+    return '';
+  }
+
   function fijarPrefijoIdc(el) {
     if (!el || el.readOnly) return;
     var antes = el.value;
@@ -1578,24 +1585,39 @@
       if (filaVacia(celdas)) return;
       var titulo = headerKey(celdas[0]);
       if (idx === 0 && (titulo === 'idc' || titulo === 'id de carga' || titulo === 'factura' || titulo === 'fecha')) return;
-      var idc = idcListo(celdas[0]);
+      var colA = String(celdas[0] || '').trim();
+      var idc = pareceIdc(colA);
       var factura = normFactura(celdas[1]);
-      var validador = String(celdas[2] || '').trim();
-      var chofer = String(celdas[3] || '').trim();
-      var compania = String(celdas[4] || '').trim();
-      var cedula = String(celdas[5] || '').trim();
-      var conduce = String(celdas[6] || '').trim();
-      var tipo = tipoCamionDe(celdas[7]);
-      var comentarios = String(celdas[8] || '').trim();
-      var fecha = fechaTexto(celdas[9]);
-      var hora = horaTexto(celdas[10]);
-      if (!idc || !factura || !validador || !chofer || !compania || !cedula || !conduce || !tipo) return;
-      if (facturaYaDespachada(factura) || (grupos[idc] && grupos[idc].facturas.some(function (f) { return f.numero === factura; }))) {
+      var desde = 2;
+      if (!factura) {
+        if (idc) return;
+        factura = normFactura(colA);
+        desde = 1;
+      }
+      if (!factura) return;
+      var validador = String(celdas[desde] || '').trim();
+      var chofer = String(celdas[desde + 1] || '').trim();
+      var compania = String(celdas[desde + 2] || '').trim();
+      var cedula = String(celdas[desde + 3] || '').trim();
+      var conduce = String(celdas[desde + 4] || '').trim();
+      var tipoRaw = String(celdas[desde + 5] || '').trim();
+      var tipo = tipoCamionDe(tipoRaw) || tipoRaw;
+      var comentarios = String(celdas[desde + 6] || '').trim();
+      var fecha = fechaTexto(celdas[desde + 7]);
+      var hora = horaTexto(celdas[desde + 8]);
+      var clave = idc || ('factura:' + factura);
+      var ya = facturaYaDespachada(factura);
+      var iGrupo;
+      var claves = Object.keys(grupos);
+      for (iGrupo = 0; iGrupo < claves.length; iGrupo++) {
+        if (grupos[claves[iGrupo]].facturas.some(function (f) { return f.numero === factura; })) ya = true;
+      }
+      if (ya) {
         repetidas += 1;
         return;
       }
-      if (!grupos[idc]) {
-        grupos[idc] = {
+      if (!grupos[clave]) {
+        grupos[clave] = {
           idc: idc,
           facturas: [],
           validador: validador,
@@ -1608,17 +1630,27 @@
           fecha: fecha,
           hora: hora
         };
-        orden.push(idc);
+        orden.push(clave);
+      } else {
+        if (!grupos[clave].validador && validador) grupos[clave].validador = validador;
+        if (!grupos[clave].chofer && chofer) grupos[clave].chofer = chofer;
+        if (!grupos[clave].compania && compania) grupos[clave].compania = compania;
+        if (!grupos[clave].cedula && cedula) grupos[clave].cedula = cedula;
+        if (!grupos[clave].conduce && conduce) grupos[clave].conduce = conduce;
+        if (!grupos[clave].tipoCamion && tipo) grupos[clave].tipoCamion = tipo;
+        if (!grupos[clave].comentarios && comentarios) grupos[clave].comentarios = comentarios;
+        if (!grupos[clave].fecha && fecha) grupos[clave].fecha = fecha;
+        if (!grupos[clave].hora && hora) grupos[clave].hora = hora;
       }
-      grupos[idc].facturas.push({ numero: factura, fecha: fecha, hora: hora });
-      cargados.IDC += 1;
+      grupos[clave].facturas.push({ numero: factura, fecha: fecha, hora: hora });
+      if (idc) cargados.IDC += 1;
       cargados.Factura += 1;
-      cargados.Validador += 1;
-      cargados.Chofer += 1;
-      cargados['Compañía'] += 1;
-      cargados['Cédula'] += 1;
-      cargados.Conduce += 1;
-      cargados['Tipo de camión'] += 1;
+      if (validador) cargados.Validador += 1;
+      if (chofer) cargados.Chofer += 1;
+      if (compania) cargados['Compañía'] += 1;
+      if (cedula) cargados['Cédula'] += 1;
+      if (conduce) cargados.Conduce += 1;
+      if (tipo) cargados['Tipo de camión'] += 1;
       if (comentarios) cargados.Comentarios += 1;
       if (fecha) cargados.Fecha += 1;
       if (hora) cargados.Hora += 1;
@@ -1637,15 +1669,15 @@
           if (!todas.some(function (x) { return x.numero === f.numero; })) todas.push(f);
         });
         prev.facturas = todas;
-        prev.fecha = g.fecha;
-        prev.hora = g.hora;
-        prev.validador = g.validador;
-        prev.chofer = g.chofer;
-        prev.compania = g.compania;
-        prev.cedula = g.cedula;
-        prev.conduce = g.conduce;
-        prev.tipoCamion = g.tipoCamion;
-        prev.comentarios = g.comentarios;
+        if (g.fecha) prev.fecha = g.fecha;
+        if (g.hora) prev.hora = g.hora;
+        if (g.validador) prev.validador = g.validador;
+        if (g.chofer) prev.chofer = g.chofer;
+        if (g.compania) prev.compania = g.compania;
+        if (g.cedula) prev.cedula = g.cedula;
+        if (g.conduce) prev.conduce = g.conduce;
+        if (g.tipoCamion) prev.tipoCamion = g.tipoCamion;
+        if (g.comentarios) prev.comentarios = g.comentarios;
         prev.estado = 'despachado';
         prev.updatedAt = ahora;
         prev.usuario = actor ? actor.username : '';
@@ -1674,7 +1706,8 @@
       view.despSucio = true;
       view.monitorSucio = true;
     }
-    return { nuevas: nuevas, repetidas: repetidas, errores: errores, rutas: orden.length, cargados: cargados };
+    var rutas = orden.filter(function (clave) { return grupos[clave] && grupos[clave].idc; }).length;
+    return { nuevas: nuevas, repetidas: repetidas, errores: errores, rutas: rutas, cargados: cargados };
   }
 
   function importarHistoricoRecibo(filas) {
@@ -1693,7 +1726,7 @@
       var chofer = String(celdas[2] || '').trim() || (desp ? desp.chofer || '' : '');
       var compania = String(celdas[3] || '').trim() || (desp ? desp.compania || '' : '');
       var cedula = String(celdas[4] || '').trim() || (desp ? desp.cedula || '' : '');
-      if (!factura || !idc || !chofer || !compania || !cedula) return;
+      if (!factura) return;
       if (facturaRecibida(factura)) {
         repetidas += 1;
         return;
@@ -1710,10 +1743,10 @@
         updatedAt: ahora
       });
       cargados.Factura += 1;
-      cargados.IDC += 1;
-      cargados.Chofer += 1;
-      cargados['Compañía'] += 1;
-      cargados['Cédula'] += 1;
+      if (idc) cargados.IDC += 1;
+      if (chofer) cargados.Chofer += 1;
+      if (compania) cargados['Compañía'] += 1;
+      if (cedula) cargados['Cédula'] += 1;
       nuevas += 1;
     });
     if (nuevas) {

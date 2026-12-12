@@ -664,6 +664,26 @@
     });
   }
 
+  function descargarMonitor() {
+    if (!global.XLSX) {
+      say('No se pudo crear el Excel.');
+      render();
+      return;
+    }
+    var filas = view.visibles || filasMonitor();
+    var datos = [['Almacén', 'Creado por', 'Fecha', 'Factura', 'Orden de venta', 'Despachado', 'Recibido', 'NC', 'Status', 'IDC', 'Validador', 'Chofer', 'Compañía', 'Cédula', 'Conduce', 'Tipo de camión', 'Comentarios']];
+    filas.forEach(function (f) {
+      datos.push([
+        f.almacen, f.creadoPor, f.fecha, f.factura, f.ordenVenta,
+        f.despachado ? 'Sí' : 'No', f.recibido ? 'Sí' : 'No', f.nc ? 'Sí' : 'No',
+        f.estado, f.idc, f.validador, f.chofer, f.compania, f.cedula, f.conduce, f.tipoCamion, f.comentarios
+      ]);
+    });
+    var libro = global.XLSX.utils.book_new();
+    global.XLSX.utils.book_append_sheet(libro, global.XLSX.utils.aoa_to_sheet(datos), 'Monitor');
+    global.XLSX.writeFile(libro, 'monitor-liquidacion.xlsx');
+  }
+
   function filaMonitorHtml(f) {
     var marcada = view.marcadas && view.marcadas[f.factura] ? ' checked' : '';
     var nc = f.nc ? 'Sí' : 'No';
@@ -795,6 +815,7 @@
       '<label class="liq-buscar">Buscar<input id="liqMonitorBuscar" type="search" autocomplete="off" placeholder="Factura, orden, almacén…" value="' + esc(view.q) + '"></label>' +
       '<label>Desde<input id="liqDesde" type="date" value="' + esc(view.desde) + '"></label>' +
       '<label>Hasta<input id="liqHasta" type="date" value="' + esc(view.hasta) + '"></label>' +
+      '<button type="button" class="liq-link" data-act="descargar-monitor">Descargar Excel</button>' +
       '</div>' +
       '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div></section></section>' +
       '<section class="liq-franja">' +
@@ -1719,6 +1740,10 @@
       aplicarFacturacion(view.preview.validas, view.preview.archivo);
       say('Facturación cargada. El historial de despacho y recepción se mantiene.', true);
       commit();
+      return;
+    }
+    if (act === 'descargar-monitor') {
+      descargarMonitor();
       return;
     }
     if (act === 'borrar-facturas') {

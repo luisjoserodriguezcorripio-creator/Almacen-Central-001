@@ -25,6 +25,7 @@ data/*.json
 !data/checklist-reglas-oro.json
 !data/cumpleaneros.json
 !data/choferes.json
+!data/choferes-por-factura.json
 !data/inv-codigos-catalog.json
 !data/.gitkeep
 

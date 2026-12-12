@@ -23,6 +23,7 @@
   var draft = { idc: '', facturas: [], validador: '', chofer: '', compania: '', cedula: '', conduce: '', tipoCamion: '', comentarios: '', facturaPendiente: '' };
   var validadores = [];
   var choferes = [];
+  var gestionPorFactura = {};
   var validadoresPedido = false;
   var saving = false;
   var cloudReady = false;
@@ -622,6 +623,7 @@
         tipoCamion: desp ? (desp.tipoCamion || '') : '',
         comentarios: desp ? (desp.comentarios || '') : ''
       };
+      completarDesdeGestion(factura, row);
       row.busca = fold([row.almacen, row.creadoPor, row.fecha, row.factura, row.ordenVenta, row.estado, row.idc, row.validador, row.chofer, row.compania, row.cedula, row.conduce, row.tipoCamion, row.comentarios, row.observacion].join(' '));
       filas.push(row);
     });
@@ -814,6 +816,7 @@
           hora: String((item && item.hora) || d.hora || ''),
           despachado: true
         };
+        completarDesdeGestion(factura, porFactura[factura]);
       });
     });
     var filas = Object.keys(porFactura).map(function (k) { return porFactura[k]; });
@@ -2106,6 +2109,27 @@
     return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
   }
 
+  function completarDesdeGestion(factura, row) {
+    var g = gestionPorFactura[factura];
+    if (!g || !row) return;
+    if (!row.chofer && g.chofer) row.chofer = g.chofer;
+    if (!row.idc && g.idc) row.idc = g.idc;
+    if (!row.comentarios && g.comentarios) row.comentarios = g.comentarios;
+  }
+
+  function cargarGestionFacturas() {
+    fetch('data/choferes-por-factura.json?v=1').then(function (res) {
+      if (!res.ok) return null;
+      return res.json();
+    }).then(function (map) {
+      if (!map || typeof map !== 'object') return;
+      gestionPorFactura = map;
+      view.despSucio = true;
+      view.monitorSucio = true;
+      if (global.document.getElementById('liqMonitor')) aplicarFiltroMonitor();
+    }).catch(function () { /* la tabla queda con lo ya registrado */ });
+  }
+
   function cargarChoferes() {
     if (choferes.length) return;
     fetch('data/choferes.json?v=1').then(function (res) {
@@ -2416,6 +2440,7 @@
     if (!app) return;
     loadLocal();
     cargarChoferes();
+    cargarGestionFacturas();
     app.addEventListener('submit', onSubmit);
     app.addEventListener('click', onClick);
     app.addEventListener('keydown', onKey);

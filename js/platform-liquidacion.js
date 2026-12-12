@@ -855,7 +855,7 @@
         updatedAt: r.updatedAt || '',
         factura: factura,
         idc: r.idc || '',
-        chofer: r.chofer || '',
+        chofer: nombrePropio(r.chofer || ''),
         compania: r.compania || '',
         cedula: r.cedula || '',
         fecha: fecha,
@@ -2109,16 +2109,29 @@
     return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
   }
 
+  function nombrePropio(s) {
+    return String(s || '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLocaleLowerCase('es')
+      .replace(/(^|[^a-záéíóúüñ])([a-záéíóúüñ])/g, function (_, sep, ch) {
+        return sep + ch.toLocaleUpperCase('es');
+      });
+  }
+
   function completarDesdeGestion(factura, row) {
+    if (!row) return;
     var g = gestionPorFactura[factura];
-    if (!g || !row) return;
-    if (!row.chofer && g.chofer) row.chofer = g.chofer;
-    if (!row.idc && g.idc) row.idc = g.idc;
-    if (!row.comentarios && g.comentarios) row.comentarios = g.comentarios;
+    if (g) {
+      if (!row.chofer && g.chofer) row.chofer = g.chofer;
+      if (!row.idc && g.idc) row.idc = g.idc;
+      if (!row.comentarios && g.comentarios) row.comentarios = g.comentarios;
+    }
+    if (row.chofer) row.chofer = nombrePropio(row.chofer);
   }
 
   function cargarGestionFacturas() {
-    fetch('data/choferes-por-factura.json?v=1').then(function (res) {
+      fetch('data/choferes-por-factura.json?v=2').then(function (res) {
       if (!res.ok) return null;
       return res.json();
     }).then(function (map) {

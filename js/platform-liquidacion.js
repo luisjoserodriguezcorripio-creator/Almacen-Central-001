@@ -423,10 +423,10 @@
       '<label>Conduce<input name="conduce" id="liqConduce" value="' + esc(draft.conduce) + '" autocomplete="off" required></label>' +
       '<label>Tipo de camión<select name="tipoCamion" id="liqTipoCamion" required>' + opcionesCamion(draft.tipoCamion) + '</select></label>' +
       '<label>Comentarios<textarea name="comentarios" id="liqComentarios" rows="3">' + esc(draft.comentarios) + '</textarea></label>' +
-      '<p class="liq-msg" id="liqMsg"></p>' +
       '<div class="liq-actions"><button type="submit">Despachar Ruta</button></div>' +
       '</form>' +
-      franjaHistorica('despachador');
+      franjaHistorica('despachador') +
+      seccionFacturasCargadas();
   }
 
   function renderRecibo() {
@@ -459,6 +459,34 @@
       '<label>Archivo Excel<input type="file" name="archivo" accept=".xlsx,.xls,.csv" required></label>' +
       '<div class="liq-actions"><a class="liq-link" href="plantilla/' + archivo + (puesto === 'despachador' ? '?v=2' : '') + '" download="' + archivo + '">Descargar Excel</a>' +
       '<button type="submit">Adjuntar base histórica</button></div></form></section>';
+  }
+
+  function tablaMonitor() {
+    return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
+  }
+
+  function botonesFacturacion() {
+    return '<div class="liq-actions"><a class="liq-link" href="plantilla/base-facturacion.xlsx?v=1" download="base-facturacion.xlsx">Descargar Excel</a>' +
+      '<button type="submit" id="liqCargarExcel">Revisar archivo</button>' +
+      '<button type="button" data-act="descargar-monitor">Descargar monitor</button>' +
+      '<button type="button" class="is-danger" data-act="borrar-facturas">Borrar seleccionadas</button>' +
+      '<span class="liq-sel-total" id="liqSelTotal">Seleccionadas: ' + Object.keys(view.marcadas || {}).length.toLocaleString('es-DO') + '</span></div>' +
+      '<p class="liq-lead">Borrar solo quita las facturas marcadas. El despacho y la recepción quedan guardados, con su usuario, para cuando esas facturas se vuelvan a subir.</p>';
+  }
+
+  function seccionFacturasCargadas() {
+    return '<section class="liq-franja liq-historial">' +
+      '<h2>Facturas cargadas</h2>' +
+      '<p class="liq-lead">Historial de la facturación cargada, de la más reciente a la más antigua.</p>' +
+      '<div class="liq-filtros">' +
+      '<label class="liq-buscar">Buscar<input id="liqMonitorBuscar" type="search" autocomplete="off" placeholder="Factura, orden, almacén…" value="' + esc(view.q) + '"></label>' +
+      '<label>Desde<input id="liqDesde" type="date" value="' + esc(view.desde) + '"></label>' +
+      '<label>Hasta<input id="liqHasta" type="date" value="' + esc(view.hasta) + '"></label>' +
+      '</div>' +
+      tablaMonitor() +
+      '<form class="liq-form" data-form="excel"><label>Archivo Excel<input type="file" name="archivo" id="liqExcelArchivo" accept=".xlsx,.xls,.csv" required></label>' +
+      botonesFacturacion() +
+      '<p class="liq-msg" id="liqMsg"></p></form></section>';
   }
 
   function renderNotas() {
@@ -835,17 +863,12 @@
       '<label>Desde<input id="liqDesde" type="date" value="' + esc(view.desde) + '"></label>' +
       '<label>Hasta<input id="liqHasta" type="date" value="' + esc(view.hasta) + '"></label>' +
       '</div>' +
-      '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div></section></section>' +
+      tablaMonitor() + '</section></section>' +
       '<section class="liq-franja">' +
       '<h2>Facturación del sistema</h2>' +
       '<p class="liq-lead">Descarga el formato, completa la primera hoja y cárgala. Columnas: Almacén, Creado por, Fecha, Factura y Orden de venta.</p>' +
       '<form class="liq-form" data-form="excel"><label>Archivo Excel<input type="file" name="archivo" id="liqExcelArchivo" accept=".xlsx,.xls,.csv" required></label>' +
-      '<div class="liq-actions"><a class="liq-link" href="plantilla/base-facturacion.xlsx?v=1" download="base-facturacion.xlsx">Descargar Excel</a>' +
-      '<button type="submit" id="liqCargarExcel">Revisar archivo</button>' +
-      '<button type="button" data-act="descargar-monitor">Descargar monitor</button>' +
-      '<button type="button" class="is-danger" data-act="borrar-facturas">Borrar seleccionadas</button>' +
-      '<span class="liq-sel-total" id="liqSelTotal">Seleccionadas: ' + Object.keys(view.marcadas || {}).length.toLocaleString('es-DO') + '</span></div>' +
-      '<p class="liq-lead">Borrar solo quita las facturas marcadas. El despacho y la recepción quedan guardados, con su usuario, para cuando esas facturas se vuelvan a subir.</p>' +
+      botonesFacturacion() +
       prevHtml + msgHtml() + '</form></section>';
   }
 

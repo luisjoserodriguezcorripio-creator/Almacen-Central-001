@@ -239,14 +239,6 @@ body.liq-app {
   font: inherit;
   font-size: 0.84rem;
 }
-.liq-filtros > .liq-link {
-  border-radius: 999px;
-  padding: 0.45rem 0.9rem;
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 800;
-  cursor: pointer;
-}
 .liq-filtros input[type="date"] {
   width: 148px;
   color: var(--liq-muted);
@@ -335,23 +327,28 @@ body.liq-app.is-monitor .liq-filtros { margin: 6px 0 8px; }
 body.liq-app.is-monitor .liq-monitor-box {
   margin-bottom: 0;
 }
-body.liq-app.is-monitor .liq-monitor {
+.liq-monitor {
   border-collapse: separate;
   border-spacing: 0;
 }
-body.liq-app.is-monitor .liq-monitor td,
-body.liq-app.is-monitor .liq-monitor th {
+.liq-monitor td,
+.liq-monitor th {
   box-sizing: border-box;
   padding: 0 0.4rem;
   line-height: 28px;
   height: 28px;
   border-bottom: 0;
 }
-body.liq-app.is-monitor .liq-monitor .liq-vpad td {
+.liq-monitor .liq-vpad td {
   height: auto;
   padding: 0;
   border: 0;
   line-height: 0;
+}
+.liq-historial .liq-table-wrap {
+  height: 22rem;
+  margin-top: 8px;
+  overflow: auto;
 }
 .liq-st-verde { color: #047857; font-weight: 700; }
 .liq-st-amarillo { color: #a16207; font-weight: 700; }

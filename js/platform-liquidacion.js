@@ -664,26 +664,6 @@
     });
   }
 
-  function descargarMonitor() {
-    if (!global.XLSX) {
-      say('No se pudo crear el Excel.');
-      render();
-      return;
-    }
-    var filas = view.visibles || filasMonitor();
-    var datos = [['Almacén', 'Creado por', 'Fecha', 'Factura', 'Orden de venta', 'Despachado', 'Recibido', 'NC', 'Status', 'IDC', 'Validador', 'Chofer', 'Compañía', 'Cédula', 'Conduce', 'Tipo de camión', 'Comentarios']];
-    filas.forEach(function (f) {
-      datos.push([
-        f.almacen, f.creadoPor, f.fecha, f.factura, f.ordenVenta,
-        f.despachado ? 'Sí' : 'No', f.recibido ? 'Sí' : 'No', f.nc ? 'Sí' : 'No',
-        f.estado, f.idc, f.validador, f.chofer, f.compania, f.cedula, f.conduce, f.tipoCamion, f.comentarios
-      ]);
-    });
-    var libro = global.XLSX.utils.book_new();
-    global.XLSX.utils.book_append_sheet(libro, global.XLSX.utils.aoa_to_sheet(datos), 'Monitor');
-    global.XLSX.writeFile(libro, 'monitor-liquidacion.xlsx');
-  }
-
   function filaMonitorHtml(f) {
     var marcada = view.marcadas && view.marcadas[f.factura] ? ' checked' : '';
     var nc = f.nc ? 'Sí' : 'No';
@@ -773,6 +753,45 @@
     view.preview = null;
   }
 
+  function descargarMonitor() {
+    var elegidas = filasMonitor().filter(function (f) {
+      return view.marcadas && view.marcadas[f.factura];
+    });
+    if (!elegidas.length) {
+      say('Selecciona al menos una factura.');
+      render();
+      return;
+    }
+    if (!global.XLSX) {
+      say('No se pudo crear el Excel.');
+      render();
+      return;
+    }
+    var desp = 0;
+    var rec = 0;
+    elegidas.forEach(function (f) {
+      if (f.despachado) desp += 1;
+      if (f.recibido) rec += 1;
+    });
+    var filas = [
+      ['Cantidad de facturas', elegidas.length],
+      ['Cantidad despachadas', desp],
+      ['Cantidad recibidas', rec],
+      [],
+      ['Almacén', 'Creado por', 'Fecha', 'Factura', 'Orden de venta', 'Despachado', 'Recibido', 'NC', 'Status', 'IDC', 'Validador', 'Chofer', 'Compañía', 'Cédula', 'Conduce', 'Tipo de camión', 'Comentarios']
+    ];
+    elegidas.forEach(function (f) {
+      filas.push([
+        f.almacen, f.creadoPor, f.fecha, f.factura, f.ordenVenta,
+        f.despachado ? 'Sí' : 'No', f.recibido ? 'Sí' : 'No', f.nc ? 'Sí' : 'No', f.estado,
+        f.idc, f.validador, f.chofer, f.compania, f.cedula, f.conduce, f.tipoCamion, f.comentarios
+      ]);
+    });
+    var libro = global.XLSX.utils.book_new();
+    global.XLSX.utils.book_append_sheet(libro, global.XLSX.utils.aoa_to_sheet(filas), 'Monitor');
+    global.XLSX.writeFile(libro, 'monitor-liquidacion.xlsx');
+  }
+
   function borrarFacturas(soloMarcadas) {
     view.monitorSucio = true;
     var ahora = nowIso();
@@ -815,7 +834,6 @@
       '<label class="liq-buscar">Buscar<input id="liqMonitorBuscar" type="search" autocomplete="off" placeholder="Factura, orden, almacén…" value="' + esc(view.q) + '"></label>' +
       '<label>Desde<input id="liqDesde" type="date" value="' + esc(view.desde) + '"></label>' +
       '<label>Hasta<input id="liqHasta" type="date" value="' + esc(view.hasta) + '"></label>' +
-      '<button type="button" class="liq-link" data-act="descargar-monitor">Descargar Excel</button>' +
       '</div>' +
       '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div></section></section>' +
       '<section class="liq-franja">' +
@@ -824,6 +842,7 @@
       '<form class="liq-form" data-form="excel"><label>Archivo Excel<input type="file" name="archivo" id="liqExcelArchivo" accept=".xlsx,.xls,.csv" required></label>' +
       '<div class="liq-actions"><a class="liq-link" href="plantilla/base-facturacion.xlsx?v=1" download="base-facturacion.xlsx">Descargar Excel</a>' +
       '<button type="submit" id="liqCargarExcel">Revisar archivo</button>' +
+      '<button type="button" data-act="descargar-monitor">Descargar monitor</button>' +
       '<button type="button" class="is-danger" data-act="borrar-facturas">Borrar seleccionadas</button>' +
       '<span class="liq-sel-total" id="liqSelTotal">Seleccionadas: ' + Object.keys(view.marcadas || {}).length.toLocaleString('es-DO') + '</span></div>' +
       '<p class="liq-lead">Borrar solo quita las facturas marcadas. El despacho y la recepción quedan guardados, con su usuario, para cuando esas facturas se vuelvan a subir.</p>' +

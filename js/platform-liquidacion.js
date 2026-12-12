@@ -20,7 +20,7 @@
   var state = emptyState();
   var view = { screen: 'home', role: '', msg: '', msgOk: false, preview: null, q: '', desde: '', hasta: '', marcadas: {} };
   var CAMIONES = ['T1', 'T2', 'T4', 'Frío'];
-  var draft = { idc: '', facturas: [], validador: '', chofer: '', compania: '', cedula: '', conduce: '', tipoCamion: '', comentarios: '' };
+  var draft = { idc: '', facturas: [], validador: '', chofer: '', compania: '', cedula: '', conduce: '', tipoCamion: '', comentarios: '', facturaPendiente: '' };
   var validadores = [];
   var choferes = [];
   var validadoresPedido = false;
@@ -434,7 +434,7 @@
       '<p class="liq-lead">El ID de carga ya trae IDC-. Escribe el resto de los dígitos. Cada factura leída entra en esa carga. Si el chofer no está en el listado, completa la compañía y la cédula a mano.</p>' +
       '<form class="liq-form" data-form="despacho">' +
       '<label>ID de carga<input name="idc" id="liqIdc" value="' + esc(draft.idc) + '" autocomplete="off" required></label>' +
-      '<label>Factura<input name="scan" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escanea la siguiente factura"></label>' +
+      '<label>Factura<input name="scan" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escribe FT y presiona Enter" value="' + esc(draft.facturaPendiente || '') + '"></label>' +
       '<div class="liq-chips" id="liqChips">' + chips + '</div>' +
       '<label>Validador<select name="validador" id="liqValidador" required>' + opcionesValidador(draft.validador) + '</select></label>' +
       '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" autocomplete="off" placeholder="Escribe el nombre" required></label>' +
@@ -458,7 +458,7 @@
     return topbar('Recibidor') +
       '<p class="liq-lead">Escanea la factura despachada. El IDC, el chofer, la compañía y la cédula se completan solos. Las demás facturas tienen que ser del mismo IDC.</p>' +
       '<form class="liq-form" data-form="recibo">' +
-      '<label>Factura<input name="scan" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escanea la factura"></label>' +
+      '<label>Factura<input name="scan" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escribe FT y presiona Enter" value="' + esc(draft.facturaPendiente || '') + '"></label>' +
       '<div class="liq-chips" id="liqChips">' + chips + '</div>' +
       '<label>ID de carga<input name="idc" id="liqIdc" value="' + esc(draft.idc) + '" readonly tabindex="-1"></label>' +
       '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" readonly tabindex="-1"></label>' +
@@ -2154,6 +2154,137 @@
     }).join('');
   }
 
+  function tomarRuta(form) {
+    if (!form) return;
+    if (form.idc) draft.idc = form.idc.value;
+    if (form.validador) draft.validador = form.validador.value.trim();
+    if (form.chofer) draft.chofer = form.chofer.value.trim();
+    if (form.compania) draft.compania = form.compania.value.trim();
+    if (form.cedula) draft.cedula = form.cedula.value.trim();
+    if (form.conduce) draft.conduce = form.conduce.value.trim();
+    if (form.tipoCamion) draft.tipoCamion = form.tipoCamion.value.trim();
+    if (form.comentarios) draft.comentarios = form.comentarios.value.trim();
+    var elegido = choferes.filter(function (c) { return fold(c.nombre) === fold(draft.chofer); });
+    if (elegido.length === 1) draft.chofer = elegido[0].nombre;
+  }
+
+  function registrarFacturaEnter(valor, form) {
+    var factura = normFactura(valor);
+    if (!factura) return;
+    if (esRecibidor()) {
+      registrarReciboUna(factura);
+      return;
+    }
+    registrarDespachoUna(factura, form);
+  }
+
+  function registrarReciboUna(factura) {
+    var desp = despachoDeFactura(factura);
+    if (!desp) {
+      draft.facturaPendiente = factura;
+      say('Esa factura no está despachada.');
+      render();
+      return;
+    }
+    if (facturaOcupada(factura)) {
+      draft.facturaPendiente = factura;
+      say('Esta factura ya ha sido registrada.');
+      render();
+      return;
+    }
+    view.recSucio = true;
+    view.monitorSucio = true;
+    var user = currentUser();
+    var momento = ahoraLocal();
+    var marca = nowIso();
+    state.recibos.push({
+      id: uid('r'),
+      idc: normIdc(desp.idc),
+      factura: factura,
+      chofer: desp.chofer || '',
+      compania: desp.compania || '',
+      cedula: desp.cedula || '',
+      fecha: momento.fecha,
+      hora: momento.hora,
+      usuario: user ? user.username : '',
+      at: marca,
+      updatedAt: marca
+    });
+    audit('recibo', normIdc(desp.idc) + ' · ' + (desp.chofer || '') + ' · ' + factura);
+    draft.facturas = [];
+    draft.idc = '';
+    draft.chofer = '';
+    draft.compania = '';
+    draft.cedula = '';
+    draft.facturaPendiente = '';
+    say('Factura registrada.', true);
+    commit();
+  }
+
+  function registrarDespachoUna(factura, form) {
+    tomarRuta(form);
+    var idc = idcListo(draft.idc);
+    if (!idc || !draft.validador || !draft.chofer || !draft.compania || !draft.cedula || !draft.conduce || !draft.tipoCamion) {
+      draft.facturaPendiente = factura;
+      say('Completa el IDC, el validador, el chofer, la compañía, la cédula, el conduce y el tipo de camión. Luego presiona Enter en la factura.');
+      render();
+      return;
+    }
+    if (facturaOcupada(factura)) {
+      draft.facturaPendiente = factura;
+      say('Esta factura ya ha sido registrada.');
+      render();
+      return;
+    }
+    view.despSucio = true;
+    view.monitorSucio = true;
+    var prev = (state.despachos || []).filter(function (d) { return !d.deleted && normIdc(d.idc) === idc; })[0];
+    var user = currentUser();
+    var marca = nowIso();
+    if (prev) {
+      var facturas = facturasDe(prev);
+      if (facturas.indexOf(factura) < 0) facturas.push(factura);
+      prev.facturas = facturas.map(function (numero) {
+        var anterior = (prev.facturas || []).filter(function (f) { return normFactura(typeof f === 'string' ? f : f.numero) === numero; })[0];
+        if (anterior && typeof anterior !== 'string') return anterior;
+        return { numero: numero };
+      });
+      prev.validador = draft.validador;
+      prev.chofer = draft.chofer;
+      prev.compania = draft.compania;
+      prev.cedula = draft.cedula;
+      prev.conduce = draft.conduce;
+      prev.tipoCamion = draft.tipoCamion;
+      prev.comentarios = draft.comentarios;
+      prev.estado = 'despachado';
+      prev.updatedAt = marca;
+      prev.usuario = user ? user.username : '';
+    } else {
+      state.despachos.push({
+        id: uid('d'),
+        idc: idc,
+        facturas: [{ numero: factura }],
+        validador: draft.validador,
+        chofer: draft.chofer,
+        compania: draft.compania,
+        cedula: draft.cedula,
+        conduce: draft.conduce,
+        tipoCamion: draft.tipoCamion,
+        comentarios: draft.comentarios,
+        estado: 'despachado',
+        usuario: user ? user.username : '',
+        at: marca,
+        updatedAt: marca
+      });
+    }
+    audit('despacho', idc + ' despachado · ' + draft.validador + ' · ' + factura);
+    draft.facturas = draft.facturas.filter(function (f) { return f !== factura; });
+    draft.idc = idc;
+    draft.facturaPendiente = '';
+    say('Factura registrada.', true);
+    commit();
+  }
+
   function onKey(ev) {
     var el = ev.target;
     if (el && el.id === 'liqIdc' && !el.readOnly) {
@@ -2180,6 +2311,10 @@
     if (!el || el.id !== 'liqScan') return;
     if (ev.key !== 'Enter') return;
     ev.preventDefault();
+    if (esRecibidor() || rolActivo() === 'despachador') {
+      registrarFacturaEnter(el.value, el.form);
+      return;
+    }
     if (esNotas()) {
       aplicarNota(el.value);
       var comentario = global.document.getElementById('liqComentario');

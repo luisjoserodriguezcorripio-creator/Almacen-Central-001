@@ -474,7 +474,7 @@
     var nota = view.soloDespachadas ? '' : '<p class="liq-lead">Borrar solo quita las facturas marcadas. El despacho y la recepción quedan guardados, con su usuario, para cuando esas facturas se vuelvan a subir.</p>';
     return '<div class="liq-actions"><a class="liq-link" href="plantilla/' + archivo + version + '" download="' + archivo + '">Descargar Excel</a>' +
       '<button type="submit" id="liqCargarExcel">Revisar archivo</button>' +
-      '<button type="button" data-act="descargar-monitor">Descargar monitor</button>' +
+      '<button type="button" data-act="descargar-monitor">' + (view.soloDespachadas ? 'Descargar despachos' : 'Descargar monitor') + '</button>' +
       '<button type="button" class="is-danger" data-act="borrar-facturas">Borrar seleccionadas</button>' +
       '<span class="liq-sel-total" id="liqSelTotal">Seleccionadas: ' + Object.keys(view.marcadas || {}).length.toLocaleString('es-DO') + '</span></div>' +
       nota;

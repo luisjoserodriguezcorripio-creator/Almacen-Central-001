@@ -688,9 +688,10 @@
       cuerpo + '</tbody></table></div></section></section>' +
       '<section class="liq-franja">' +
       '<h2>Facturación del sistema</h2>' +
-      '<p class="liq-lead">Carga el Excel al final. Columnas: Almacén, Creado por, Fecha, Factura y Orden de venta.</p>' +
+      '<p class="liq-lead">Descarga el formato, completa la primera hoja y cárgala. Columnas: Almacén, Creado por, Fecha, Factura y Orden de venta.</p>' +
       '<form class="liq-form" data-form="excel"><label>Archivo Excel<input type="file" name="archivo" id="liqExcelArchivo" accept=".xlsx,.xls,.csv" required></label>' +
-      '<div class="liq-actions"><button type="submit" id="liqCargarExcel">Revisar archivo</button>' +
+      '<div class="liq-actions"><a class="liq-link" href="plantilla/base-facturacion.xlsx?v=1" download="base-facturacion.xlsx">Descargar Excel</a>' +
+      '<button type="submit" id="liqCargarExcel">Revisar archivo</button>' +
       '<button type="button" class="is-danger" data-act="borrar-facturas">Borrar seleccionadas</button>' +
       '<span class="liq-sel-total" id="liqSelTotal">Seleccionadas: ' + Object.keys(view.marcadas || {}).length.toLocaleString('es-DO') + '</span></div>' +
       '<p class="liq-lead">Borrar solo quita las facturas marcadas. El despacho y la recepción quedan guardados, con su usuario, para cuando esas facturas se vuelvan a subir.</p>' +

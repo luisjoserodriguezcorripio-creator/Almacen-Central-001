@@ -20,18 +20,24 @@
       font-weight: 700;
     }
     .preview-kpis {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
     }
+    .preview-kpis .is-nodespacho strong { color: #b45309; }
     .preview-kpis .liq-kpi { padding: 12px 14px; }
     .preview-kpis .liq-kpi strong { color: var(--liq-navy); font-size: 1.65rem; }
     .preview-kpis .is-despacho strong { color: #0f766e; }
     .preview-kpis .is-recibido strong { color: #047857; }
     .preview-kpis .is-pendiente strong { color: #b91c1c; }
     .preview-kpis .is-efectividad strong { color: #0f2744; }
-    .preview-formula {
-      margin: 0 0 8px;
-      color: var(--liq-muted);
-      font-size: 0.78rem;
+    .liq-filtros select {
+      width: 148px;
+      border: 1px solid var(--liq-line);
+      background: #fff;
+      color: var(--liq-ink);
+      border-radius: 10px;
+      padding: 0.45rem 0.6rem;
+      font: inherit;
+      font-size: 0.84rem;
     }
     @media (max-width: 1100px) {
       .preview-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -62,35 +68,47 @@
         <div class="liq-kpis preview-kpis">
           <article class="liq-kpi is-facturadas">
             <span>Facturadas</span>
-            <strong>11.477</strong>
+            <strong>11,477</strong>
             <small>Base del día</small>
           </article>
           <article class="liq-kpi is-despacho">
             <span>Despacho</span>
-            <strong>10.270</strong>
+            <strong>10,270</strong>
             <small>Ya salieron</small>
           </article>
           <article class="liq-kpi is-recibido">
             <span>Recibido</span>
-            <strong>9.448</strong>
+            <strong>9,448</strong>
             <small>Ya regresaron</small>
           </article>
           <article class="liq-kpi is-pendiente">
             <span>Pendiente</span>
-            <strong>1.637</strong>
+            <strong>1,637</strong>
             <small>Salieron y no han vuelto</small>
           </article>
           <article class="liq-kpi is-efectividad">
             <span>Efectividad</span>
             <strong>84,1%</strong>
-            <small>8.633 de 10.270 despachadas</small>
+            <small>8,633 de 10,270 despachadas</small>
+          </article>
+          <article class="liq-kpi is-nodespacho">
+            <span>No despachadas</span>
+            <strong>1,207</strong>
+            <small>Facturadas sin salir</small>
           </article>
         </div>
-        <p class="preview-formula">Sin despachar: 1.207. De esas, 392 no tienen ningún movimiento y 815 ya figuran como recibidas sin despacho.</p>
         <div class="liq-filtros">
           <label class="liq-buscar">Buscar<input type="search" placeholder="Factura, orden, almacén…" readonly></label>
           <label>Desde<input type="text" value="dd/mm/aaaa" readonly></label>
           <label>Hasta<input type="text" value="dd/mm/aaaa" readonly></label>
+          <label>Status
+            <select id="previewStatus">
+              <option value="">Todos</option>
+              <option>Liquidada</option>
+              <option>En proceso</option>
+              <option>Pendiente</option>
+            </select>
+          </label>
         </div>
         <div class="liq-table-wrap">
           <table class="liq-table">
@@ -126,9 +144,20 @@
                 <td>FT-003978973</td>
                 <td>OV005012573</td>
                 <td>Sí</td>
+                <td>Sí</td>
+                <td>No</td>
+                <td class="liq-st-verde">Liquidada</td>
+              </tr>
+              <tr>
+                <td>300-001</td>
+                <td>josem.pichardo</td>
+                <td>10/12/2026</td>
+                <td>FT-003901112</td>
+                <td>OV005000441</td>
                 <td>No</td>
                 <td>No</td>
-                <td class="liq-st-amarillo">En proceso</td>
+                <td>No</td>
+                <td class="liq-st-rojo">Pendiente</td>
               </tr>
             </tbody>
           </table>
@@ -136,5 +165,14 @@
       </section>
     </section>
   </main>
+  <script>
+    document.getElementById('previewStatus').addEventListener('change', function () {
+      var valor = this.value;
+      document.querySelectorAll('.liq-table tbody tr').forEach(function (fila) {
+        var status = fila.lastElementChild.textContent.trim();
+        fila.hidden = !!(valor && status !== valor);
+      });
+    });
+  </script>
 </body>
 </html>

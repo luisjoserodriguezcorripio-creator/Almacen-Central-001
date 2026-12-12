@@ -550,7 +550,7 @@
       '<label>Desde<input id="liqDesde" type="date" value="' + esc(view.desde) + '"></label>' +
       '<label>Hasta<input id="liqHasta" type="date" value="' + esc(view.hasta) + '"></label>' +
       '</div>' +
-      '<div class="liq-table-wrap"><table class="liq-table liq-monitor" id="liqMonitor"><thead><tr><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody>' +
+      '<div class="liq-table-wrap"><table class="liq-table liq-monitor" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody>' +
       cuerpo + '</tbody></table></div></section>' +
       '<section class="liq-panel">' +
       '<h2>Facturación del sistema</h2>' +

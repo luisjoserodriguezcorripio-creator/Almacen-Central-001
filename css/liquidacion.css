@@ -332,8 +332,30 @@ body.liq-app.is-monitor .liq-panel {
   background: #f4f7fb;
   z-index: 1;
 }
+.liq-monitor {
+  table-layout: fixed;
+  width: 100%;
+}
+.liq-monitor col:nth-child(1) { width: 5.5%; }
+.liq-monitor col:nth-child(2) { width: 7.5%; }
+.liq-monitor col:nth-child(3) { width: 5.5%; }
+.liq-monitor col:nth-child(4) { width: 7.5%; }
+.liq-monitor col:nth-child(5) { width: 7%; }
+.liq-monitor col:nth-child(6) { width: 4.8%; }
+.liq-monitor col:nth-child(7) { width: 4.5%; }
+.liq-monitor col:nth-child(8) { width: 3.4%; }
+.liq-monitor col:nth-child(9) { width: 6.8%; }
+.liq-monitor col:nth-child(10) { width: 5.2%; }
+.liq-monitor col:nth-child(11) { width: 5.8%; }
+.liq-monitor col:nth-child(12) { width: 6.8%; }
+.liq-monitor col:nth-child(13) { width: 6.8%; }
+.liq-monitor col:nth-child(14) { width: 6%; }
+.liq-monitor col:nth-child(15) { width: 4.2%; }
+.liq-monitor col:nth-child(16) { width: 4.8%; }
+.liq-monitor col:nth-child(17) { width: 7.9%; }
 .liq-monitor td, .liq-monitor th {
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   text-align: center;
   vertical-align: middle;
 }
@@ -359,7 +381,7 @@ body.liq-app.is-monitor .liq-panel {
 
 .liq-monitor .liq-obs {
   display: block;
-  max-width: 14rem;
+  max-width: none;
   white-space: normal;
   color: var(--liq-muted);
   font-weight: 600;

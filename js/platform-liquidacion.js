@@ -68,6 +68,18 @@
     return new Date().toISOString();
   }
 
+  function ahoraLocal() {
+    var d = new Date();
+    var dia = d.getDate();
+    var mes = d.getMonth() + 1;
+    var h = d.getHours();
+    var m = d.getMinutes();
+    return {
+      fecha: (dia < 10 ? '0' : '') + dia + '/' + (mes < 10 ? '0' : '') + mes + '/' + d.getFullYear(),
+      hora: (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m
+    };
+  }
+
   function normFactura(s) {
     return String(s || '')
       .replace(/['`´‘’‛′ʼ]/g, '-')
@@ -460,19 +472,19 @@
   function franjaHistorica(puesto) {
     var archivo = puesto === 'recibidor' ? 'base-historica-recibidor.xlsx' : 'base-historica-despachador.xlsx';
     var columnas = puesto === 'recibidor'
-      ? 'A Factura, B IDC, C Chofer, D Compañía, E Cédula.'
+      ? 'A Factura, B IDC, C Chofer, D Compañía, E Cédula, F Fecha, G Hora.'
       : 'A IDC, B Factura, C Validador, D Chofer, E Compañía, F Cédula, G Conduce, H Tipo de camión, I Comentarios, J Fecha, K Hora.';
     return '<section class="liq-franja"><h2>Base histórica</h2>' +
       '<p class="liq-lead">Descarga el Excel de esta posición, llena una fila por factura y adjúntalo. Columnas por posición: ' + columnas + '</p>' +
       '<form class="liq-form" data-form="historico" data-puesto="' + puesto + '">' +
       '<label>Archivo Excel<input type="file" name="archivo" accept=".xlsx,.xls,.csv" required></label>' +
-      '<div class="liq-actions"><a class="liq-link" href="plantilla/' + archivo + (puesto === 'despachador' ? '?v=2' : '') + '" download="' + archivo + '">Descargar Excel</a>' +
+      '<div class="liq-actions"><a class="liq-link" href="plantilla/' + archivo + '?v=2" download="' + archivo + '">Descargar Excel</a>' +
       '<button type="submit">Adjuntar base histórica</button></div></form></section>';
   }
 
   function tablaMonitor() {
     if (view.soloRecibidas) {
-      return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-rec-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Factura</th><th>IDC</th><th>Chofer</th><th>Compañía</th><th>Cédula</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
+      return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-rec-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Factura</th><th>IDC</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Fecha</th><th>Hora</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
     }
     if (view.soloDespachadas) {
       return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-desp-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>IDC</th><th>Factura</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th><th>Fecha</th><th>Hora</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
@@ -486,7 +498,7 @@
     var descarga = 'Descargar monitor';
     if (view.soloRecibidas) {
       archivo = 'base-historica-recibidor.xlsx';
-      version = '';
+      version = '?v=2';
       descarga = 'Descargar recibos';
     } else if (view.soloDespachadas) {
       archivo = 'base-historica-despachador.xlsx';
@@ -728,7 +740,7 @@
     if (view.soloRecibidas) {
       return '<tr data-factura="' + esc(f.factura) + '">' +
         '<td class="liq-sel"><input type="checkbox" class="liq-marca" data-factura="' + esc(f.factura) + '" aria-label="Seleccionar"' + marcada + '></td>' +
-        '<td>' + esc(f.factura) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td></tr>';
+        '<td>' + esc(f.factura) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.hora) + '</td></tr>';
     }
     if (view.soloDespachadas) {
       return '<tr data-factura="' + esc(f.factura) + '">' +
@@ -752,7 +764,7 @@
     if (!wrap || !body) return;
     var filas = view.visibles || [];
     var total = filas.length;
-    var span = view.soloRecibidas ? 6 : (view.soloDespachadas ? 12 : 18);
+    var span = view.soloRecibidas ? 8 : (view.soloDespachadas ? 12 : 18);
     if (!total) {
       body.innerHTML = '<tr><td colspan="' + span + '">' + ((view.soloDespachadas || view.soloRecibidas) ? '0' : 'Carga el Excel de facturación para ver el detalle.') + '</td></tr>';
       view.ventana = null;
@@ -827,8 +839,15 @@
       if (!factura) return;
       var previo = porFactura[factura];
       if (previo && (previo.updatedAt || '') > (r.updatedAt || '')) return;
-      var marca = String(r.at || r.updatedAt || '');
-      var iso = marca.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      var marca = String(r.at || r.updatedAt || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+      var fecha = fechaVisible(r.fecha || '');
+      var hora = String(r.hora || '');
+      var fechaKey = ordenFecha(fecha);
+      if ((!fecha || fechaKey === '00000000') && marca) {
+        fecha = marca[3] + '/' + marca[2] + '/' + marca[1];
+        fechaKey = marca[1] + marca[2] + marca[3];
+      }
+      if (!hora && marca) hora = marca[4] + ':' + marca[5];
       porFactura[factura] = {
         updatedAt: r.updatedAt || '',
         factura: factura,
@@ -836,13 +855,15 @@
         chofer: r.chofer || '',
         compania: r.compania || '',
         cedula: r.cedula || '',
-        fechaKey: iso ? iso[1] + iso[2] + iso[3] : '00000000',
+        fecha: fecha,
+        hora: hora,
+        fechaKey: fechaKey,
         recibido: true
       };
     });
     var filas = Object.keys(porFactura).map(function (k) { return porFactura[k]; });
     filas.forEach(function (row) {
-      row.busca = fold([row.factura, row.idc, row.chofer, row.compania, row.cedula].join(' '));
+      row.busca = fold([row.factura, row.idc, row.chofer, row.compania, row.cedula, row.fecha, row.hora].join(' '));
     });
     filas.sort(function (a, b) {
       if (a.fechaKey !== b.fechaKey) return a.fechaKey < b.fechaKey ? 1 : -1;
@@ -930,10 +951,10 @@
       filas = [
         ['Cantidad de facturas', elegidas.length],
         [],
-        ['Factura', 'IDC', 'Chofer', 'Compañía', 'Cédula']
+        ['Factura', 'IDC', 'Chofer', 'Compañía', 'Cédula', 'Fecha', 'Hora']
       ];
       elegidas.forEach(function (f) {
-        filas.push([f.factura, f.idc, f.chofer, f.compania, f.cedula]);
+        filas.push([f.factura, f.idc, f.chofer, f.compania, f.cedula, f.fecha, f.hora]);
       });
     } else if (view.soloDespachadas) {
       filas = [
@@ -1432,6 +1453,7 @@
     view.monitorSucio = true;
     var user = currentUser();
     var cantidad = draft.facturas.length;
+    var momento = ahoraLocal();
     draft.facturas.forEach(function (factura) {
       state.recibos.push({
         id: uid('r'),
@@ -1440,6 +1462,8 @@
         chofer: draft.chofer,
         compania: draft.compania,
         cedula: draft.cedula,
+        fecha: momento.fecha,
+        hora: momento.hora,
         usuario: user ? user.username : '',
         at: nowIso(),
         updatedAt: nowIso()
@@ -1714,7 +1738,7 @@
     var errores = [];
     var repetidas = 0;
     var nuevas = 0;
-    var cargados = { Factura: 0, IDC: 0, Chofer: 0, 'Compañía': 0, 'Cédula': 0 };
+    var cargados = { Factura: 0, IDC: 0, Chofer: 0, 'Compañía': 0, 'Cédula': 0, Fecha: 0, Hora: 0 };
     var actor = currentUser();
     var ahora = nowIso();
     filas.forEach(function (celdas, idx) {
@@ -1726,6 +1750,8 @@
       var chofer = String(celdas[2] || '').trim() || (desp ? desp.chofer || '' : '');
       var compania = String(celdas[3] || '').trim() || (desp ? desp.compania || '' : '');
       var cedula = String(celdas[4] || '').trim() || (desp ? desp.cedula || '' : '');
+      var fecha = fechaTexto(celdas[5]);
+      var hora = horaTexto(celdas[6]);
       if (!factura) return;
       if (facturaRecibida(factura)) {
         repetidas += 1;
@@ -1738,6 +1764,8 @@
         chofer: chofer,
         compania: compania,
         cedula: cedula,
+        fecha: fecha,
+        hora: hora,
         usuario: actor ? actor.username : '',
         at: ahora,
         updatedAt: ahora
@@ -1747,6 +1775,8 @@
       if (chofer) cargados.Chofer += 1;
       if (compania) cargados['Compañía'] += 1;
       if (cedula) cargados['Cédula'] += 1;
+      if (fecha) cargados.Fecha += 1;
+      if (hora) cargados.Hora += 1;
       nuevas += 1;
     });
     if (nuevas) {
@@ -1758,7 +1788,7 @@
 
   function resumenHistorico(puesto, res) {
     var nombres = puesto === 'recibidor'
-      ? ['Factura', 'IDC', 'Chofer', 'Compañía', 'Cédula']
+      ? ['Factura', 'IDC', 'Chofer', 'Compañía', 'Cédula', 'Fecha', 'Hora']
       : ['IDC', 'Factura', 'Validador', 'Chofer', 'Compañía', 'Cédula', 'Conduce', 'Tipo de camión', 'Comentarios', 'Fecha', 'Hora'];
     var partes = ['Rutas: ' + (res.rutas || 0)];
     nombres.forEach(function (nombre) {

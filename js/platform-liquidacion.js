@@ -76,6 +76,33 @@
     return String(s || '').trim().toUpperCase();
   }
 
+  var PREFIJO_IDC = 'IDC-';
+
+  function conPrefijoIdc(valor) {
+    var resto = String(valor || '').replace(/^idc[-\s]*/i, '');
+    return PREFIJO_IDC + resto;
+  }
+
+  function idcListo(valor) {
+    var idc = normIdc(conPrefijoIdc(valor));
+    return idc.length > PREFIJO_IDC.length ? idc : '';
+  }
+
+  function fijarPrefijoIdc(el) {
+    if (!el || el.readOnly) return;
+    var antes = el.value;
+    var next = conPrefijoIdc(antes);
+    if (next !== antes) {
+      var pos = el.selectionStart || 0;
+      el.value = next;
+      var cursor = Math.max(PREFIJO_IDC.length, pos + (next.length - antes.length));
+      if (el.setSelectionRange) el.setSelectionRange(cursor, cursor);
+    } else if ((el.selectionStart || 0) < PREFIJO_IDC.length && el.setSelectionRange) {
+      el.setSelectionRange(PREFIJO_IDC.length, PREFIJO_IDC.length);
+    }
+    draft.idc = el.value;
+  }
+
   function hashPass(text) {
     if (global.PanelCore && global.PanelCore.sha256Sync) return global.PanelCore.sha256Sync(String(text || ''));
     return '';
@@ -365,8 +392,9 @@
     var chips = draft.facturas.map(function (f) {
       return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
     }).join('');
+    draft.idc = conPrefijoIdc(draft.idc);
     return topbar('Despachador') +
-      '<p class="liq-lead">Escribe el IDC una vez. Cada factura leída entra en esa carga. Si el chofer no está en el listado, completa la compañía y la cédula a mano.</p>' +
+      '<p class="liq-lead">El ID de carga ya trae IDC-. Escribe el resto de los dígitos. Cada factura leída entra en esa carga. Si el chofer no está en el listado, completa la compañía y la cédula a mano.</p>' +
       '<form class="liq-form" data-form="despacho">' +
       '<label>ID de carga<input name="idc" id="liqIdc" value="' + esc(draft.idc) + '" autocomplete="off" required></label>' +
       '<label>Factura<input name="scan" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escanea la siguiente factura"></label>' +
@@ -645,8 +673,10 @@
     var scan = global.document.getElementById('liqScan');
     var idc = global.document.getElementById('liqIdc');
     if (user && rol === 'despachador' && view.screen === 'app') {
-      if (!draft.idc && idc) idc.focus();
-      else if (scan) scan.focus();
+      if (idc && !idcListo(draft.idc)) {
+        idc.focus();
+        if (idc.setSelectionRange) idc.setSelectionRange(idc.value.length, idc.value.length);
+      } else if (scan) scan.focus();
     } else if (scan && user && (rol === 'recibidor' || rol === 'notas_credito')) scan.focus();
     if (global.document.getElementById('liqMonitor')) aplicarFiltroMonitor();
   }
@@ -809,8 +839,8 @@
     var repetidas = 0;
     var ajenas = 0;
     var sinDespacho = 0;
-    if (!esRecibidor() && !normIdc(draft.idc)) {
-      say('Primero escribe el ID de carga. Las facturas entran en ese IDC.');
+    if (!esRecibidor() && !idcListo(draft.idc)) {
+      say('Primero escribe los dígitos del ID de carga. Las facturas entran en ese IDC.');
       return;
     }
     partes.forEach(function (parte) {
@@ -864,8 +894,8 @@
   }
 
   function guardarDespacho(form, estado) {
-    var idc = normIdc(form.idc.value);
-    draft.idc = idc;
+    var idc = idcListo(form.idc.value);
+    draft.idc = idc || PREFIJO_IDC;
     draft.validador = form.validador.value.trim();
     draft.chofer = form.chofer.value.trim();
     draft.compania = form.compania.value.trim();
@@ -927,7 +957,7 @@
       });
     }
     audit('despacho', idc + ' ' + estado + ' · ' + draft.validador + ' · ' + facturas.join(', '));
-    draft.idc = '';
+    draft.idc = PREFIJO_IDC;
     draft.facturas = [];
     draft.chofer = '';
     draft.compania = '';
@@ -1357,6 +1387,21 @@
 
   function onKey(ev) {
     var el = ev.target;
+    if (el && el.id === 'liqIdc' && !el.readOnly) {
+      var start = el.selectionStart || 0;
+      var end = el.selectionEnd || 0;
+      var tocaPrefijo = start < PREFIJO_IDC.length;
+      if ((ev.key === 'Backspace' || ev.key === 'Delete') && tocaPrefijo && end <= PREFIJO_IDC.length) {
+        ev.preventDefault();
+        el.setSelectionRange(PREFIJO_IDC.length, PREFIJO_IDC.length);
+        return;
+      }
+      if (ev.key === 'Home' || (ev.key === 'ArrowLeft' && start <= PREFIJO_IDC.length && start === end)) {
+        ev.preventDefault();
+        el.setSelectionRange(PREFIJO_IDC.length, PREFIJO_IDC.length);
+        return;
+      }
+    }
     if (el && el.id === 'liqChofer' && ev.key === 'Enter') {
       ev.preventDefault();
       var first = global.document.querySelector('#liqChoferList [data-act="elegir-chofer"]');
@@ -1385,7 +1430,9 @@
     var el = ev.target;
     if (!el) return;
     if (el.name === 'idc') {
-      draft.idc = el.value;
+      if (!el.readOnly) fijarPrefijoIdc(el);
+      else draft.idc = el.value;
+      if (!idcListo(el.value)) return;
       var key = normIdc(el.value);
       var known = (state.despachos || []).filter(function (d) { return !d.deleted && normIdc(d.idc) === key; })[0];
       if (known && draft.loadedIdc !== key) {

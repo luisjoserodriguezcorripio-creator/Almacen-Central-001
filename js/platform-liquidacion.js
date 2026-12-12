@@ -405,6 +405,7 @@
   }
 
   function renderDespacho() {
+    view.soloDespachadas = true;
     var chips = draft.facturas.map(function (f) {
       return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
     }).join('');
@@ -476,8 +477,8 @@
 
   function seccionFacturasCargadas() {
     return '<section class="liq-franja liq-historial">' +
-      '<h2>Facturas cargadas</h2>' +
-      '<p class="liq-lead">Historial de la facturación cargada, de la más reciente a la más antigua.</p>' +
+      '<h2>Facturas despachadas</h2>' +
+      '<p class="liq-lead">Solo las facturas que ya se despacharon. Cantidad: <strong id="liqDespCount">0</strong>.</p>' +
       '<div class="liq-filtros">' +
       '<label class="liq-buscar">Buscar<input id="liqMonitorBuscar" type="search" autocomplete="off" placeholder="Factura, orden, almacén…" value="' + esc(view.q) + '"></label>' +
       '<label>Desde<input id="liqDesde" type="date" value="' + esc(view.desde) + '"></label>' +
@@ -659,7 +660,7 @@
     var desp = 0;
     var rec = 0;
     var visibles = [];
-    filasMonitor().forEach(function (f) {
+    filasActivas().forEach(function (f) {
       if (busca && f.busca.indexOf(busca) < 0) return;
       if (desde && (!f.fechaKey || f.fechaKey < desde)) return;
       if (hasta && (!f.fechaKey || f.fechaKey > hasta)) return;
@@ -669,6 +670,8 @@
       if (f.recibido) rec += 1;
     });
     view.visibles = visibles;
+    var despCount = global.document.getElementById('liqDespCount');
+    if (despCount) despCount.textContent = fact.toLocaleString('es-DO');
     var nums = global.document.querySelectorAll('.liq-kpi strong');
     if (nums.length >= 3) {
       nums[0].textContent = fact.toLocaleString('es-DO');
@@ -710,7 +713,7 @@
     var filas = view.visibles || [];
     var total = filas.length;
     if (!total) {
-      body.innerHTML = '<tr><td colspan="18">Carga el Excel de facturación para ver el detalle.</td></tr>';
+      body.innerHTML = '<tr><td colspan="18">' + (view.soloDespachadas ? '0' : 'Carga el Excel de facturación para ver el detalle.') + '</td></tr>';
       view.ventana = null;
       syncSelTodos();
       return;
@@ -730,9 +733,15 @@
     syncSelTodos();
   }
 
+  function filasActivas() {
+    var filas = filasMonitor();
+    if (!view.soloDespachadas) return filas;
+    return filas.filter(function (f) { return f.despachado; });
+  }
+
   function syncSelTodos() {
     var all = global.document.getElementById('liqSelTodos');
-    var filas = filasMonitor();
+    var filas = filasActivas();
     var n = 0;
     var i;
     for (i = 0; i < filas.length; i++) {
@@ -748,7 +757,7 @@
 
   function marcarVisibles(on) {
     view.marcadas = view.marcadas || {};
-    filasMonitor().forEach(function (f) {
+    filasActivas().forEach(function (f) {
       if (on) view.marcadas[f.factura] = true;
       else delete view.marcadas[f.factura];
     });
@@ -782,7 +791,7 @@
   }
 
   function descargarMonitor() {
-    var elegidas = filasMonitor().filter(function (f) {
+    var elegidas = filasActivas().filter(function (f) {
       return view.marcadas && view.marcadas[f.factura];
     });
     if (!elegidas.length) {
@@ -828,6 +837,7 @@
       if (!f || f.deleted) return;
       var fac = f.factura || '';
       if (soloMarcadas && !(view.marcadas && view.marcadas[fac])) return;
+      if (view.soloDespachadas && !despachoDeFactura(fac)) return;
       f.deleted = true;
       f.updatedAt = ahora;
       n += 1;
@@ -837,6 +847,7 @@
   }
 
   function renderSupervisor() {
+    view.soloDespachadas = false;
     var filas = filasMonitor();
     var preview = view.preview;
     var prevHtml = '';

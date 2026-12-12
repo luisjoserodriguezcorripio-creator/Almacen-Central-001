@@ -243,18 +243,31 @@
     }
     return bridge.pull(PATH).then(function (remote) {
       cloudReady = true;
-      if (remote) {
-        var merged = mergeState(remote, state);
-        if (JSON.stringify(merged) !== JSON.stringify(state)) {
-          state = merged;
-          persistLocal();
-        }
-      }
-      if (first || !app.contains(global.document.activeElement)) render();
+      if (remote && firmaEstado(remote) !== firmaEstado(state)) {
+        state = mergeState(remote, state);
+        view.monitorSucio = true;
+        persistLocal();
+        render();
+      } else if (first) render();
     }, function () {
       cloudReady = true;
       render();
     });
+  }
+
+  function firmaEstado(st) {
+    function lado(list) {
+      var n = (list || []).length;
+      var mark = '';
+      var i;
+      for (i = 0; i < n; i++) {
+        var u = (list[i] && list[i].updatedAt) || '';
+        if (u > mark) mark = u;
+      }
+      return n + '@' + mark;
+    }
+    st = st || {};
+    return [lado(st.facturas), lado(st.despachos), lado(st.recibos), lado(st.notas), lado(st.users)].join('|');
   }
 
   function audit(accion, detalle) {
@@ -476,32 +489,53 @@
     });
   }
 
-  function marcaSi(ok) {
-    return '<span class="liq-pill ' + (ok ? 'is-ok' : 'is-wait') + '">' + (ok ? 'Sí' : 'No') + '</span>';
-  }
-
-  function semaforo(status) {
-    var texto = status === 'verde' ? 'Liquidada' : (status === 'amarillo' ? 'En proceso' : 'Pendiente');
-    return '<span class="liq-luz is-' + status + '"><i></i>' + texto + '</span>';
+  function textoEstado(status) {
+    if (status === 'verde') return 'Liquidada';
+    if (status === 'amarillo') return 'En proceso';
+    return 'Pendiente';
   }
 
   function filasMonitor() {
-    return (state.facturas || []).filter(function (f) {
-      return !f.deleted && normFactura(f.factura);
-    }).map(function (f) {
+    if (view.monitorFilas && !view.monitorSucio && view.monitorFact === state.facturas && view.monitorDesp === state.despachos && view.monitorRec === state.recibos && view.monitorNot === state.notas) {
+      return view.monitorFilas;
+    }
+    var despPor = {};
+    (state.despachos || []).forEach(function (d) {
+      if (!d || d.deleted || d.estado !== 'despachado') return;
+      facturasDe(d).forEach(function (n) {
+        if (n && !despPor[n]) despPor[n] = d;
+      });
+    });
+    var recPor = {};
+    (state.recibos || []).forEach(function (r) {
+      if (!r || r.deleted) return;
+      recPor[normFactura(r.factura)] = true;
+    });
+    var notaPor = {};
+    (state.notas || []).forEach(function (n) {
+      if (!n || n.deleted) return;
+      var clave = normFactura(n.factura);
+      if (clave && !notaPor[clave]) notaPor[clave] = n;
+    });
+    var filas = [];
+    (state.facturas || []).forEach(function (f) {
+      if (!f || f.deleted) return;
       var factura = normFactura(f.factura);
-      var nota = notaDeFactura(factura);
-      var desp = despachoDeFactura(factura);
+      if (!factura) return;
+      var desp = despPor[factura];
+      var nota = notaPor[factura];
       var despachado = !!desp;
-      var recibido = facturaRecibida(factura);
+      var recibido = !!recPor[factura];
       var nc = !!nota;
       var status = 'rojo';
       if (despachado && recibido && !nc) status = 'verde';
       else if ((despachado || recibido) && !nc) status = 'amarillo';
-      return {
+      var fecha = fechaVisible(f.fecha);
+      var row = {
         almacen: f.almacen || '',
         creadoPor: f.creadoPor || '',
-        fecha: f.fecha || '',
+        fecha: fecha,
+        fechaKey: ordenFecha(fecha),
         factura: factura,
         ordenVenta: f.ordenVenta || '',
         despachado: despachado,
@@ -509,6 +543,7 @@
         nc: nc,
         observacion: nota ? (nota.comentario || '') : '',
         status: status,
+        estado: textoEstado(status),
         idc: desp ? (desp.idc || '') : '',
         validador: desp ? (desp.validador || '') : '',
         chofer: desp ? (desp.chofer || '') : '',
@@ -518,22 +553,52 @@
         tipoCamion: desp ? (desp.tipoCamion || '') : '',
         comentarios: desp ? (desp.comentarios || '') : ''
       };
-    }).sort(function (a, b) {
-      var fa = ordenFecha(a.fecha);
-      var fb = ordenFecha(b.fecha);
-      if (fa !== fb) return fa < fb ? 1 : -1;
+      row.busca = fold([row.almacen, row.creadoPor, row.fecha, row.factura, row.ordenVenta, row.estado, row.idc, row.validador, row.chofer, row.compania, row.cedula, row.conduce, row.tipoCamion, row.comentarios, row.observacion].join(' '));
+      filas.push(row);
+    });
+    filas.sort(function (a, b) {
+      if (a.fechaKey !== b.fechaKey) return a.fechaKey < b.fechaKey ? 1 : -1;
       if (a.almacen !== b.almacen) return a.almacen < b.almacen ? -1 : 1;
       return a.factura < b.factura ? -1 : 1;
     });
+    view.monitorFilas = filas;
+    view.monitorFact = state.facturas;
+    view.monitorDesp = state.despachos;
+    view.monitorRec = state.recibos;
+    view.monitorNot = state.notas;
+    view.monitorSucio = false;
+    return filas;
   }
 
   function ordenFecha(s) {
-    var m = String(s || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+    var txt = String(s || '').trim();
+    var iso = txt.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (iso) return iso[1] + iso[2] + iso[3];
+    var m = txt.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
     if (!m) return '00000000';
     var y = m[3].length === 2 ? '20' + m[3] : m[3];
-    var mes = m[2].length === 1 ? '0' + m[2] : m[2];
-    var dia = m[1].length === 1 ? '0' + m[1] : m[1];
+    var dia = m[1];
+    var mes = m[2];
+    var tieneHora = /\d{1,2}:\d{2}/.test(txt);
+    if (m[3].length === 2 || tieneHora) {
+      mes = m[1];
+      dia = m[2];
+    }
+    if (+mes > 12 && +dia <= 12) {
+      var cambio = mes;
+      mes = dia;
+      dia = cambio;
+    }
+    if (String(mes).length === 1) mes = '0' + mes;
+    if (String(dia).length === 1) dia = '0' + dia;
+    if (+mes < 1 || +mes > 12 || +dia < 1 || +dia > 31) return '00000000';
     return y + mes + dia;
+  }
+
+  function fechaVisible(s) {
+    var key = ordenFecha(s);
+    if (!key || key === '00000000') return String(s || '').trim();
+    return key.slice(6, 8) + '/' + key.slice(4, 6) + '/' + key.slice(0, 4);
   }
 
   function isoAOrden(iso) {
@@ -542,14 +607,18 @@
   }
 
   function aplicarFiltroMonitor() {
-    var tabla = global.document.getElementById('liqMonitor');
-    if (!tabla) return;
+    var wrap = global.document.getElementById('liqMonitorWrap');
+    if (!wrap) return;
     var buscar = global.document.getElementById('liqMonitorBuscar');
     var desdeEl = global.document.getElementById('liqDesde');
     var hastaEl = global.document.getElementById('liqHasta');
-    view.q = buscar ? buscar.value : view.q;
-    view.desde = desdeEl ? desdeEl.value : view.desde;
-    view.hasta = hastaEl ? hastaEl.value : view.hasta;
+    var q = buscar ? buscar.value : view.q;
+    var desdeVal = desdeEl ? desdeEl.value : view.desde;
+    var hastaVal = hastaEl ? hastaEl.value : view.hasta;
+    var cambio = q !== view.q || desdeVal !== view.desde || hastaVal !== view.hasta;
+    view.q = q;
+    view.desde = desdeVal;
+    view.hasta = hastaVal;
     var busca = fold(view.q || '');
     var desde = isoAOrden(view.desde);
     var hasta = isoAOrden(view.hasta);
@@ -561,54 +630,101 @@
     var fact = 0;
     var desp = 0;
     var rec = 0;
-    var datos = 0;
-    Array.prototype.forEach.call(tabla.querySelectorAll('tbody tr'), function (tr) {
-      if (!tr.hasAttribute('data-fecha')) return;
-      datos += 1;
-      var fecha = tr.getAttribute('data-fecha') || '';
-      var ok = (!busca || fold(tr.textContent).indexOf(busca) >= 0) &&
-        (!desde || (fecha && fecha >= desde)) &&
-        (!hasta || (fecha && fecha <= hasta));
-      tr.hidden = !ok;
-      if (!ok) return;
+    var visibles = [];
+    filasMonitor().forEach(function (f) {
+      if (busca && f.busca.indexOf(busca) < 0) return;
+      if (desde && (!f.fechaKey || f.fechaKey < desde)) return;
+      if (hasta && (!f.fechaKey || f.fechaKey > hasta)) return;
+      visibles.push(f);
       fact += 1;
-      if (tr.getAttribute('data-desp') === '1') desp += 1;
-      if (tr.getAttribute('data-rec') === '1') rec += 1;
+      if (f.despachado) desp += 1;
+      if (f.recibido) rec += 1;
     });
+    view.visibles = visibles;
     var nums = global.document.querySelectorAll('.liq-kpi strong');
-    if (datos && nums.length >= 3) {
+    if (nums.length >= 3) {
       nums[0].textContent = fact.toLocaleString('es-DO');
       nums[1].textContent = desp.toLocaleString('es-DO');
       nums[2].textContent = rec.toLocaleString('es-DO');
     }
+    if (cambio) wrap.scrollTop = 0;
+    if (wrap.getAttribute('data-listo') !== '1') {
+      wrap.setAttribute('data-listo', '1');
+      wrap.addEventListener('scroll', onMonitorScroll);
+    }
+    pintarMonitor(true);
+  }
+
+  function onMonitorScroll() {
+    if (view.scrollPend) return;
+    view.scrollPend = true;
+    global.requestAnimationFrame(function () {
+      view.scrollPend = false;
+      pintarMonitor(false);
+    });
+  }
+
+  function filaMonitorHtml(f) {
+    var marcada = view.marcadas && view.marcadas[f.factura] ? ' checked' : '';
+    var nc = f.nc ? 'Sí' : 'No';
+    return '<tr data-factura="' + esc(f.factura) + '">' +
+      '<td class="liq-sel"><input type="checkbox" class="liq-marca" data-factura="' + esc(f.factura) + '" aria-label="Seleccionar"' + marcada + '></td>' +
+      '<td>' + esc(f.almacen) + '</td><td>' + esc(f.creadoPor) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.factura) + '</td><td>' + esc(f.ordenVenta) + '</td>' +
+      '<td>' + (f.despachado ? 'Sí' : 'No') + '</td><td>' + (f.recibido ? 'Sí' : 'No') + '</td><td>' + nc + '</td>' +
+      '<td class="liq-st liq-st-' + f.status + '">' + esc(f.estado) + '</td>' +
+      '<td>' + esc(f.idc) + '</td><td>' + esc(f.validador) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.conduce) + '</td><td>' + esc(f.tipoCamion) + '</td><td>' + esc(f.comentarios) + '</td></tr>';
+  }
+
+  function pintarMonitor(forzar) {
+    var wrap = global.document.getElementById('liqMonitorWrap');
+    var body = global.document.getElementById('liqMonitorBody');
+    if (!wrap || !body) return;
+    var filas = view.visibles || [];
+    var total = filas.length;
+    if (!total) {
+      body.innerHTML = '<tr><td colspan="18">Carga el Excel de facturación para ver el detalle.</td></tr>';
+      view.ventana = null;
+      syncSelTodos();
+      return;
+    }
+    var alto = 28;
+    var vista = wrap.clientHeight || 560;
+    var start = Math.max(0, Math.floor(wrap.scrollTop / alto) - 6);
+    var end = Math.min(total, start + Math.ceil(vista / alto) + 12);
+    if (!forzar && view.ventana && view.ventana.start === start && view.ventana.end === end && view.ventana.total === total) return;
+    view.ventana = { start: start, end: end, total: total };
+    var html = '';
+    if (start) html += '<tr class="liq-vpad"><td colspan="18"><div style="height:' + (start * alto) + 'px"></div></td></tr>';
+    var i;
+    for (i = start; i < end; i++) html += filaMonitorHtml(filas[i]);
+    if (end < total) html += '<tr class="liq-vpad"><td colspan="18"><div style="height:' + ((total - end) * alto) + 'px"></div></td></tr>';
+    body.innerHTML = html;
     syncSelTodos();
   }
 
   function syncSelTodos() {
     var all = global.document.getElementById('liqSelTodos');
-    if (!all) return;
-    var boxes = [];
-    Array.prototype.forEach.call(global.document.querySelectorAll('#liqMonitor tbody .liq-marca'), function (box) {
-      boxes.push(box);
-    });
-    var n = boxes.filter(function (b) { return b.checked; }).length;
-    all.checked = boxes.length > 0 && n === boxes.length;
-    all.indeterminate = n > 0 && n < boxes.length;
+    var filas = filasMonitor();
+    var n = 0;
+    var i;
+    for (i = 0; i < filas.length; i++) {
+      if (view.marcadas && view.marcadas[filas[i].factura]) n += 1;
+    }
+    if (all) {
+      all.checked = filas.length > 0 && n === filas.length;
+      all.indeterminate = n > 0 && n < filas.length;
+    }
     var total = global.document.getElementById('liqSelTotal');
     if (total) total.textContent = 'Seleccionadas: ' + n.toLocaleString('es-DO');
   }
 
   function marcarVisibles(on) {
     view.marcadas = view.marcadas || {};
-    Array.prototype.forEach.call(global.document.querySelectorAll('#liqMonitor tbody tr'), function (tr) {
-      if (!tr.hasAttribute('data-factura')) return;
-      var fac = tr.getAttribute('data-factura');
-      var box = tr.querySelector('.liq-marca');
-      if (box) box.checked = on;
-      if (on) view.marcadas[fac] = true;
-      else delete view.marcadas[fac];
+    filasMonitor().forEach(function (f) {
+      if (on) view.marcadas[f.factura] = true;
+      else delete view.marcadas[f.factura];
     });
-    syncSelTodos();
+    pintarMonitor(true);
   }
 
   function aplicarFacturacion(validas, archivo) {
@@ -638,6 +754,7 @@
   }
 
   function borrarFacturas(soloMarcadas) {
+    view.monitorSucio = true;
     var ahora = nowIso();
     var n = 0;
     (state.facturas || []).forEach(function (f) {
@@ -670,11 +787,6 @@
       '<article class="liq-kpi"><span>Cantidad despachadas</span><strong>' + despachadas.toLocaleString('es-DO') + '</strong><small>De las facturadas</small></article>' +
       '<article class="liq-kpi"><span>Cantidad recibidas</span><strong>' + recibidas.toLocaleString('es-DO') + '</strong><small>De las facturadas</small></article>' +
       '</div>';
-    var cuerpo = filas.length ? filas.map(function (f) {
-      var nc = f.nc ? marcaSi(true) + (f.observacion ? '<small class="liq-obs">' + esc(f.observacion) + '</small>' : '') : marcaSi(false);
-      var marcada = view.marcadas && view.marcadas[f.factura] ? ' checked' : '';
-      return '<tr data-fecha="' + ordenFecha(f.fecha) + '" data-factura="' + esc(f.factura) + '" data-desp="' + (f.despachado ? '1' : '0') + '" data-rec="' + (f.recibido ? '1' : '0') + '"><td class="liq-sel"><input type="checkbox" class="liq-marca" data-factura="' + esc(f.factura) + '" aria-label="Seleccionar ' + esc(f.factura) + '"' + marcada + '></td><td>' + esc(f.almacen) + '</td><td>' + esc(f.creadoPor) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.factura) + '</td><td>' + esc(f.ordenVenta) + '</td><td>' + marcaSi(f.despachado) + '</td><td>' + marcaSi(f.recibido) + '</td><td>' + nc + '</td><td>' + semaforo(f.status) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.validador) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.conduce) + '</td><td>' + esc(f.tipoCamion) + '</td><td class="liq-obs">' + esc(f.comentarios) + '</td></tr>';
-    }).join('') : '<tr><td colspan="18">Carga el Excel de facturación para ver el detalle.</td></tr>';
     return topbar('Supervisor') +
       '<section class="liq-vista"><section class="liq-monitor-box">' +
       '<h2>Monitor de liquidación</h2>' +
@@ -684,8 +796,7 @@
       '<label>Desde<input id="liqDesde" type="date" value="' + esc(view.desde) + '"></label>' +
       '<label>Hasta<input id="liqHasta" type="date" value="' + esc(view.hasta) + '"></label>' +
       '</div>' +
-      '<div class="liq-table-wrap"><table class="liq-table liq-monitor" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody>' +
-      cuerpo + '</tbody></table></div></section></section>' +
+      '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div></section></section>' +
       '<section class="liq-franja">' +
       '<h2>Facturación del sistema</h2>' +
       '<p class="liq-lead">Descarga el formato, completa la primera hoja y cárgala. Columnas: Almacén, Creado por, Fecha, Factura y Orden de venta.</p>' +
@@ -1125,9 +1236,9 @@
   function leerExcel(file) {
     return file.arrayBuffer().then(function (buf) {
       if (!global.XLSX) throw new Error('No se pudo leer Excel.');
-      var wb = global.XLSX.read(buf, { type: 'array' });
+      var wb = global.XLSX.read(buf, { type: 'array', cellDates: true });
       var sheet = wb.Sheets[wb.SheetNames[0]];
-      var rows = global.XLSX.utils.sheet_to_json(sheet, { defval: '', raw: false });
+      var rows = global.XLSX.utils.sheet_to_json(sheet, { defval: '', raw: true });
       var validas = [];
       var errores = [];
       var vistas = {};
@@ -1144,7 +1255,7 @@
           factura: factura,
           almacen: String(pick(row, ['almacen']) || '').trim(),
           creadoPor: String(pick(row, ['creado por']) || '').trim(),
-          fecha: String(pick(row, ['fecha']) || '').trim(),
+          fecha: fechaTexto(pick(row, ['fecha'])),
           ordenVenta: String(pick(row, ['orden de venta']) || '').trim(),
           updatedAt: nowIso()
         });
@@ -1180,9 +1291,9 @@
 
   function fechaTexto(valor) {
     if (valor instanceof Date && !isNaN(valor.getTime())) {
-      var dia = valor.getDate();
-      var mes = valor.getMonth() + 1;
-      return (dia < 10 ? '0' : '') + dia + '/' + (mes < 10 ? '0' : '') + mes + '/' + valor.getFullYear();
+      var dia = valor.getUTCDate();
+      var mes = valor.getUTCMonth() + 1;
+      return (dia < 10 ? '0' : '') + dia + '/' + (mes < 10 ? '0' : '') + mes + '/' + valor.getUTCFullYear();
     }
     var s = String(valor || '').trim();
     var serial = Number(s);

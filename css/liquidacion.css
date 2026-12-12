@@ -327,11 +327,27 @@ body.liq-app.is-monitor .liq-filtros { margin: 6px 0 8px; }
 body.liq-app.is-monitor .liq-monitor-box {
   margin-bottom: 0;
 }
+body.liq-app.is-monitor .liq-monitor {
+  border-collapse: separate;
+  border-spacing: 0;
+}
 body.liq-app.is-monitor .liq-monitor td,
 body.liq-app.is-monitor .liq-monitor th {
-  padding: 0.28rem 0.4rem;
-  line-height: 1.2;
+  box-sizing: border-box;
+  padding: 0 0.4rem;
+  line-height: 28px;
+  height: 28px;
+  border-bottom: 0;
 }
+body.liq-app.is-monitor .liq-monitor .liq-vpad td {
+  height: auto;
+  padding: 0;
+  border: 0;
+  line-height: 0;
+}
+.liq-st-verde { color: #047857; font-weight: 700; }
+.liq-st-amarillo { color: #a16207; font-weight: 700; }
+.liq-st-rojo { color: #b91c1c; font-weight: 700; }
 body.liq-app.is-monitor .liq-monitor-box .liq-table-wrap {
   flex: 0 0 auto;
   align-self: flex-start;

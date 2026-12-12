@@ -409,7 +409,8 @@
       '<label>Comentarios<textarea name="comentarios" id="liqComentarios" rows="3">' + esc(draft.comentarios) + '</textarea></label>' +
       '<p class="liq-msg" id="liqMsg"></p>' +
       '<div class="liq-actions"><button type="submit">Despachar Ruta</button></div>' +
-      '</form>';
+      '</form>' +
+      franjaHistorica('despachador');
   }
 
   function renderRecibo() {
@@ -427,7 +428,21 @@
       '<label>Cédula<input name="cedula" id="liqCedula" value="' + esc(draft.cedula) + '" readonly tabindex="-1"></label>' +
       '<p class="liq-msg" id="liqMsg"></p>' +
       '<div class="liq-actions"><button type="submit">Registrar recepción</button></div>' +
-      '</form>';
+      '</form>' +
+      franjaHistorica('recibidor');
+  }
+
+  function franjaHistorica(puesto) {
+    var archivo = puesto === 'recibidor' ? 'base-historica-recibidor.xlsx' : 'base-historica-despachador.xlsx';
+    var columnas = puesto === 'recibidor'
+      ? 'A Factura, B IDC, C Chofer, D Compañía, E Cédula.'
+      : 'A IDC, B Factura, C Validador, D Chofer, E Compañía, F Cédula, G Conduce, H Tipo de camión, I Comentarios.';
+    return '<section class="liq-franja"><h2>Base histórica</h2>' +
+      '<p class="liq-lead">Descarga el Excel de esta posición, llena una fila por factura y adjúntalo. Columnas por posición: ' + columnas + '</p>' +
+      '<form class="liq-form" data-form="historico" data-puesto="' + puesto + '">' +
+      '<label>Archivo Excel<input type="file" name="archivo" accept=".xlsx,.xls,.csv" required></label>' +
+      '<div class="liq-actions"><a class="liq-link" href="plantilla/' + archivo + '" download>Descargar Excel</a>' +
+      '<button type="submit">Adjuntar base histórica</button></div></form></section>';
   }
 
   function renderNotas() {
@@ -1067,6 +1082,159 @@
     });
   }
 
+  function tipoCamionDe(valor) {
+    var t = fold(valor);
+    var i;
+    for (i = 0; i < CAMIONES.length; i++) {
+      if (fold(CAMIONES[i]) === t) return CAMIONES[i];
+    }
+    return '';
+  }
+
+  function matrizExcel(file) {
+    return file.arrayBuffer().then(function (buf) {
+      if (!global.XLSX) throw new Error('No se pudo leer Excel.');
+      var wb = global.XLSX.read(buf, { type: 'array' });
+      var sheet = wb.Sheets[wb.SheetNames[0]];
+      return global.XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false });
+    });
+  }
+
+  function filaVacia(celdas) {
+    return !(celdas || []).some(function (c) { return String(c || '').trim(); });
+  }
+
+  function facturaYaDespachada(factura) {
+    return (state.despachos || []).some(function (d) {
+      return !d.deleted && facturasDe(d).indexOf(factura) >= 0;
+    });
+  }
+
+  function importarHistoricoDespacho(filas) {
+    var grupos = {};
+    var orden = [];
+    var errores = [];
+    var repetidas = 0;
+    var nuevas = 0;
+    filas.forEach(function (celdas, idx) {
+      if (filaVacia(celdas)) return;
+      if (idx === 0 && headerKey(celdas[0]) === 'idc') return;
+      var n = idx + 1;
+      var idc = idcListo(celdas[0]);
+      var factura = normFactura(celdas[1]);
+      var validador = String(celdas[2] || '').trim();
+      var chofer = String(celdas[3] || '').trim();
+      var compania = String(celdas[4] || '').trim();
+      var cedula = String(celdas[5] || '').trim();
+      var conduce = String(celdas[6] || '').trim();
+      var tipo = tipoCamionDe(celdas[7]);
+      var comentarios = String(celdas[8] || '').trim();
+      if (!idc || !factura || !validador || !chofer || !compania || !cedula || !conduce || !tipo) {
+        errores.push('Fila ' + n + ' incompleta o con tipo de camión distinto de T1, T2, T4 o Frío.');
+        return;
+      }
+      if (facturaYaDespachada(factura) || (grupos[idc] && grupos[idc].facturas.indexOf(factura) >= 0)) {
+        repetidas += 1;
+        return;
+      }
+      if (!grupos[idc]) {
+        grupos[idc] = {
+          idc: idc,
+          facturas: [],
+          validador: validador,
+          chofer: chofer,
+          compania: compania,
+          cedula: cedula,
+          conduce: conduce,
+          tipoCamion: tipo,
+          comentarios: comentarios
+        };
+        orden.push(idc);
+      }
+      grupos[idc].facturas.push(factura);
+      nuevas += 1;
+    });
+    var actor = currentUser();
+    var ahora = nowIso();
+    orden.forEach(function (idc) {
+      var g = grupos[idc];
+      var prev = (state.despachos || []).filter(function (d) { return !d.deleted && normIdc(d.idc) === idc; })[0];
+      if (prev) {
+        var todas = facturasDe(prev);
+        g.facturas.forEach(function (f) { if (todas.indexOf(f) < 0) todas.push(f); });
+        prev.facturas = todas.map(function (numero) { return { numero: numero }; });
+        prev.validador = g.validador;
+        prev.chofer = g.chofer;
+        prev.compania = g.compania;
+        prev.cedula = g.cedula;
+        prev.conduce = g.conduce;
+        prev.tipoCamion = g.tipoCamion;
+        prev.comentarios = g.comentarios;
+        prev.estado = 'despachado';
+        prev.updatedAt = ahora;
+        prev.usuario = actor ? actor.username : '';
+      } else {
+        state.despachos.push({
+          id: uid('d'),
+          idc: g.idc,
+          facturas: g.facturas.map(function (numero) { return { numero: numero }; }),
+          validador: g.validador,
+          chofer: g.chofer,
+          compania: g.compania,
+          cedula: g.cedula,
+          conduce: g.conduce,
+          tipoCamion: g.tipoCamion,
+          comentarios: g.comentarios,
+          estado: 'despachado',
+          usuario: actor ? actor.username : '',
+          at: ahora,
+          updatedAt: ahora
+        });
+      }
+    });
+    return { nuevas: nuevas, repetidas: repetidas, errores: errores, rutas: orden.length };
+  }
+
+  function importarHistoricoRecibo(filas) {
+    var errores = [];
+    var repetidas = 0;
+    var nuevas = 0;
+    var actor = currentUser();
+    var ahora = nowIso();
+    filas.forEach(function (celdas, idx) {
+      if (filaVacia(celdas)) return;
+      if (idx === 0 && headerKey(celdas[0]) === 'factura') return;
+      var n = idx + 1;
+      var factura = normFactura(celdas[0]);
+      var desp = factura ? despachoDeFactura(factura) : null;
+      var idc = idcListo(celdas[1]) || (desp ? normIdc(desp.idc) : '');
+      var chofer = String(celdas[2] || '').trim() || (desp ? desp.chofer || '' : '');
+      var compania = String(celdas[3] || '').trim() || (desp ? desp.compania || '' : '');
+      var cedula = String(celdas[4] || '').trim() || (desp ? desp.cedula || '' : '');
+      if (!factura || !idc || !chofer || !compania || !cedula) {
+        errores.push('Fila ' + n + ' incompleta.');
+        return;
+      }
+      if (facturaRecibida(factura)) {
+        repetidas += 1;
+        return;
+      }
+      state.recibos.push({
+        id: uid('r'),
+        idc: idc,
+        factura: factura,
+        chofer: chofer,
+        compania: compania,
+        cedula: cedula,
+        usuario: actor ? actor.username : '',
+        at: ahora,
+        updatedAt: ahora
+      });
+      nuevas += 1;
+    });
+    return { nuevas: nuevas, repetidas: repetidas, errores: errores };
+  }
+
   function onSubmit(ev) {
     var form = ev.target;
     if (!form || !form.getAttribute) return;
@@ -1142,6 +1310,28 @@
       draft.idc = '';
       say('Nota registrada.', true);
       commit();
+      return;
+    }
+    if (kind === 'historico') {
+      var historico = form.archivo.files && form.archivo.files[0];
+      var puesto = form.getAttribute('data-puesto');
+      if (!historico) return;
+      matrizExcel(historico).then(function (filas) {
+        var res = puesto === 'recibidor' ? importarHistoricoRecibo(filas) : importarHistoricoDespacho(filas);
+        var texto = puesto === 'recibidor'
+          ? res.nuevas + ' recepción(es) cargadas.'
+          : res.nuevas + ' factura(s) en ' + res.rutas + ' ruta(s) cargadas.';
+        if (res.repetidas) texto += ' ' + res.repetidas + ' ya estaban registradas.';
+        if (res.errores.length) texto += ' ' + res.errores.slice(0, 3).join(' ');
+        if (!res.nuevas && !res.repetidas && !res.errores.length) texto = 'El archivo no trae filas para cargar.';
+        say(texto, !!res.nuevas && !res.errores.length);
+        if (res.nuevas) audit('historico', (puesto || '') + ' · ' + historico.name + ' · ' + res.nuevas);
+        if (res.nuevas) commit();
+        else render();
+      }).catch(function () {
+        say('No se pudo leer el Excel.');
+        render();
+      });
       return;
     }
     if (kind === 'excel') {

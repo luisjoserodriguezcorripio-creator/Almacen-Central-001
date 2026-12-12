@@ -406,6 +406,7 @@
 
   function renderDespacho() {
     view.soloDespachadas = true;
+    view.soloRecibidas = false;
     var chips = draft.facturas.map(function (f) {
       return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
     }).join('');
@@ -426,10 +427,12 @@
       '<label>Comentarios<textarea name="comentarios" id="liqComentarios" rows="3">' + esc(draft.comentarios) + '</textarea></label>' +
       '<div class="liq-actions"><button type="submit">Despachar Ruta</button></div>' +
       '</form>' +
-      seccionFacturasCargadas();
+      seccionHistorial();
   }
 
   function renderRecibo() {
+    view.soloRecibidas = true;
+    view.soloDespachadas = false;
     var chips = draft.facturas.map(function (f) {
       return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
     }).join('');
@@ -442,10 +445,9 @@
       '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" readonly tabindex="-1"></label>' +
       '<label>Compañía transportista<input name="compania" id="liqCompania" value="' + esc(draft.compania) + '" readonly tabindex="-1"></label>' +
       '<label>Cédula<input name="cedula" id="liqCedula" value="' + esc(draft.cedula) + '" readonly tabindex="-1"></label>' +
-      '<p class="liq-msg" id="liqMsg"></p>' +
       '<div class="liq-actions"><button type="submit">Registrar recepción</button></div>' +
       '</form>' +
-      franjaHistorica('recibidor');
+      seccionHistorial();
   }
 
   function franjaHistorica(puesto) {
@@ -462,6 +464,9 @@
   }
 
   function tablaMonitor() {
+    if (view.soloRecibidas) {
+      return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-rec-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Factura</th><th>IDC</th><th>Chofer</th><th>Compañía</th><th>Cédula</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
+    }
     if (view.soloDespachadas) {
       return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-desp-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>IDC</th><th>Factura</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th><th>Fecha</th><th>Hora</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
     }
@@ -469,28 +474,39 @@
   }
 
   function botonesFacturacion() {
-    var archivo = view.soloDespachadas ? 'base-historica-despachador.xlsx' : 'base-facturacion.xlsx';
-    var version = view.soloDespachadas ? '?v=2' : '?v=1';
-    var nota = view.soloDespachadas ? '' : '<p class="liq-lead">Borrar solo quita las facturas marcadas. El despacho y la recepción quedan guardados, con su usuario, para cuando esas facturas se vuelvan a subir.</p>';
+    var archivo = 'base-facturacion.xlsx';
+    var version = '?v=1';
+    var descarga = 'Descargar monitor';
+    if (view.soloRecibidas) {
+      archivo = 'base-historica-recibidor.xlsx';
+      version = '';
+      descarga = 'Descargar recibos';
+    } else if (view.soloDespachadas) {
+      archivo = 'base-historica-despachador.xlsx';
+      version = '?v=2';
+      descarga = 'Descargar despachos';
+    }
+    var nota = (view.soloDespachadas || view.soloRecibidas) ? '' : '<p class="liq-lead">Borrar solo quita las facturas marcadas. El despacho y la recepción quedan guardados, con su usuario, para cuando esas facturas se vuelvan a subir.</p>';
     return '<div class="liq-actions"><a class="liq-link" href="plantilla/' + archivo + version + '" download="' + archivo + '">Descargar Excel</a>' +
       '<button type="submit" id="liqCargarExcel">Revisar archivo</button>' +
-      '<button type="button" data-act="descargar-monitor">' + (view.soloDespachadas ? 'Descargar despachos' : 'Descargar monitor') + '</button>' +
+      '<button type="button" data-act="descargar-monitor">' + descarga + '</button>' +
       '<button type="button" class="is-danger" data-act="borrar-facturas">Borrar seleccionadas</button>' +
       '<span class="liq-sel-total" id="liqSelTotal">Seleccionadas: ' + Object.keys(view.marcadas || {}).length.toLocaleString('es-DO') + '</span></div>' +
       nota;
   }
 
-  function seccionFacturasCargadas() {
+  function seccionHistorial() {
+    var recibo = !!view.soloRecibidas;
     return '<section class="liq-franja liq-historial">' +
-      '<h2>Facturas despachadas</h2>' +
-      '<p class="liq-lead">Solo las facturas que ya se despacharon. Cantidad: <strong id="liqDespCount">0</strong>.</p>' +
+      '<h2>' + (recibo ? 'Facturas recibidas' : 'Facturas despachadas') + '</h2>' +
+      '<p class="liq-lead">' + (recibo ? 'Solo las facturas que ya se recibieron.' : 'Solo las facturas que ya se despacharon.') + ' Cantidad: <strong id="liqDespCount">0</strong>.</p>' +
       '<div class="liq-filtros">' +
-      '<label class="liq-buscar">Buscar<input id="liqMonitorBuscar" type="search" autocomplete="off" placeholder="Factura, orden, almacén…" value="' + esc(view.q) + '"></label>' +
+      '<label class="liq-buscar">Buscar<input id="liqMonitorBuscar" type="search" autocomplete="off" placeholder="Factura, IDC, chofer…" value="' + esc(view.q) + '"></label>' +
       '<label>Desde<input id="liqDesde" type="date" value="' + esc(view.desde) + '"></label>' +
       '<label>Hasta<input id="liqHasta" type="date" value="' + esc(view.hasta) + '"></label>' +
       '</div>' +
       tablaMonitor() +
-      '<form class="liq-form" data-form="historico" data-puesto="despachador"><label>Archivo Excel<input type="file" name="archivo" id="liqExcelArchivo" accept=".xlsx,.xls,.csv" required></label>' +
+      '<form class="liq-form" data-form="historico" data-puesto="' + (recibo ? 'recibidor' : 'despachador') + '"><label>Archivo Excel<input type="file" name="archivo" id="liqExcelArchivo" accept=".xlsx,.xls,.csv" required></label>' +
       botonesFacturacion() +
       '<p class="liq-msg" id="liqMsg"></p></form></section>';
   }
@@ -702,6 +718,11 @@
 
   function filaMonitorHtml(f) {
     var marcada = view.marcadas && view.marcadas[f.factura] ? ' checked' : '';
+    if (view.soloRecibidas) {
+      return '<tr data-factura="' + esc(f.factura) + '">' +
+        '<td class="liq-sel"><input type="checkbox" class="liq-marca" data-factura="' + esc(f.factura) + '" aria-label="Seleccionar"' + marcada + '></td>' +
+        '<td>' + esc(f.factura) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td></tr>';
+    }
     if (view.soloDespachadas) {
       return '<tr data-factura="' + esc(f.factura) + '">' +
         '<td class="liq-sel"><input type="checkbox" class="liq-marca" data-factura="' + esc(f.factura) + '" aria-label="Seleccionar"' + marcada + '></td>' +
@@ -724,9 +745,9 @@
     if (!wrap || !body) return;
     var filas = view.visibles || [];
     var total = filas.length;
-    var span = view.soloDespachadas ? 12 : 18;
+    var span = view.soloRecibidas ? 6 : (view.soloDespachadas ? 12 : 18);
     if (!total) {
-      body.innerHTML = '<tr><td colspan="' + span + '">' + (view.soloDespachadas ? '0' : 'Carga el Excel de facturación para ver el detalle.') + '</td></tr>';
+      body.innerHTML = '<tr><td colspan="' + span + '">' + ((view.soloDespachadas || view.soloRecibidas) ? '0' : 'Carga el Excel de facturación para ver el detalle.') + '</td></tr>';
       view.ventana = null;
       syncSelTodos();
       return;
@@ -790,8 +811,45 @@
     return filas;
   }
 
+  function filasRecibo() {
+    if (view.recFilas && !view.recSucio && view.recSrc === state.recibos) return view.recFilas;
+    var porFactura = {};
+    (state.recibos || []).forEach(function (r) {
+      if (!r || r.deleted) return;
+      var factura = normFactura(r.factura);
+      if (!factura) return;
+      var previo = porFactura[factura];
+      if (previo && (previo.updatedAt || '') > (r.updatedAt || '')) return;
+      var marca = String(r.at || r.updatedAt || '');
+      var iso = marca.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      porFactura[factura] = {
+        updatedAt: r.updatedAt || '',
+        factura: factura,
+        idc: r.idc || '',
+        chofer: r.chofer || '',
+        compania: r.compania || '',
+        cedula: r.cedula || '',
+        fechaKey: iso ? iso[1] + iso[2] + iso[3] : '00000000',
+        recibido: true
+      };
+    });
+    var filas = Object.keys(porFactura).map(function (k) { return porFactura[k]; });
+    filas.forEach(function (row) {
+      row.busca = fold([row.factura, row.idc, row.chofer, row.compania, row.cedula].join(' '));
+    });
+    filas.sort(function (a, b) {
+      if (a.fechaKey !== b.fechaKey) return a.fechaKey < b.fechaKey ? 1 : -1;
+      return a.factura < b.factura ? -1 : 1;
+    });
+    view.recFilas = filas;
+    view.recSrc = state.recibos;
+    view.recSucio = false;
+    return filas;
+  }
+
   function filasActivas() {
     if (view.soloDespachadas) return filasDespacho();
+    if (view.soloRecibidas) return filasRecibo();
     return filasMonitor();
   }
 
@@ -861,7 +919,16 @@
       return;
     }
     var filas;
-    if (view.soloDespachadas) {
+    if (view.soloRecibidas) {
+      filas = [
+        ['Cantidad de facturas', elegidas.length],
+        [],
+        ['Factura', 'IDC', 'Chofer', 'Compañía', 'Cédula']
+      ];
+      elegidas.forEach(function (f) {
+        filas.push([f.factura, f.idc, f.chofer, f.compania, f.cedula]);
+      });
+    } else if (view.soloDespachadas) {
       filas = [
         ['Cantidad de facturas', elegidas.length],
         [],
@@ -894,7 +961,27 @@
     }
     var libro = global.XLSX.utils.book_new();
     global.XLSX.utils.book_append_sheet(libro, global.XLSX.utils.aoa_to_sheet(filas), 'Monitor');
-    global.XLSX.writeFile(libro, view.soloDespachadas ? 'facturas-despachadas.xlsx' : 'monitor-liquidacion.xlsx');
+    var nombre = 'monitor-liquidacion.xlsx';
+    if (view.soloRecibidas) nombre = 'facturas-recibidas.xlsx';
+    else if (view.soloDespachadas) nombre = 'facturas-despachadas.xlsx';
+    global.XLSX.writeFile(libro, nombre);
+  }
+
+  function borrarRecibosSeleccionados() {
+    view.recSucio = true;
+    view.monitorSucio = true;
+    var ahora = nowIso();
+    var n = 0;
+    (state.recibos || []).forEach(function (r) {
+      if (!r || r.deleted) return;
+      var fac = normFactura(r.factura);
+      if (!(view.marcadas && view.marcadas[fac])) return;
+      r.deleted = true;
+      r.updatedAt = ahora;
+      n += 1;
+      if (view.marcadas) delete view.marcadas[fac];
+    });
+    return n;
   }
 
   function borrarFacturas(soloMarcadas) {
@@ -916,6 +1003,7 @@
 
   function renderSupervisor() {
     view.soloDespachadas = false;
+    view.soloRecibidas = false;
     var filas = filasMonitor();
     var preview = view.preview;
     var prevHtml = '';
@@ -1333,6 +1421,8 @@
       render();
       return;
     }
+    view.recSucio = true;
+    view.monitorSucio = true;
     var user = currentUser();
     var cantidad = draft.facturas.length;
     draft.facturas.forEach(function (factura) {
@@ -1626,6 +1716,10 @@
       cargados['Cédula'] += 1;
       nuevas += 1;
     });
+    if (nuevas) {
+      view.recSucio = true;
+      view.monitorSucio = true;
+    }
     return { nuevas: nuevas, repetidas: repetidas, errores: errores, rutas: nuevas, cargados: cargados };
   }
 
@@ -1881,14 +1975,16 @@
         return;
       }
       if (!global.confirm('¿Quieres eliminar las facturas seleccionadas?')) return;
-      var quitadas = borrarFacturas(true);
+      var quitadas = view.soloRecibidas ? borrarRecibosSeleccionados() : borrarFacturas(true);
       if (!quitadas) {
         say('No hay facturación cargada para borrar.');
         render();
         return;
       }
       audit('excel', 'Facturas seleccionadas borradas · ' + quitadas);
-      say('Facturas seleccionadas borradas. ' + quitadas + ' factura(s). El historial de despacho y recepción sigue guardado.', true);
+      say(view.soloRecibidas
+        ? 'Facturas seleccionadas borradas. ' + quitadas + ' factura(s).'
+        : 'Facturas seleccionadas borradas. ' + quitadas + ' factura(s). El historial de despacho y recepción sigue guardado.', true);
       commit();
       return;
     }

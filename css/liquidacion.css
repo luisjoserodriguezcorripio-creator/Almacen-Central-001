@@ -363,6 +363,13 @@ body.liq-app.is-monitor .liq-monitor-box {
 .liq-historial .liq-desp-cols col:nth-child(10) { width: 8%; }
 .liq-historial .liq-desp-cols col:nth-child(11) { width: 7%; }
 .liq-historial .liq-desp-cols col:nth-child(12) { width: 4%; }
+.liq-historial .liq-rec-cols { width: 100%; }
+.liq-historial .liq-rec-cols col:nth-child(1) { width: 6%; }
+.liq-historial .liq-rec-cols col:nth-child(2) { width: 22%; }
+.liq-historial .liq-rec-cols col:nth-child(3) { width: 18%; }
+.liq-historial .liq-rec-cols col:nth-child(4) { width: 22%; }
+.liq-historial .liq-rec-cols col:nth-child(5) { width: 18%; }
+.liq-historial .liq-rec-cols col:nth-child(6) { width: 14%; }
 .liq-st-verde { color: #047857; font-weight: 700; }
 .liq-st-amarillo { color: #a16207; font-weight: 700; }
 .liq-st-rojo { color: #b91c1c; font-weight: 700; }

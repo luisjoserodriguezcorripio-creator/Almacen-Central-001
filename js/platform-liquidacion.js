@@ -18,7 +18,7 @@
 
   var app = null;
   var state = emptyState();
-  var view = { screen: 'home', role: '', msg: '', msgOk: false, preview: null, q: '', desde: '', hasta: '' };
+  var view = { screen: 'home', role: '', msg: '', msgOk: false, preview: null, q: '', desde: '', hasta: '', marcadas: {} };
   var CAMIONES = ['T1', 'T2', 'T4', 'Frío'];
   var draft = { idc: '', facturas: [], validador: '', chofer: '', compania: '', cedula: '', conduce: '', tipoCamion: '', comentarios: '' };
   var validadores = [];
@@ -581,6 +581,75 @@
       nums[1].textContent = desp.toLocaleString('es-DO');
       nums[2].textContent = rec.toLocaleString('es-DO');
     }
+    syncSelTodos();
+  }
+
+  function syncSelTodos() {
+    var all = global.document.getElementById('liqSelTodos');
+    if (!all) return;
+    var boxes = [];
+    Array.prototype.forEach.call(global.document.querySelectorAll('#liqMonitor tbody .liq-marca'), function (box) {
+      var tr = box.closest ? box.closest('tr') : null;
+      if (tr && tr.hidden) return;
+      boxes.push(box);
+    });
+    var n = boxes.filter(function (b) { return b.checked; }).length;
+    all.checked = boxes.length > 0 && n === boxes.length;
+    all.indeterminate = n > 0 && n < boxes.length;
+  }
+
+  function marcarVisibles(on) {
+    view.marcadas = view.marcadas || {};
+    Array.prototype.forEach.call(global.document.querySelectorAll('#liqMonitor tbody tr'), function (tr) {
+      if (tr.hidden || !tr.hasAttribute('data-factura')) return;
+      var fac = tr.getAttribute('data-factura');
+      var box = tr.querySelector('.liq-marca');
+      if (box) box.checked = on;
+      if (on) view.marcadas[fac] = true;
+      else delete view.marcadas[fac];
+    });
+    syncSelTodos();
+  }
+
+  function aplicarFacturacion(validas, archivo) {
+    var map = {};
+    (state.facturas || []).forEach(function (f) {
+      if (f && f.id) map[f.id] = f;
+    });
+    var ahora = nowIso();
+    validas.forEach(function (f) {
+      f.deleted = false;
+      f.updatedAt = ahora;
+      map[f.id] = f;
+    });
+    state.facturas = Object.keys(map).map(function (id) { return map[id]; });
+    var actor = currentUser();
+    state.importaciones = state.importaciones || [];
+    state.importaciones.push({
+      id: uid('i'),
+      at: ahora,
+      updatedAt: ahora,
+      usuario: actor ? actor.username : '',
+      archivo: archivo || '',
+      filas: validas.length
+    });
+    audit('excel', (archivo || 'Excel') + ' · ' + validas.length + ' facturas');
+    view.preview = null;
+  }
+
+  function borrarFacturas(soloMarcadas) {
+    var ahora = nowIso();
+    var n = 0;
+    (state.facturas || []).forEach(function (f) {
+      if (!f || f.deleted) return;
+      var fac = f.factura || '';
+      if (soloMarcadas && !(view.marcadas && view.marcadas[fac])) return;
+      f.deleted = true;
+      f.updatedAt = ahora;
+      n += 1;
+      if (view.marcadas) delete view.marcadas[fac];
+    });
+    return n;
   }
 
   function renderSupervisor() {
@@ -603,8 +672,9 @@
       '</div>';
     var cuerpo = filas.length ? filas.map(function (f) {
       var nc = f.nc ? marcaSi(true) + (f.observacion ? '<small class="liq-obs">' + esc(f.observacion) + '</small>' : '') : marcaSi(false);
-      return '<tr data-fecha="' + ordenFecha(f.fecha) + '" data-desp="' + (f.despachado ? '1' : '0') + '" data-rec="' + (f.recibido ? '1' : '0') + '"><td>' + esc(f.almacen) + '</td><td>' + esc(f.creadoPor) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.factura) + '</td><td>' + esc(f.ordenVenta) + '</td><td>' + marcaSi(f.despachado) + '</td><td>' + marcaSi(f.recibido) + '</td><td>' + nc + '</td><td>' + semaforo(f.status) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.validador) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.conduce) + '</td><td>' + esc(f.tipoCamion) + '</td><td class="liq-obs">' + esc(f.comentarios) + '</td></tr>';
-    }).join('') : '<tr><td colspan="17">Carga el Excel de facturación para ver el detalle.</td></tr>';
+      var marcada = view.marcadas && view.marcadas[f.factura] ? ' checked' : '';
+      return '<tr data-fecha="' + ordenFecha(f.fecha) + '" data-factura="' + esc(f.factura) + '" data-desp="' + (f.despachado ? '1' : '0') + '" data-rec="' + (f.recibido ? '1' : '0') + '"><td class="liq-sel"><input type="checkbox" class="liq-marca" data-factura="' + esc(f.factura) + '" aria-label="Seleccionar ' + esc(f.factura) + '"' + marcada + '></td><td>' + esc(f.almacen) + '</td><td>' + esc(f.creadoPor) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.factura) + '</td><td>' + esc(f.ordenVenta) + '</td><td>' + marcaSi(f.despachado) + '</td><td>' + marcaSi(f.recibido) + '</td><td>' + nc + '</td><td>' + semaforo(f.status) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.validador) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.conduce) + '</td><td>' + esc(f.tipoCamion) + '</td><td class="liq-obs">' + esc(f.comentarios) + '</td></tr>';
+    }).join('') : '<tr><td colspan="18">Carga el Excel de facturación para ver el detalle.</td></tr>';
     return topbar('Supervisor') +
       '<section class="liq-vista"><section class="liq-monitor-box">' +
       '<h2>Monitor de liquidación</h2>' +
@@ -614,13 +684,17 @@
       '<label>Desde<input id="liqDesde" type="date" value="' + esc(view.desde) + '"></label>' +
       '<label>Hasta<input id="liqHasta" type="date" value="' + esc(view.hasta) + '"></label>' +
       '</div>' +
-      '<div class="liq-table-wrap"><table class="liq-table liq-monitor" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody>' +
+      '<div class="liq-actions"><button type="button" class="is-danger" data-act="borrar-facturas">Borrar seleccionadas</button></div>' +
+      '<div class="liq-table-wrap"><table class="liq-table liq-monitor" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody>' +
       cuerpo + '</tbody></table></div></section></section>' +
       '<section class="liq-franja">' +
       '<h2>Facturación del sistema</h2>' +
       '<p class="liq-lead">Carga el Excel al final. Columnas: Almacén, Creado por, Fecha, Factura y Orden de venta.</p>' +
-      '<form class="liq-form" data-form="excel"><label>Archivo Excel<input type="file" name="archivo" accept=".xlsx,.xls,.csv" required></label>' +
-      '<div class="liq-actions"><button type="submit">Revisar archivo</button></div>' + prevHtml + msgHtml() + '</form></section>';
+      '<form class="liq-form" data-form="excel"><label>Archivo Excel<input type="file" name="archivo" id="liqExcelArchivo" accept=".xlsx,.xls,.csv" required></label>' +
+      '<div class="liq-actions"><button type="submit" id="liqCargarExcel">Revisar archivo</button>' +
+      '<button type="button" class="is-danger" data-act="borrar-base">Borrar toda la base cargada</button></div>' +
+      '<p class="liq-lead">Borrar solo quita la facturación cargada aquí. El despacho y la recepción quedan guardados, con su usuario, para cuando esas facturas se vuelvan a subir.</p>' +
+      prevHtml + msgHtml() + '</form></section>';
   }
 
   function renderAdmin() {
@@ -1405,9 +1479,16 @@
       var file = form.archivo.files && form.archivo.files[0];
       if (!file) return;
       leerExcel(file).then(function (preview) {
-        view.preview = preview;
-        say(preview.validas.length ? 'Revisa la vista previa antes de importar.' : 'El archivo no trae facturas reconocibles.', !!preview.validas.length);
-        render();
+        if (!preview.validas.length) {
+          view.preview = preview;
+          say('El archivo no trae facturas reconocibles.');
+          render();
+          return;
+        }
+        aplicarFacturacion(preview.validas, preview.archivo);
+        var extra = preview.errores.length ? ' ' + preview.errores.slice(0, 3).join(' ') : '';
+        say('Facturación cargada. ' + preview.validas.length + ' factura(s). El historial de despacho y recepción se mantiene.' + extra, !preview.errores.length);
+        commit();
       }).catch(function () {
         say('No se pudo leer el archivo.');
         render();
@@ -1523,19 +1604,30 @@
     }
     if (act === 'confirmar-excel') {
       if (!view.preview || !view.preview.validas.length) return;
-      var actor = currentUser();
-      state.facturas = view.preview.validas;
-      state.importaciones.push({
-        id: uid('i'),
-        at: nowIso(),
-        updatedAt: nowIso(),
-        usuario: actor ? actor.username : '',
-        archivo: view.preview.archivo,
-        filas: view.preview.validas.length
-      });
-      audit('excel', view.preview.archivo + ' · ' + view.preview.validas.length + ' facturas');
-      view.preview = null;
-      say('Facturación importada. El estatus de las rutas ya está cruzado.', true);
+      aplicarFacturacion(view.preview.validas, view.preview.archivo);
+      say('Facturación cargada. El historial de despacho y recepción se mantiene.', true);
+      commit();
+      return;
+    }
+    if (act === 'borrar-facturas' || act === 'borrar-base') {
+      var todas = act === 'borrar-base';
+      if (!todas && !Object.keys(view.marcadas || {}).length) {
+        say('Selecciona al menos una factura.');
+        render();
+        return;
+      }
+      var aviso = todas
+        ? '¿Borrar toda la facturación cargada? El despacho y la recepción se conservan.'
+        : '¿Borrar las facturas seleccionadas? El despacho y la recepción se conservan.';
+      if (!global.confirm(aviso)) return;
+      var quitadas = borrarFacturas(!todas);
+      if (!quitadas) {
+        say('No hay facturación cargada para borrar.');
+        render();
+        return;
+      }
+      audit('excel', (todas ? 'Base cargada borrada' : 'Facturas seleccionadas borradas') + ' · ' + quitadas);
+      say((todas ? 'Base cargada borrada. ' : 'Facturas seleccionadas borradas. ') + quitadas + ' factura(s). El historial de despacho y recepción sigue guardado.', true);
       commit();
       return;
     }
@@ -1730,6 +1822,23 @@
     if (el.name === 'conduce') draft.conduce = el.value;
     if (el.name === 'tipoCamion') draft.tipoCamion = el.value;
     if (el.name === 'comentarios') draft.comentarios = el.value;
+    if (el.id === 'liqExcelArchivo') {
+      var boton = global.document.getElementById('liqCargarExcel');
+      if (boton) boton.textContent = el.files && el.files.length ? 'Cargar archivo' : 'Revisar archivo';
+      return;
+    }
+    if (el.id === 'liqSelTodos') {
+      marcarVisibles(!!el.checked);
+      return;
+    }
+    if (el.classList && el.classList.contains('liq-marca')) {
+      view.marcadas = view.marcadas || {};
+      var fac = el.getAttribute('data-factura');
+      if (el.checked) view.marcadas[fac] = true;
+      else delete view.marcadas[fac];
+      syncSelTodos();
+      return;
+    }
     if (el.id === 'liqMonitorBuscar' || el.id === 'liqDesde' || el.id === 'liqHasta') aplicarFiltroMonitor();
   }
 

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vista previa — indicadores del monitor</title>
+  <link rel="icon" type="image/png" href="assets/img/ac001-logo.svg?v=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/liquidacion.css?v=29">
+  <style>
+    .preview-nota {
+      margin: 0 0 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: #fff7ed;
+      color: #9a3412;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    .preview-kpis {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .preview-kpis .liq-kpi strong { color: var(--liq-navy); }
+    .preview-kpis .is-despacho strong { color: #0f766e; }
+    .preview-kpis .is-recibido strong { color: #047857; }
+    .preview-kpis .is-pendiente strong { color: #b91c1c; }
+    .preview-kpis .is-efectividad strong { color: #0f2744; }
+    .preview-formula {
+      margin: 0 0 8px;
+      color: var(--liq-muted);
+      font-size: 0.78rem;
+    }
+    @media (max-width: 900px) {
+      .preview-kpis { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body class="liq-app is-monitor">
+  <header class="liq-topbar">
+    <img src="assets/img/ac001-logo.svg?v=3" alt="AC" width="42" height="42">
+    <div>
+      <h1>Monitor de liquidación de rutas</h1>
+      <p>Control financiero de cargas, facturas y notas de crédito</p>
+    </div>
+    <a href="liquidacion.html">Volver al monitor</a>
+  </header>
+  <main class="liq-shell">
+    <div class="liq-top">
+      <p><strong>Supervisor</strong> · María Ramos</p>
+      <span class="liq-link">Cerrar acceso</span>
+    </div>
+    <section class="liq-vista">
+      <section class="liq-monitor-box">
+        <p class="preview-nota">Vista previa para decidir. El monitor en vivo sigue con las 3 tarjetas de ahora.</p>
+        <h2>Monitor de liquidación</h2>
+        <div class="liq-kpis preview-kpis">
+          <article class="liq-kpi is-despacho">
+            <span>Despacho</span>
+            <strong>10.270</strong>
+            <small>De las facturadas</small>
+          </article>
+          <article class="liq-kpi is-recibido">
+            <span>Recibido</span>
+            <strong>9.448</strong>
+            <small>De las facturadas</small>
+          </article>
+          <article class="liq-kpi is-pendiente">
+            <span>Pendiente</span>
+            <strong>2.029</strong>
+            <small>Facturadas sin recibir</small>
+          </article>
+          <article class="liq-kpi is-efectividad">
+            <span>Efectividad</span>
+            <strong>82,3%</strong>
+            <small>Recibidas entre facturadas</small>
+          </article>
+        </div>
+        <p class="preview-formula">Con las cifras de hoy: 11.477 facturadas. Pendiente = 11.477 − 9.448. Efectividad = 9.448 ÷ 11.477.</p>
+        <div class="liq-filtros">
+          <label class="liq-buscar">Buscar<input type="search" placeholder="Factura, orden, almacén…" readonly></label>
+          <label>Desde<input type="text" value="dd/mm/aaaa" readonly></label>
+          <label>Hasta<input type="text" value="dd/mm/aaaa" readonly></label>
+        </div>
+        <div class="liq-table-wrap">
+          <table class="liq-table">
+            <thead>
+              <tr>
+                <th>Almacén</th>
+                <th>Creado por</th>
+                <th>Fecha</th>
+                <th>Factura</th>
+                <th>Orden de venta</th>
+                <th>Despachado</th>
+                <th>Recibido</th>
+                <th>NC</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>300-001</td>
+                <td>josem.pichardo</td>
+                <td>11/12/2026</td>
+                <td>FT-003978989</td>
+                <td>OV005012531</td>
+                <td>Sí</td>
+                <td>No</td>
+                <td>No</td>
+                <td class="liq-st-amarillo">En proceso</td>
+              </tr>
+              <tr>
+                <td>300-001</td>
+                <td>josem.pichardo</td>
+                <td>11/12/2026</td>
+                <td>FT-003978973</td>
+                <td>OV005012573</td>
+                <td>Sí</td>
+                <td>No</td>
+                <td>No</td>
+                <td class="liq-st-amarillo">En proceso</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

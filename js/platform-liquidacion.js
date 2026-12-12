@@ -463,6 +463,9 @@
   }
 
   function tablaMonitor() {
+    if (view.soloDespachadas) {
+      return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-desp-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>IDC</th><th>Factura</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th><th>Fecha</th><th>Hora</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
+    }
     return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
   }
 
@@ -697,6 +700,13 @@
 
   function filaMonitorHtml(f) {
     var marcada = view.marcadas && view.marcadas[f.factura] ? ' checked' : '';
+    if (view.soloDespachadas) {
+      return '<tr data-factura="' + esc(f.factura) + '">' +
+        '<td class="liq-sel"><input type="checkbox" class="liq-marca" data-factura="' + esc(f.factura) + '" aria-label="Seleccionar"' + marcada + '></td>' +
+        '<td>' + esc(f.idc) + '</td><td>' + esc(f.factura) + '</td><td>' + esc(f.validador) + '</td><td>' + esc(f.chofer) + '</td>' +
+        '<td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.conduce) + '</td><td>' + esc(f.tipoCamion) + '</td>' +
+        '<td>' + esc(f.comentarios) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.hora) + '</td></tr>';
+    }
     var nc = f.nc ? 'Sí' : 'No';
     return '<tr data-factura="' + esc(f.factura) + '">' +
       '<td class="liq-sel"><input type="checkbox" class="liq-marca" data-factura="' + esc(f.factura) + '" aria-label="Seleccionar"' + marcada + '></td>' +
@@ -712,8 +722,9 @@
     if (!wrap || !body) return;
     var filas = view.visibles || [];
     var total = filas.length;
+    var span = view.soloDespachadas ? 12 : 18;
     if (!total) {
-      body.innerHTML = '<tr><td colspan="18">' + (view.soloDespachadas ? '0' : 'Carga el Excel de facturación para ver el detalle.') + '</td></tr>';
+      body.innerHTML = '<tr><td colspan="' + span + '">' + (view.soloDespachadas ? '0' : 'Carga el Excel de facturación para ver el detalle.') + '</td></tr>';
       view.ventana = null;
       syncSelTodos();
       return;
@@ -725,18 +736,61 @@
     if (!forzar && view.ventana && view.ventana.start === start && view.ventana.end === end && view.ventana.total === total) return;
     view.ventana = { start: start, end: end, total: total };
     var html = '';
-    if (start) html += '<tr class="liq-vpad"><td colspan="18"><div style="height:' + (start * alto) + 'px"></div></td></tr>';
+    if (start) html += '<tr class="liq-vpad"><td colspan="' + span + '"><div style="height:' + (start * alto) + 'px"></div></td></tr>';
     var i;
     for (i = start; i < end; i++) html += filaMonitorHtml(filas[i]);
-    if (end < total) html += '<tr class="liq-vpad"><td colspan="18"><div style="height:' + ((total - end) * alto) + 'px"></div></td></tr>';
+    if (end < total) html += '<tr class="liq-vpad"><td colspan="' + span + '"><div style="height:' + ((total - end) * alto) + 'px"></div></td></tr>';
     body.innerHTML = html;
     syncSelTodos();
   }
 
+  function filasDespacho() {
+    if (view.despFilas && !view.despSucio && view.despSrc === state.despachos) return view.despFilas;
+    var porFactura = {};
+    (state.despachos || []).forEach(function (d) {
+      if (!d || d.deleted || d.estado !== 'despachado') return;
+      (d.facturas || []).forEach(function (item) {
+        var factura = normFactura(typeof item === 'string' ? item : item && item.numero);
+        if (!factura) return;
+        var previo = porFactura[factura];
+        if (previo && (previo.updatedAt || '') > (d.updatedAt || '')) return;
+        var fechaRaw = (item && item.fecha) || d.fecha || '';
+        var fecha = fechaVisible(fechaRaw);
+        porFactura[factura] = {
+          updatedAt: d.updatedAt || '',
+          factura: factura,
+          idc: d.idc || '',
+          validador: d.validador || '',
+          chofer: d.chofer || '',
+          compania: d.compania || '',
+          cedula: d.cedula || '',
+          conduce: d.conduce || '',
+          tipoCamion: d.tipoCamion || '',
+          comentarios: d.comentarios || '',
+          fecha: fecha,
+          fechaKey: ordenFecha(fecha),
+          hora: String((item && item.hora) || d.hora || ''),
+          despachado: true
+        };
+      });
+    });
+    var filas = Object.keys(porFactura).map(function (k) { return porFactura[k]; });
+    filas.forEach(function (row) {
+      row.busca = fold([row.idc, row.factura, row.validador, row.chofer, row.compania, row.cedula, row.conduce, row.tipoCamion, row.comentarios, row.fecha, row.hora].join(' '));
+    });
+    filas.sort(function (a, b) {
+      if (a.fechaKey !== b.fechaKey) return a.fechaKey < b.fechaKey ? 1 : -1;
+      return a.factura < b.factura ? -1 : 1;
+    });
+    view.despFilas = filas;
+    view.despSrc = state.despachos;
+    view.despSucio = false;
+    return filas;
+  }
+
   function filasActivas() {
-    var filas = filasMonitor();
-    if (!view.soloDespachadas) return filas;
-    return filas.filter(function (f) { return f.despachado; });
+    if (view.soloDespachadas) return filasDespacho();
+    return filasMonitor();
   }
 
   function syncSelTodos() {
@@ -804,29 +858,41 @@
       render();
       return;
     }
-    var desp = 0;
-    var rec = 0;
-    elegidas.forEach(function (f) {
-      if (f.despachado) desp += 1;
-      if (f.recibido) rec += 1;
-    });
-    var filas = [
-      ['Cantidad de facturas', elegidas.length],
-      ['Cantidad despachadas', desp],
-      ['Cantidad recibidas', rec],
-      [],
-      ['Almacén', 'Creado por', 'Fecha', 'Factura', 'Orden de venta', 'Despachado', 'Recibido', 'NC', 'Status', 'IDC', 'Validador', 'Chofer', 'Compañía', 'Cédula', 'Conduce', 'Tipo de camión', 'Comentarios']
-    ];
-    elegidas.forEach(function (f) {
-      filas.push([
-        f.almacen, f.creadoPor, f.fecha, f.factura, f.ordenVenta,
-        f.despachado ? 'Sí' : 'No', f.recibido ? 'Sí' : 'No', f.nc ? 'Sí' : 'No', f.estado,
-        f.idc, f.validador, f.chofer, f.compania, f.cedula, f.conduce, f.tipoCamion, f.comentarios
-      ]);
-    });
+    var filas;
+    if (view.soloDespachadas) {
+      filas = [
+        ['Cantidad de facturas', elegidas.length],
+        [],
+        ['IDC', 'Factura', 'Validador', 'Chofer', 'Compañía', 'Cédula', 'Conduce', 'Tipo de camión', 'Comentarios', 'Fecha', 'Hora']
+      ];
+      elegidas.forEach(function (f) {
+        filas.push([f.idc, f.factura, f.validador, f.chofer, f.compania, f.cedula, f.conduce, f.tipoCamion, f.comentarios, f.fecha, f.hora]);
+      });
+    } else {
+      var desp = 0;
+      var rec = 0;
+      elegidas.forEach(function (f) {
+        if (f.despachado) desp += 1;
+        if (f.recibido) rec += 1;
+      });
+      filas = [
+        ['Cantidad de facturas', elegidas.length],
+        ['Cantidad despachadas', desp],
+        ['Cantidad recibidas', rec],
+        [],
+        ['Almacén', 'Creado por', 'Fecha', 'Factura', 'Orden de venta', 'Despachado', 'Recibido', 'NC', 'Status', 'IDC', 'Validador', 'Chofer', 'Compañía', 'Cédula', 'Conduce', 'Tipo de camión', 'Comentarios']
+      ];
+      elegidas.forEach(function (f) {
+        filas.push([
+          f.almacen, f.creadoPor, f.fecha, f.factura, f.ordenVenta,
+          f.despachado ? 'Sí' : 'No', f.recibido ? 'Sí' : 'No', f.nc ? 'Sí' : 'No', f.estado,
+          f.idc, f.validador, f.chofer, f.compania, f.cedula, f.conduce, f.tipoCamion, f.comentarios
+        ]);
+      });
+    }
     var libro = global.XLSX.utils.book_new();
     global.XLSX.utils.book_append_sheet(libro, global.XLSX.utils.aoa_to_sheet(filas), 'Monitor');
-    global.XLSX.writeFile(libro, 'monitor-liquidacion.xlsx');
+    global.XLSX.writeFile(libro, view.soloDespachadas ? 'facturas-despachadas.xlsx' : 'monitor-liquidacion.xlsx');
   }
 
   function borrarFacturas(soloMarcadas) {
@@ -1198,6 +1264,8 @@
       render();
       return;
     }
+    view.despSucio = true;
+    view.monitorSucio = true;
     var prev = (state.despachos || []).filter(function (d) { return !d.deleted && normIdc(d.idc) === idc; })[0];
     var user = currentUser();
     var facturas = draft.facturas.slice();
@@ -1510,6 +1578,10 @@
         });
       }
     });
+    if (nuevas) {
+      view.despSucio = true;
+      view.monitorSucio = true;
+    }
     return { nuevas: nuevas, repetidas: repetidas, errores: errores, rutas: orden.length, cargados: cargados };
   }
 

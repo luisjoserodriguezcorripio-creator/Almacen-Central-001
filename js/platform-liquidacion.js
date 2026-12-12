@@ -69,7 +69,10 @@
   }
 
   function normFactura(s) {
-    return String(s || '').replace(/\s+/g, '').toUpperCase();
+    return String(s || '')
+      .replace(/['`´‘’‛′ʼ]/g, '-')
+      .replace(/\s+/g, '')
+      .toUpperCase();
   }
 
   function normIdc(s) {

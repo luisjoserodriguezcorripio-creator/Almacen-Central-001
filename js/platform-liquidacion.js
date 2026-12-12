@@ -107,11 +107,20 @@
     return user || null;
   }
 
+  function puedeEntrar(user, puerta) {
+    if (!user || user.activo === false) return false;
+    if (user.role === puerta || user.role === 'administrador') return true;
+    if (user.role === 'supervisor') {
+      return puerta === 'despachador' || puerta === 'recibidor' || puerta === 'notas_credito';
+    }
+    return false;
+  }
+
   function rolActivo() {
     var user = currentUser();
     if (!user) return '';
     var s = session();
-    if (user.role === 'administrador' && s && ROLES[s.acceso]) return s.acceso;
+    if (s && ROLES[s.acceso] && puedeEntrar(user, s.acceso)) return s.acceso;
     return user.role;
   }
 
@@ -344,7 +353,7 @@
   }
 
   function renderLogin() {
-    return '<p class="liq-lead">Acceso de ' + esc(ROLES[view.role] || '') + '. Entra con tu usuario. El administrador puede usar el suyo en cualquier acceso.</p>' +
+    return '<p class="liq-lead">Acceso de ' + esc(ROLES[view.role] || '') + '. Entra con tu usuario. El administrador entra en cualquier acceso y el supervisor también en Despachador, Recibidor y Notas de crédito.</p>' +
       '<form class="liq-form" data-form="login">' +
       '<label>Usuario<input name="username" required autocomplete="username"></label>' +
       '<label>Contraseña<input name="password" type="password" required autocomplete="current-password"></label>' +
@@ -1039,7 +1048,7 @@
       var pass = hashPass(form.password.value);
       var user = (state.users || []).filter(function (u) {
         var mismo = String(u.username || '').toLowerCase() === un && u.activo !== false && u.passwordHash === pass;
-        return mismo && (u.role === view.role || u.role === 'administrador');
+        return mismo && puedeEntrar(u, view.role);
       })[0];
       if (!user) {
         say('Usuario o contraseña no coinciden con este acceso.');

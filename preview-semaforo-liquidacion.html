@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vista previa — semáforo del monitor</title>
+  <link rel="icon" type="image/png" href="assets/img/ac001-logo.svg?v=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/liquidacion.css?v=30">
+  <style>
+    .preview-nota {
+      margin: 0 0 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: #fff7ed;
+      color: #9a3412;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    .liq-monitor { width: 100%; table-layout: auto; }
+    .liq-sem {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      width: 16px;
+      height: 40px;
+      margin: 0 auto;
+      padding: 3px 0;
+      border-radius: 8px;
+      background: #1c2430;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+    .liq-sem i {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #3a4454;
+    }
+    .liq-sem.is-rojo i:nth-child(1) { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+    .liq-sem.is-amarillo i:nth-child(2) { background: #f5c518; box-shadow: 0 0 6px #f5c518; }
+    .liq-sem.is-verde i:nth-child(3) { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+    .liq-monitor td, .liq-monitor th { height: 48px; line-height: 1.2; }
+    td.liq-col-sem, th.liq-col-sem { width: 3.2rem; overflow: visible; }
+  </style>
+</head>
+<body class="liq-app is-monitor">
+  <header class="liq-topbar">
+    <img src="assets/img/ac001-logo.svg?v=3" alt="AC" width="42" height="42">
+    <div>
+      <h1>Monitor de liquidación de rutas</h1>
+      <p>Control financiero de cargas, facturas y notas de crédito</p>
+    </div>
+    <a href="liquidacion.html">Volver al monitor</a>
+  </header>
+  <main class="liq-shell">
+    <div class="liq-top">
+      <p><strong>Supervisor</strong> · María Ramos</p>
+      <span class="liq-link">Cerrar acceso</span>
+    </div>
+    <section class="liq-vista">
+      <section class="liq-monitor-box">
+        <p class="preview-nota">Vista previa. El semáforo va entre Status e IDC. El monitor en vivo sigue igual.</p>
+        <h2>Monitor de liquidación</h2>
+        <div class="liq-table-wrap">
+          <table class="liq-table liq-monitor">
+            <thead>
+              <tr>
+                <th>Factura</th>
+                <th>Despachado</th>
+                <th>Recibido</th>
+                <th>NC</th>
+                <th>Status</th>
+                <th class="liq-col-sem">Semáforo</th>
+                <th>IDC</th>
+                <th>Chofer</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>FT-003978989</td>
+                <td>Sí</td>
+                <td>No</td>
+                <td>No</td>
+                <td class="liq-st-amarillo">En proceso</td>
+                <td class="liq-col-sem"><span class="liq-sem is-amarillo" title="En proceso"><i></i><i></i><i></i></span></td>
+                <td>IDC-002608512</td>
+                <td>Mayobanex De Jesus</td>
+              </tr>
+              <tr>
+                <td>FT-003979028</td>
+                <td>No</td>
+                <td>Sí</td>
+                <td>No</td>
+                <td class="liq-st-amarillo">En proceso</td>
+                <td class="liq-col-sem"><span class="liq-sem is-amarillo" title="En proceso"><i></i><i></i><i></i></span></td>
+                <td>IDC-002636001</td>
+                <td>Ramon Brito</td>
+              </tr>
+              <tr>
+                <td>FT-003910100</td>
+                <td>Sí</td>
+                <td>Sí</td>
+                <td>No</td>
+                <td class="liq-st-verde">Liquidada</td>
+                <td class="liq-col-sem"><span class="liq-sem is-verde" title="Liquidada"><i></i><i></i><i></i></span></td>
+                <td>IDC-002468565</td>
+                <td>Andres Duval</td>
+              </tr>
+              <tr>
+                <td>FT-003901112</td>
+                <td>No</td>
+                <td>No</td>
+                <td>No</td>
+                <td class="liq-st-rojo">Pendiente</td>
+                <td class="liq-col-sem"><span class="liq-sem is-rojo" title="Pendiente"><i></i><i></i><i></i></span></td>
+                <td>IDC-002100220</td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

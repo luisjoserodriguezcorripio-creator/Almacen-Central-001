@@ -419,7 +419,7 @@ body.liq-app.is-monitor .liq-monitor-box .liq-table-wrap {
 }
 .liq-monitor {
   table-layout: fixed;
-  width: 138.5rem;
+  width: 143.7rem;
 }
 .liq-monitor col:nth-child(1) { width: 2.4rem; }
 .liq-monitor col:nth-child(2) { width: 6.5rem; }
@@ -431,14 +431,41 @@ body.liq-app.is-monitor .liq-monitor-box .liq-table-wrap {
 .liq-monitor col:nth-child(8) { width: 5.5rem; }
 .liq-monitor col:nth-child(9) { width: 3.2rem; }
 .liq-monitor col:nth-child(10) { width: 7.2rem; }
-.liq-monitor col:nth-child(11) { width: 6.5rem; }
-.liq-monitor col:nth-child(12) { width: 8rem; }
-.liq-monitor col:nth-child(13) { width: 11rem; }
-.liq-monitor col:nth-child(14) { width: 12rem; }
-.liq-monitor col:nth-child(15) { width: 9rem; }
-.liq-monitor col:nth-child(16) { width: 6.5rem; }
-.liq-monitor col:nth-child(17) { width: 8rem; }
-.liq-monitor col:nth-child(18) { width: 14rem; }
+.liq-monitor col:nth-child(11) { width: 5.2rem; }
+.liq-monitor col:nth-child(12) { width: 6.5rem; }
+.liq-monitor col:nth-child(13) { width: 8rem; }
+.liq-monitor col:nth-child(14) { width: 11rem; }
+.liq-monitor col:nth-child(15) { width: 12rem; }
+.liq-monitor col:nth-child(16) { width: 9rem; }
+.liq-monitor col:nth-child(17) { width: 6.5rem; }
+.liq-monitor col:nth-child(18) { width: 8rem; }
+.liq-monitor col:nth-child(19) { width: 14rem; }
+.liq-monitor td.liq-col-sem,
+.liq-monitor th.liq-col-sem { overflow: visible; }
+.liq-sem {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 46px;
+  height: 16px;
+  margin: 0 auto;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #1c2430;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  vertical-align: middle;
+}
+.liq-sem i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3a4454;
+}
+.liq-sem.is-rojo i:nth-child(1) { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+.liq-sem.is-amarillo i:nth-child(2) { background: #f5c518; box-shadow: 0 0 6px #f5c518; }
+.liq-sem.is-verde i:nth-child(3) { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
 .liq-monitor td.liq-sel,
 .liq-monitor th.liq-sel { overflow: visible; padding-left: 0.2rem; padding-right: 0.2rem; }
 .liq-sel input {

@@ -490,7 +490,7 @@
     if (view.soloDespachadas) {
       return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-desp-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>IDC</th><th>Factura</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th><th>Fecha</th><th>Hora</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
     }
-    return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
+    return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th class="liq-col-sem">Semáforo</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
   }
 
   function botonesFacturacion() {
@@ -799,6 +799,12 @@
     });
   }
 
+  function semaforoHtml(status) {
+    var clase = status === 'verde' ? 'is-verde' : (status === 'amarillo' ? 'is-amarillo' : 'is-rojo');
+    var titulo = status === 'verde' ? 'Liquidada' : (status === 'amarillo' ? 'En proceso' : 'Pendiente');
+    return '<td class="liq-col-sem"><span class="liq-sem ' + clase + '" title="' + titulo + '"><i></i><i></i><i></i></span></td>';
+  }
+
   function filaMonitorHtml(f) {
     var marcada = view.marcadas && view.marcadas[f.factura] ? ' checked' : '';
     if (view.soloRecibidas) {
@@ -819,6 +825,7 @@
       '<td>' + esc(f.almacen) + '</td><td>' + esc(f.creadoPor) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.factura) + '</td><td>' + esc(f.ordenVenta) + '</td>' +
       '<td>' + (f.despachado ? 'Sí' : 'No') + '</td><td>' + (f.recibido ? 'Sí' : 'No') + '</td><td>' + nc + '</td>' +
       '<td class="liq-st liq-st-' + f.status + '">' + esc(f.estado) + '</td>' +
+      semaforoHtml(f.status) +
       '<td>' + esc(f.idc) + '</td><td>' + esc(f.validador) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.conduce) + '</td><td>' + esc(f.tipoCamion) + '</td><td>' + esc(f.comentarios) + '</td></tr>';
   }
 
@@ -828,7 +835,7 @@
     if (!wrap || !body) return;
     var filas = view.visibles || [];
     var total = filas.length;
-    var span = view.soloRecibidas ? 8 : (view.soloDespachadas ? 12 : 18);
+    var span = view.soloRecibidas ? 8 : (view.soloDespachadas ? 12 : 19);
     if (!total) {
       body.innerHTML = '<tr><td colspan="' + span + '">' + ((view.soloDespachadas || view.soloRecibidas) ? '0' : 'Carga el Excel de facturación para ver el detalle.') + '</td></tr>';
       view.ventana = null;

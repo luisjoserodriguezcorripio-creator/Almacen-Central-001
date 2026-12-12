@@ -18,7 +18,7 @@
 
   var app = null;
   var state = emptyState();
-  var view = { screen: 'home', role: '', msg: '', msgOk: false, preview: null, q: '', desde: '', hasta: '', marcadas: {} };
+  var view = { screen: 'home', role: '', msg: '', msgOk: false, preview: null, q: '', desde: '', hasta: '', status: '', marcadas: {} };
   var CAMIONES = ['T1', 'T2', 'T4', 'Frío'];
   var draft = { idc: '', facturas: [], validador: '', chofer: '', compania: '', cedula: '', conduce: '', tipoCamion: '', comentarios: '', facturaPendiente: '' };
   var validadores = [];
@@ -511,7 +511,7 @@
       '<button type="submit" id="liqCargarExcel">Revisar archivo</button>' +
       '<button type="button" data-act="descargar-monitor">' + descarga + '</button>' +
       '<button type="button" class="is-danger" data-act="borrar-facturas">Borrar seleccionadas</button>' +
-      '<span class="liq-sel-total" id="liqSelTotal">Seleccionadas: ' + Object.keys(view.marcadas || {}).length.toLocaleString('es-DO') + '</span></div>' +
+      '<span class="liq-sel-total" id="liqSelTotal">Seleccionadas: ' + miles(Object.keys(view.marcadas || {}).length) + '</span></div>' +
       nota;
   }
 
@@ -677,19 +677,67 @@
     return m ? m[1] + m[2] + m[3] : '';
   }
 
+  function miles(n) {
+    return String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function indicadoresDe(filas) {
+    var fact = filas.length;
+    var desp = 0;
+    var rec = 0;
+    var pendiente = 0;
+    var noDesp = 0;
+    var cerradas = 0;
+    filas.forEach(function (f) {
+      if (f.despachado) desp += 1;
+      else noDesp += 1;
+      if (f.recibido) rec += 1;
+      if (f.despachado && f.recibido) cerradas += 1;
+      else if (f.despachado) pendiente += 1;
+    });
+    var pct = desp ? Math.round((cerradas * 1000) / desp) / 10 : 0;
+    return {
+      fact: fact,
+      desp: desp,
+      rec: rec,
+      pendiente: pendiente,
+      noDesp: noDesp,
+      cerradas: cerradas,
+      pct: pct.toFixed(1).replace('.', ',') + '%'
+    };
+  }
+
+  function pintarIndicadores(ind) {
+    function poner(id, texto) {
+      var el = global.document.getElementById(id);
+      if (el) el.textContent = texto;
+    }
+    if (!ind) return;
+    poner('liqKpiFact', miles(ind.fact));
+    poner('liqKpiDesp', miles(ind.desp));
+    poner('liqKpiRec', miles(ind.rec));
+    poner('liqKpiPend', miles(ind.pendiente));
+    poner('liqKpiEfec', ind.pct);
+    poner('liqKpiEfecDetalle', miles(ind.cerradas) + ' de ' + miles(ind.desp) + ' despachadas');
+    poner('liqKpiNoDesp', miles(ind.noDesp));
+  }
+
   function aplicarFiltroMonitor() {
     var wrap = global.document.getElementById('liqMonitorWrap');
     if (!wrap) return;
     var buscar = global.document.getElementById('liqMonitorBuscar');
     var desdeEl = global.document.getElementById('liqDesde');
     var hastaEl = global.document.getElementById('liqHasta');
+    var statusEl = global.document.getElementById('liqStatus');
     var q = buscar ? buscar.value : view.q;
     var desdeVal = desdeEl ? desdeEl.value : view.desde;
     var hastaVal = hastaEl ? hastaEl.value : view.hasta;
-    var cambio = q !== view.q || desdeVal !== view.desde || hastaVal !== view.hasta;
+    var statusVal = statusEl ? statusEl.value : '';
+    var cambio = q !== view.q || desdeVal !== view.desde || hastaVal !== view.hasta || statusVal !== view.status;
     view.q = q;
     view.desde = desdeVal;
     view.hasta = hastaVal;
+    view.status = statusVal;
     var busca = fold(view.q || '');
     var desde = isoAOrden(view.desde);
     var hasta = isoAOrden(view.hasta);
@@ -698,28 +746,19 @@
       desde = hasta;
       hasta = swap;
     }
-    var fact = 0;
-    var desp = 0;
-    var rec = 0;
     var visibles = [];
     filasActivas().forEach(function (f) {
       if (busca && f.busca.indexOf(busca) < 0) return;
       if (desde && (!f.fechaKey || f.fechaKey < desde)) return;
       if (hasta && (!f.fechaKey || f.fechaKey > hasta)) return;
+      if (statusVal && f.estado !== statusVal) return;
       visibles.push(f);
-      fact += 1;
-      if (f.despachado) desp += 1;
-      if (f.recibido) rec += 1;
     });
     view.visibles = visibles;
+    var ind = indicadoresDe(visibles);
     var despCount = global.document.getElementById('liqDespCount');
-    if (despCount) despCount.textContent = fact.toLocaleString('es-DO');
-    var nums = global.document.querySelectorAll('.liq-kpi strong');
-    if (nums.length >= 3) {
-      nums[0].textContent = fact.toLocaleString('es-DO');
-      nums[1].textContent = desp.toLocaleString('es-DO');
-      nums[2].textContent = rec.toLocaleString('es-DO');
-    }
+    if (despCount) despCount.textContent = miles(visibles.length);
+    pintarIndicadores(ind);
     if (cambio) wrap.scrollTop = 0;
     if (wrap.getAttribute('data-listo') !== '1') {
       wrap.setAttribute('data-listo', '1');
@@ -897,7 +936,7 @@
       all.indeterminate = n > 0 && n < filas.length;
     }
     var total = global.document.getElementById('liqSelTotal');
-    if (total) total.textContent = 'Seleccionadas: ' + n.toLocaleString('es-DO');
+    if (total) total.textContent = 'Seleccionadas: ' + miles(n);
   }
 
   function marcarVisibles(on) {
@@ -1044,13 +1083,14 @@
         (preview.errores.length ? '. ' + esc(preview.errores.slice(0, 4).join(' ')) : '') + '</p>' +
         '<div class="liq-actions"><button type="button" data-act="confirmar-excel">Importar facturación</button></div>';
     }
-    var facturadas = filas.length;
-    var despachadas = filas.filter(function (f) { return f.despachado; }).length;
-    var recibidas = filas.filter(function (f) { return f.recibido; }).length;
+    var ind = indicadoresDe(filas);
     var tarjetas = '<div class="liq-kpis">' +
-      '<article class="liq-kpi"><span>Cantidad de facturas</span><strong>' + facturadas.toLocaleString('es-DO') + '</strong><small>Facturadas</small></article>' +
-      '<article class="liq-kpi"><span>Cantidad despachadas</span><strong>' + despachadas.toLocaleString('es-DO') + '</strong><small>De las facturadas</small></article>' +
-      '<article class="liq-kpi"><span>Cantidad recibidas</span><strong>' + recibidas.toLocaleString('es-DO') + '</strong><small>De las facturadas</small></article>' +
+      '<article class="liq-kpi is-facturadas"><span>Facturadas</span><strong id="liqKpiFact">' + miles(ind.fact) + '</strong><small>Base del día</small></article>' +
+      '<article class="liq-kpi is-despacho"><span>Despacho</span><strong id="liqKpiDesp">' + miles(ind.desp) + '</strong><small>Ya salieron</small></article>' +
+      '<article class="liq-kpi is-recibido"><span>Recibido</span><strong id="liqKpiRec">' + miles(ind.rec) + '</strong><small>Ya regresaron</small></article>' +
+      '<article class="liq-kpi is-pendiente"><span>Pendiente</span><strong id="liqKpiPend">' + miles(ind.pendiente) + '</strong><small>Salieron y no han vuelto</small></article>' +
+      '<article class="liq-kpi is-efectividad"><span>Efectividad</span><strong id="liqKpiEfec">' + ind.pct + '</strong><small id="liqKpiEfecDetalle">' + miles(ind.cerradas) + ' de ' + miles(ind.desp) + ' despachadas</small></article>' +
+      '<article class="liq-kpi is-nodespacho"><span>No despachadas</span><strong id="liqKpiNoDesp">' + miles(ind.noDesp) + '</strong><small>Facturadas sin salir</small></article>' +
       '</div>';
     return topbar('Supervisor') +
       '<section class="liq-vista"><section class="liq-monitor-box">' +
@@ -1060,6 +1100,12 @@
       '<label class="liq-buscar">Buscar<input id="liqMonitorBuscar" type="search" autocomplete="off" placeholder="Factura, orden, almacén…" value="' + esc(view.q) + '"></label>' +
       '<label>Desde<input id="liqDesde" type="date" value="' + esc(view.desde) + '"></label>' +
       '<label>Hasta<input id="liqHasta" type="date" value="' + esc(view.hasta) + '"></label>' +
+      '<label>Status<select id="liqStatus">' +
+      '<option value="">Todos</option>' +
+      '<option value="Liquidada"' + (view.status === 'Liquidada' ? ' selected' : '') + '>Liquidada</option>' +
+      '<option value="En proceso"' + (view.status === 'En proceso' ? ' selected' : '') + '>En proceso</option>' +
+      '<option value="Pendiente"' + (view.status === 'Pendiente' ? ' selected' : '') + '>Pendiente</option>' +
+      '</select></label>' +
       '</div>' +
       tablaMonitor() + '</section></section>' +
       '<section class="liq-franja">' +
@@ -2431,7 +2477,7 @@
       syncSelTodos();
       return;
     }
-    if (el.id === 'liqMonitorBuscar' || el.id === 'liqDesde' || el.id === 'liqHasta') aplicarFiltroMonitor();
+    if (el.id === 'liqMonitorBuscar' || el.id === 'liqDesde' || el.id === 'liqHasta' || el.id === 'liqStatus') aplicarFiltroMonitor();
   }
 
   function onPaste(ev) {

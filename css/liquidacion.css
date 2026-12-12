@@ -246,6 +246,16 @@ body.liq-app {
 .liq-filtros input[type="date"]::-webkit-calendar-picker-indicator {
   opacity: 0.55;
 }
+.liq-filtros select {
+  width: 148px;
+  border: 1px solid var(--liq-line);
+  background: #fff;
+  color: var(--liq-ink);
+  border-radius: 10px;
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  font-size: 0.84rem;
+}
 .liq-kpis {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -320,9 +330,19 @@ body.liq-app.is-monitor .liq-shell {
 .liq-franja h2 { margin: 0; font-size: 1rem; }
 .liq-franja .liq-lead { margin-top: 4px; }
 body.liq-app.is-monitor .liq-top { margin-bottom: 6px; }
-body.liq-app.is-monitor .liq-kpis { margin: 6px 0 0; gap: 8px; }
+body.liq-app.is-monitor .liq-kpis {
+  margin: 6px 0 0;
+  gap: 8px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
 body.liq-app.is-monitor .liq-kpi { padding: 8px 12px; }
 body.liq-app.is-monitor .liq-kpi strong { font-size: 1.45rem; }
+body.liq-app.is-monitor .liq-kpi.is-facturadas strong { color: var(--liq-navy); }
+body.liq-app.is-monitor .liq-kpi.is-despacho strong { color: #0f766e; }
+body.liq-app.is-monitor .liq-kpi.is-recibido strong { color: #047857; }
+body.liq-app.is-monitor .liq-kpi.is-pendiente strong { color: #b91c1c; }
+body.liq-app.is-monitor .liq-kpi.is-efectividad strong { color: #0f2744; }
+body.liq-app.is-monitor .liq-kpi.is-nodespacho strong { color: #b45309; }
 body.liq-app.is-monitor .liq-filtros { margin: 6px 0 8px; }
 body.liq-app.is-monitor .liq-monitor-box {
   margin-bottom: 0;
@@ -474,8 +494,12 @@ body.liq-app.is-monitor .liq-monitor-box .liq-table-wrap {
 .liq-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 12px; }
 .liq-top p { margin: 0; color: var(--liq-muted); font-size: 0.84rem; }
 
+@media (max-width: 1100px) {
+  body.liq-app.is-monitor .liq-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 700px) {
   .liq-doors, .liq-kpis { grid-template-columns: 1fr; }
+  body.liq-app.is-monitor .liq-kpis { grid-template-columns: 1fr 1fr; }
   .liq-filtros .liq-buscar { width: 100%; flex-basis: 100%; }
   .liq-topbar { flex-wrap: wrap; }
   .liq-topbar a { margin-left: 0; }

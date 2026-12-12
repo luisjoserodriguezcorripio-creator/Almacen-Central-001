@@ -380,6 +380,11 @@ body.liq-app.is-monitor .liq-monitor-box .liq-table-wrap {
   cursor: pointer;
 }
 .liq-actions button.is-danger { background: #b91c1c; }
+.liq-sel-total {
+  align-self: center;
+  color: var(--liq-ink);
+  font-weight: 700;
+}
 .liq-monitor td, .liq-monitor th {
   white-space: nowrap;
   overflow: hidden;

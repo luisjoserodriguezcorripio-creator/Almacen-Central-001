@@ -589,19 +589,19 @@
     if (!all) return;
     var boxes = [];
     Array.prototype.forEach.call(global.document.querySelectorAll('#liqMonitor tbody .liq-marca'), function (box) {
-      var tr = box.closest ? box.closest('tr') : null;
-      if (tr && tr.hidden) return;
       boxes.push(box);
     });
     var n = boxes.filter(function (b) { return b.checked; }).length;
     all.checked = boxes.length > 0 && n === boxes.length;
     all.indeterminate = n > 0 && n < boxes.length;
+    var total = global.document.getElementById('liqSelTotal');
+    if (total) total.textContent = 'Seleccionadas: ' + n.toLocaleString('es-DO');
   }
 
   function marcarVisibles(on) {
     view.marcadas = view.marcadas || {};
     Array.prototype.forEach.call(global.document.querySelectorAll('#liqMonitor tbody tr'), function (tr) {
-      if (tr.hidden || !tr.hasAttribute('data-factura')) return;
+      if (!tr.hasAttribute('data-factura')) return;
       var fac = tr.getAttribute('data-factura');
       var box = tr.querySelector('.liq-marca');
       if (box) box.checked = on;
@@ -684,7 +684,6 @@
       '<label>Desde<input id="liqDesde" type="date" value="' + esc(view.desde) + '"></label>' +
       '<label>Hasta<input id="liqHasta" type="date" value="' + esc(view.hasta) + '"></label>' +
       '</div>' +
-      '<div class="liq-actions"><button type="button" class="is-danger" data-act="borrar-facturas">Borrar seleccionadas</button></div>' +
       '<div class="liq-table-wrap"><table class="liq-table liq-monitor" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody>' +
       cuerpo + '</tbody></table></div></section></section>' +
       '<section class="liq-franja">' +
@@ -692,8 +691,9 @@
       '<p class="liq-lead">Carga el Excel al final. Columnas: Almacén, Creado por, Fecha, Factura y Orden de venta.</p>' +
       '<form class="liq-form" data-form="excel"><label>Archivo Excel<input type="file" name="archivo" id="liqExcelArchivo" accept=".xlsx,.xls,.csv" required></label>' +
       '<div class="liq-actions"><button type="submit" id="liqCargarExcel">Revisar archivo</button>' +
-      '<button type="button" class="is-danger" data-act="borrar-base">Borrar toda la base cargada</button></div>' +
-      '<p class="liq-lead">Borrar solo quita la facturación cargada aquí. El despacho y la recepción quedan guardados, con su usuario, para cuando esas facturas se vuelvan a subir.</p>' +
+      '<button type="button" class="is-danger" data-act="borrar-facturas">Borrar seleccionadas</button>' +
+      '<span class="liq-sel-total" id="liqSelTotal">Seleccionadas: ' + Object.keys(view.marcadas || {}).length.toLocaleString('es-DO') + '</span></div>' +
+      '<p class="liq-lead">Borrar solo quita las facturas marcadas. El despacho y la recepción quedan guardados, con su usuario, para cuando esas facturas se vuelvan a subir.</p>' +
       prevHtml + msgHtml() + '</form></section>';
   }
 
@@ -1609,25 +1609,22 @@
       commit();
       return;
     }
-    if (act === 'borrar-facturas' || act === 'borrar-base') {
-      var todas = act === 'borrar-base';
-      if (!todas && !Object.keys(view.marcadas || {}).length) {
+    if (act === 'borrar-facturas') {
+      var elegidas = Object.keys(view.marcadas || {}).length;
+      if (!elegidas) {
         say('Selecciona al menos una factura.');
         render();
         return;
       }
-      var aviso = todas
-        ? '¿Borrar toda la facturación cargada? El despacho y la recepción se conservan.'
-        : '¿Borrar las facturas seleccionadas? El despacho y la recepción se conservan.';
-      if (!global.confirm(aviso)) return;
-      var quitadas = borrarFacturas(!todas);
+      if (!global.confirm('¿Borrar las ' + elegidas + ' factura(s) seleccionadas? El despacho y la recepción se conservan.')) return;
+      var quitadas = borrarFacturas(true);
       if (!quitadas) {
         say('No hay facturación cargada para borrar.');
         render();
         return;
       }
-      audit('excel', (todas ? 'Base cargada borrada' : 'Facturas seleccionadas borradas') + ' · ' + quitadas);
-      say((todas ? 'Base cargada borrada. ' : 'Facturas seleccionadas borradas. ') + quitadas + ' factura(s). El historial de despacho y recepción sigue guardado.', true);
+      audit('excel', 'Facturas seleccionadas borradas · ' + quitadas);
+      say('Facturas seleccionadas borradas. ' + quitadas + ' factura(s). El historial de despacho y recepción sigue guardado.', true);
       commit();
       return;
     }

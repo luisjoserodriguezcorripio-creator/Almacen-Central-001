@@ -18,7 +18,7 @@
 
   var app = null;
   var state = emptyState();
-  var view = { screen: 'home', role: '', msg: '', msgOk: false, preview: null, q: '', desde: '', hasta: '', status: '', marcadas: {} };
+  var view = { screen: 'home', role: '', msg: '', msgOk: false, preview: null, q: '', desde: '', hasta: '', status: '', filtroDesp: '', filtroRec: '', filtroNc: '', marcadas: {} };
   var CAMIONES = ['T1', 'T2', 'T4', 'Frío'];
   var draft = { idc: '', facturas: [], validador: '', chofer: '', compania: '', cedula: '', conduce: '', tipoCamion: '', comentarios: '', facturaPendiente: '' };
   var validadores = [];
@@ -677,6 +677,14 @@
     return m ? m[1] + m[2] + m[3] : '';
   }
 
+  function filtroSiNo(titulo, id, valor) {
+    return '<label>' + titulo + '<select id="' + id + '">' +
+      '<option value="">Todos</option>' +
+      '<option value="si"' + (valor === 'si' ? ' selected' : '') + '>Sí</option>' +
+      '<option value="no"' + (valor === 'no' ? ' selected' : '') + '>No</option>' +
+      '</select></label>';
+  }
+
   function miles(n) {
     return String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
@@ -729,15 +737,24 @@
     var desdeEl = global.document.getElementById('liqDesde');
     var hastaEl = global.document.getElementById('liqHasta');
     var statusEl = global.document.getElementById('liqStatus');
+    var despEl = global.document.getElementById('liqFiltroDesp');
+    var recEl = global.document.getElementById('liqFiltroRec');
+    var ncEl = global.document.getElementById('liqFiltroNc');
     var q = buscar ? buscar.value : view.q;
     var desdeVal = desdeEl ? desdeEl.value : view.desde;
     var hastaVal = hastaEl ? hastaEl.value : view.hasta;
     var statusVal = statusEl ? statusEl.value : '';
-    var cambio = q !== view.q || desdeVal !== view.desde || hastaVal !== view.hasta || statusVal !== view.status;
+    var filtroDesp = despEl ? despEl.value : '';
+    var filtroRec = recEl ? recEl.value : '';
+    var filtroNc = ncEl ? ncEl.value : '';
+    var cambio = q !== view.q || desdeVal !== view.desde || hastaVal !== view.hasta || statusVal !== view.status || filtroDesp !== view.filtroDesp || filtroRec !== view.filtroRec || filtroNc !== view.filtroNc;
     view.q = q;
     view.desde = desdeVal;
     view.hasta = hastaVal;
     view.status = statusVal;
+    view.filtroDesp = filtroDesp;
+    view.filtroRec = filtroRec;
+    view.filtroNc = filtroNc;
     var busca = fold(view.q || '');
     var desde = isoAOrden(view.desde);
     var hasta = isoAOrden(view.hasta);
@@ -752,6 +769,12 @@
       if (desde && (!f.fechaKey || f.fechaKey < desde)) return;
       if (hasta && (!f.fechaKey || f.fechaKey > hasta)) return;
       if (statusVal && f.estado !== statusVal) return;
+      if (filtroDesp === 'si' && !f.despachado) return;
+      if (filtroDesp === 'no' && f.despachado) return;
+      if (filtroRec === 'si' && !f.recibido) return;
+      if (filtroRec === 'no' && f.recibido) return;
+      if (filtroNc === 'si' && !f.nc) return;
+      if (filtroNc === 'no' && f.nc) return;
       visibles.push(f);
     });
     view.visibles = visibles;
@@ -1106,6 +1129,9 @@
       '<option value="En proceso"' + (view.status === 'En proceso' ? ' selected' : '') + '>En proceso</option>' +
       '<option value="Pendiente"' + (view.status === 'Pendiente' ? ' selected' : '') + '>Pendiente</option>' +
       '</select></label>' +
+      filtroSiNo('Despachado', 'liqFiltroDesp', view.filtroDesp) +
+      filtroSiNo('Recibido', 'liqFiltroRec', view.filtroRec) +
+      filtroSiNo('Nota de crédito', 'liqFiltroNc', view.filtroNc) +
       '</div>' +
       tablaMonitor() + '</section></section>' +
       '<section class="liq-franja">' +
@@ -2477,7 +2503,7 @@
       syncSelTodos();
       return;
     }
-    if (el.id === 'liqMonitorBuscar' || el.id === 'liqDesde' || el.id === 'liqHasta' || el.id === 'liqStatus') aplicarFiltroMonitor();
+    if (el.id === 'liqMonitorBuscar' || el.id === 'liqDesde' || el.id === 'liqHasta' || el.id === 'liqStatus' || el.id === 'liqFiltroDesp' || el.id === 'liqFiltroRec' || el.id === 'liqFiltroNc') aplicarFiltroMonitor();
   }
 
   function onPaste(ev) {

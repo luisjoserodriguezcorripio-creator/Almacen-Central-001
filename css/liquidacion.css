@@ -356,7 +356,7 @@ body.liq-app.is-monitor .liq-monitor-box {
   font-weight: 600;
   color: var(--liq-ink);
 }
-.liq-historial .liq-desp-cols { width: max(100%, 100.7rem); }
+.liq-historial .liq-desp-cols { width: max(100%, 102.9rem); }
 .liq-historial .liq-desp-cols col:nth-child(1) { width: 2.4rem; }
 .liq-historial .liq-desp-cols col:nth-child(2),
 .liq-historial .liq-desp-cols col:nth-child(3) { width: 11.5rem; }
@@ -368,8 +368,8 @@ body.liq-app.is-monitor .liq-monitor-box {
 .liq-historial .liq-desp-cols col:nth-child(9) { width: 8.8rem; }
 .liq-historial .liq-desp-cols col:nth-child(10) { width: 9rem; }
 .liq-historial .liq-desp-cols col:nth-child(11) { width: 7rem; }
-.liq-historial .liq-desp-cols col:nth-child(12) { width: 4.6rem; }
-.liq-historial .liq-rec-cols { width: max(100%, 68.2rem); }
+.liq-historial .liq-desp-cols col:nth-child(12) { width: 6.8rem; }
+.liq-historial .liq-rec-cols { width: max(100%, 70.4rem); }
 .liq-historial .liq-rec-cols col:nth-child(1) { width: 2.4rem; }
 .liq-historial .liq-rec-cols col:nth-child(2),
 .liq-historial .liq-rec-cols col:nth-child(3) { width: 11.5rem; }
@@ -377,7 +377,7 @@ body.liq-app.is-monitor .liq-monitor-box {
 .liq-historial .liq-rec-cols col:nth-child(5) { width: 10rem; }
 .liq-historial .liq-rec-cols col:nth-child(6) { width: 9.2rem; }
 .liq-historial .liq-rec-cols col:nth-child(7) { width: 7rem; }
-.liq-historial .liq-rec-cols col:nth-child(8) { width: 4.6rem; }
+.liq-historial .liq-rec-cols col:nth-child(8) { width: 6.8rem; }
 .liq-st-verde { color: #047857; font-weight: 700; }
 .liq-st-amarillo { color: #a16207; font-weight: 700; }
 .liq-st-rojo { color: #b91c1c; font-weight: 700; }

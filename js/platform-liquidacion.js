@@ -703,7 +703,7 @@
       pendiente: pendiente,
       noDesp: noDesp,
       cerradas: cerradas,
-      pct: pct.toFixed(1).replace('.', ',') + '%'
+      pct: pct.toFixed(1) + '%'
     };
   }
 

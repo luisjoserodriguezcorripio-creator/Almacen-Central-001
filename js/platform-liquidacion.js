@@ -1616,7 +1616,7 @@
         render();
         return;
       }
-      if (!global.confirm('¿Borrar las ' + elegidas + ' factura(s) seleccionadas? El despacho y la recepción se conservan.')) return;
+      if (!global.confirm('¿Quieres eliminar las facturas seleccionadas?')) return;
       var quitadas = borrarFacturas(true);
       if (!quitadas) {
         say('No hay facturación cargada para borrar.');

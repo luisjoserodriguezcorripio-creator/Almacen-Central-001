@@ -350,28 +350,41 @@ body.liq-app.is-monitor .liq-monitor-box {
   margin-top: 8px;
   overflow: auto;
 }
-.liq-historial .liq-desp-cols { width: 100%; }
-.liq-historial .liq-desp-cols col:nth-child(1) { width: 4%; }
-.liq-historial .liq-desp-cols col:nth-child(2) { width: 10%; }
-.liq-historial .liq-desp-cols col:nth-child(3) { width: 11%; }
-.liq-historial .liq-desp-cols col:nth-child(4) { width: 10%; }
-.liq-historial .liq-desp-cols col:nth-child(5) { width: 12%; }
-.liq-historial .liq-desp-cols col:nth-child(6) { width: 11%; }
-.liq-historial .liq-desp-cols col:nth-child(7) { width: 8%; }
-.liq-historial .liq-desp-cols col:nth-child(8) { width: 7%; }
-.liq-historial .liq-desp-cols col:nth-child(9) { width: 8%; }
-.liq-historial .liq-desp-cols col:nth-child(10) { width: 8%; }
-.liq-historial .liq-desp-cols col:nth-child(11) { width: 7%; }
-.liq-historial .liq-desp-cols col:nth-child(12) { width: 4%; }
-.liq-historial .liq-rec-cols { width: 100%; }
-.liq-historial .liq-rec-cols col:nth-child(1) { width: 5%; }
-.liq-historial .liq-rec-cols col:nth-child(2) { width: 16%; }
-.liq-historial .liq-rec-cols col:nth-child(3) { width: 14%; }
-.liq-historial .liq-rec-cols col:nth-child(4) { width: 18%; }
-.liq-historial .liq-rec-cols col:nth-child(5) { width: 16%; }
-.liq-historial .liq-rec-cols col:nth-child(6) { width: 13%; }
-.liq-historial .liq-rec-cols col:nth-child(7) { width: 10%; }
-.liq-historial .liq-rec-cols col:nth-child(8) { width: 8%; }
+.liq-historial .liq-desp-cols { width: max(100%, 79.2rem); }
+.liq-historial .liq-desp-cols col:nth-child(1) { width: 2.2rem; }
+.liq-historial .liq-desp-cols col:nth-child(2),
+.liq-historial .liq-desp-cols col:nth-child(3) { width: 11.2rem; }
+.liq-historial .liq-desp-cols col:nth-child(4) { width: 6rem; }
+.liq-historial .liq-desp-cols col:nth-child(5) { width: 8rem; }
+.liq-historial .liq-desp-cols col:nth-child(6) { width: 7.5rem; }
+.liq-historial .liq-desp-cols col:nth-child(7) { width: 6.5rem; }
+.liq-historial .liq-desp-cols col:nth-child(8) { width: 5.5rem; }
+.liq-historial .liq-desp-cols col:nth-child(9) { width: 6rem; }
+.liq-historial .liq-desp-cols col:nth-child(10) { width: 6rem; }
+.liq-historial .liq-desp-cols col:nth-child(11) { width: 5.5rem; }
+.liq-historial .liq-desp-cols col:nth-child(12) { width: 3.6rem; }
+.liq-historial .liq-desp-cols td:nth-child(2),
+.liq-historial .liq-desp-cols td:nth-child(3),
+.liq-historial .liq-desp-cols th:nth-child(2),
+.liq-historial .liq-desp-cols th:nth-child(3),
+.liq-historial .liq-rec-cols td:nth-child(2),
+.liq-historial .liq-rec-cols td:nth-child(3),
+.liq-historial .liq-rec-cols th:nth-child(2),
+.liq-historial .liq-rec-cols th:nth-child(3) {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: clip;
+}
+.liq-historial .liq-rec-cols { width: max(100%, 68.6rem); }
+.liq-historial .liq-rec-cols col:nth-child(1) { width: 2.2rem; }
+.liq-historial .liq-rec-cols col:nth-child(2),
+.liq-historial .liq-rec-cols col:nth-child(3) { width: 11.2rem; }
+.liq-historial .liq-rec-cols col:nth-child(4) { width: 12rem; }
+.liq-historial .liq-rec-cols col:nth-child(5) { width: 12rem; }
+.liq-historial .liq-rec-cols col:nth-child(6) { width: 9rem; }
+.liq-historial .liq-rec-cols col:nth-child(7) { width: 6.5rem; }
+.liq-historial .liq-rec-cols col:nth-child(8) { width: 4.5rem; }
 .liq-st-verde { color: #047857; font-weight: 700; }
 .liq-st-amarillo { color: #a16207; font-weight: 700; }
 .liq-st-rojo { color: #b91c1c; font-weight: 700; }

@@ -426,7 +426,6 @@
       '<label>Comentarios<textarea name="comentarios" id="liqComentarios" rows="3">' + esc(draft.comentarios) + '</textarea></label>' +
       '<div class="liq-actions"><button type="submit">Despachar Ruta</button></div>' +
       '</form>' +
-      franjaHistorica('despachador') +
       seccionFacturasCargadas();
   }
 
@@ -470,12 +469,15 @@
   }
 
   function botonesFacturacion() {
-    return '<div class="liq-actions"><a class="liq-link" href="plantilla/base-facturacion.xlsx?v=1" download="base-facturacion.xlsx">Descargar Excel</a>' +
+    var archivo = view.soloDespachadas ? 'base-historica-despachador.xlsx' : 'base-facturacion.xlsx';
+    var version = view.soloDespachadas ? '?v=2' : '?v=1';
+    var nota = view.soloDespachadas ? '' : '<p class="liq-lead">Borrar solo quita las facturas marcadas. El despacho y la recepción quedan guardados, con su usuario, para cuando esas facturas se vuelvan a subir.</p>';
+    return '<div class="liq-actions"><a class="liq-link" href="plantilla/' + archivo + version + '" download="' + archivo + '">Descargar Excel</a>' +
       '<button type="submit" id="liqCargarExcel">Revisar archivo</button>' +
       '<button type="button" data-act="descargar-monitor">Descargar monitor</button>' +
       '<button type="button" class="is-danger" data-act="borrar-facturas">Borrar seleccionadas</button>' +
       '<span class="liq-sel-total" id="liqSelTotal">Seleccionadas: ' + Object.keys(view.marcadas || {}).length.toLocaleString('es-DO') + '</span></div>' +
-      '<p class="liq-lead">Borrar solo quita las facturas marcadas. El despacho y la recepción quedan guardados, con su usuario, para cuando esas facturas se vuelvan a subir.</p>';
+      nota;
   }
 
   function seccionFacturasCargadas() {
@@ -488,7 +490,7 @@
       '<label>Hasta<input id="liqHasta" type="date" value="' + esc(view.hasta) + '"></label>' +
       '</div>' +
       tablaMonitor() +
-      '<form class="liq-form" data-form="excel"><label>Archivo Excel<input type="file" name="archivo" id="liqExcelArchivo" accept=".xlsx,.xls,.csv" required></label>' +
+      '<form class="liq-form" data-form="historico" data-puesto="despachador"><label>Archivo Excel<input type="file" name="archivo" id="liqExcelArchivo" accept=".xlsx,.xls,.csv" required></label>' +
       botonesFacturacion() +
       '<p class="liq-msg" id="liqMsg"></p></form></section>';
   }

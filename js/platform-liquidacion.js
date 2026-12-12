@@ -86,7 +86,7 @@
     catch (e) { return null; }
   }
 
-  function setSession(user) {
+  function setSession(user, acceso) {
     if (!user) {
       global.sessionStorage.removeItem(SESSION);
       return;
@@ -95,7 +95,8 @@
       id: user.id,
       username: user.username,
       name: user.name,
-      role: user.role
+      role: user.role,
+      acceso: acceso || user.role
     }));
   }
 
@@ -104,6 +105,14 @@
     if (!s) return null;
     var user = (state.users || []).filter(function (u) { return u.id === s.id && u.activo !== false; })[0];
     return user || null;
+  }
+
+  function rolActivo() {
+    var user = currentUser();
+    if (!user) return '';
+    var s = session();
+    if (user.role === 'administrador' && s && ROLES[s.acceso]) return s.acceso;
+    return user.role;
   }
 
   function loadLocal() {
@@ -335,7 +344,7 @@
   }
 
   function renderLogin() {
-    return '<p class="liq-lead">Acceso de ' + esc(ROLES[view.role] || '') + '. Entra con el usuario que ya está creado.</p>' +
+    return '<p class="liq-lead">Acceso de ' + esc(ROLES[view.role] || '') + '. Entra con tu usuario. El administrador puede usar el suyo en cualquier acceso.</p>' +
       '<form class="liq-form" data-form="login">' +
       '<label>Usuario<input name="username" required autocomplete="username"></label>' +
       '<label>Contraseña<input name="password" type="password" required autocomplete="current-password"></label>' +
@@ -542,7 +551,7 @@
       return '<tr data-fecha="' + ordenFecha(f.fecha) + '" data-desp="' + (f.despachado ? '1' : '0') + '" data-rec="' + (f.recibido ? '1' : '0') + '"><td>' + esc(f.almacen) + '</td><td>' + esc(f.creadoPor) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.factura) + '</td><td>' + esc(f.ordenVenta) + '</td><td>' + marcaSi(f.despachado) + '</td><td>' + marcaSi(f.recibido) + '</td><td>' + nc + '</td><td>' + semaforo(f.status) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.validador) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.conduce) + '</td><td>' + esc(f.tipoCamion) + '</td><td class="liq-obs">' + esc(f.comentarios) + '</td></tr>';
     }).join('') : '<tr><td colspan="17">Carga el Excel de facturación para ver el detalle.</td></tr>';
     return topbar('Supervisor') +
-      '<section class="liq-monitor-box">' +
+      '<section class="liq-vista"><section class="liq-monitor-box">' +
       '<h2>Monitor de liquidación</h2>' +
       tarjetas +
       '<div class="liq-filtros">' +
@@ -551,8 +560,8 @@
       '<label>Hasta<input id="liqHasta" type="date" value="' + esc(view.hasta) + '"></label>' +
       '</div>' +
       '<div class="liq-table-wrap"><table class="liq-table liq-monitor" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody>' +
-      cuerpo + '</tbody></table></div></section>' +
-      '<section class="liq-panel">' +
+      cuerpo + '</tbody></table></div></section></section>' +
+      '<section class="liq-franja">' +
       '<h2>Facturación del sistema</h2>' +
       '<p class="liq-lead">Carga el Excel al final. Columnas: Almacén, Creado por, Fecha, Factura y Orden de venta.</p>' +
       '<form class="liq-form" data-form="excel"><label>Archivo Excel<input type="file" name="archivo" accept=".xlsx,.xls,.csv" required></label>' +
@@ -607,28 +616,29 @@
       return;
     }
     var user = currentUser();
-    global.document.body.classList.toggle('is-monitor', !!(user && user.role === 'supervisor' && view.screen === 'app'));
+    var rol = rolActivo();
+    global.document.body.classList.toggle('is-monitor', !!(user && rol === 'supervisor' && view.screen === 'app'));
     var html;
     if (!user || view.screen === 'home' || view.screen === 'login') {
       if (view.screen === 'login') html = renderLogin();
       else html = renderHome();
-    } else if (user.role === 'despachador') html = renderDespacho();
-    else if (user.role === 'recibidor') html = renderRecibo();
-    else if (user.role === 'notas_credito') html = renderNotas();
-    else if (user.role === 'supervisor') html = renderSupervisor();
-    else if (user.role === 'administrador') html = renderAdmin();
+    } else if (rol === 'despachador') html = renderDespacho();
+    else if (rol === 'recibidor') html = renderRecibo();
+    else if (rol === 'notas_credito') html = renderNotas();
+    else if (rol === 'supervisor') html = renderSupervisor();
+    else if (rol === 'administrador') html = renderAdmin();
     else html = renderHome();
     app.innerHTML = html;
-    if (user && view.screen === 'app' && (user.role === 'despachador' || user.role === 'recibidor')) {
+    if (user && view.screen === 'app' && (rol === 'despachador' || rol === 'recibidor')) {
       pintarFacturas();
-      if (user.role === 'despachador') cargarValidadores();
+      if (rol === 'despachador') cargarValidadores();
     }
     var scan = global.document.getElementById('liqScan');
     var idc = global.document.getElementById('liqIdc');
-    if (user && user.role === 'despachador' && view.screen === 'app') {
+    if (user && rol === 'despachador' && view.screen === 'app') {
       if (!draft.idc && idc) idc.focus();
       else if (scan) scan.focus();
-    } else if (scan && user && (user.role === 'recibidor' || user.role === 'notas_credito')) scan.focus();
+    } else if (scan && user && (rol === 'recibidor' || rol === 'notas_credito')) scan.focus();
     if (global.document.getElementById('liqMonitor')) aplicarFiltroMonitor();
   }
 
@@ -738,8 +748,7 @@
   }
 
   function esNotas() {
-    var user = currentUser();
-    return !!(user && user.role === 'notas_credito');
+    return rolActivo() === 'notas_credito';
   }
 
   function aplicarNota(valor) {
@@ -771,8 +780,7 @@
   }
 
   function esRecibidor() {
-    var user = currentUser();
-    return !!(user && user.role === 'recibidor');
+    return rolActivo() === 'recibidor';
   }
 
   function facturaOcupada(factura) {
@@ -1030,14 +1038,15 @@
       var un = form.username.value.trim().toLowerCase();
       var pass = hashPass(form.password.value);
       var user = (state.users || []).filter(function (u) {
-        return String(u.username || '').toLowerCase() === un && u.activo !== false && u.role === view.role && u.passwordHash === pass;
+        var mismo = String(u.username || '').toLowerCase() === un && u.activo !== false && u.passwordHash === pass;
+        return mismo && (u.role === view.role || u.role === 'administrador');
       })[0];
       if (!user) {
         say('Usuario o contraseña no coinciden con este acceso.');
         render();
         return;
       }
-      setSession(user);
+      setSession(user, view.role);
       view.screen = 'app';
       say('', true);
       render();

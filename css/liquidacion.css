@@ -279,34 +279,45 @@ body.liq-app {
   border-radius: 12px;
 }
 body.liq-app.is-monitor {
-  height: 100vh;
-  overflow: hidden;
+  min-height: 100vh;
+  overflow: auto;
   display: flex;
   flex-direction: column;
 }
 body.liq-app.is-monitor .liq-topbar { flex: 0 0 auto; }
 body.liq-app.is-monitor .liq-shell {
-  flex: 1;
-  min-height: 0;
+  flex: none;
   width: calc(100% - 12px);
   max-width: none;
-  margin: 6px auto;
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+  margin: 8px auto 20px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  display: block;
+  overflow: visible;
 }
+.liq-vista {
+  background: var(--liq-paper);
+  border: 1px solid var(--liq-line);
+  border-radius: 16px;
+  padding: 10px 12px 12px;
+}
+.liq-franja {
+  margin-top: 14px;
+  background: var(--liq-paper);
+  border: 1px solid var(--liq-line);
+  border-radius: 16px;
+  padding: 16px 18px;
+}
+.liq-franja h2 { margin: 0; font-size: 1rem; }
+.liq-franja .liq-lead { margin-top: 4px; }
 body.liq-app.is-monitor .liq-top { margin-bottom: 6px; }
 body.liq-app.is-monitor .liq-kpis { margin: 6px 0 0; gap: 8px; }
 body.liq-app.is-monitor .liq-kpi { padding: 8px 12px; }
 body.liq-app.is-monitor .liq-kpi strong { font-size: 1.45rem; }
 body.liq-app.is-monitor .liq-filtros { margin: 6px 0 8px; }
 body.liq-app.is-monitor .liq-monitor-box {
-  flex: 1;
-  min-height: 0;
-  margin-bottom: 8px;
-  display: flex;
-  flex-direction: column;
+  margin-bottom: 0;
 }
 body.liq-app.is-monitor .liq-monitor td,
 body.liq-app.is-monitor .liq-monitor th {
@@ -320,13 +331,8 @@ body.liq-app.is-monitor .liq-monitor-box .liq-table-wrap {
   width: 87.4rem;
   max-width: 100%;
   height: 35rem;
-  max-height: calc(100vh - 250px);
+  max-height: none;
   overflow: auto;
-}
-body.liq-app.is-monitor .liq-panel {
-  flex: 0 0 auto;
-  margin-top: 0;
-  padding: 8px 12px;
 }
 .liq-monitor thead th {
   position: sticky;

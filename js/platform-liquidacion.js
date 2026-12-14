@@ -391,7 +391,9 @@
   }
 
   function clavesRango() {
-    var desde = isoAOrden(view.desde) || hoyClave();
+    var hoy = hoyClave();
+    if (!view.desde && !view.hasta) return [hoy];
+    var desde = isoAOrden(view.desde) || hoy;
     var hasta = isoAOrden(view.hasta) || desde;
     if (desde > hasta) {
       var swap = desde;
@@ -409,6 +411,7 @@
       cursor.setDate(cursor.getDate() + 1);
       guard += 1;
     }
+    if (out.indexOf(hoy) < 0) out.push(hoy);
     return out;
   }
 
@@ -472,6 +475,17 @@
     clavesRango().forEach(function (dia) {
       jobs.push(pullDia(bridge, dia, dia === hoyClave()));
     });
+    if (!view.historialListo) {
+      jobs.push(Promise.all(['despachos', 'recibos', 'notas'].map(function (tipo) {
+        return bridge.pull(PATH + '/' + tipo, 120000).then(function (data) {
+          var lista = asList(data);
+          if (lista.length) mezclarLista(tipo, lista);
+          return lista.length;
+        });
+      })).then(function (cantidades) {
+        if (cantidades.some(function (n) { return n > 0; })) view.historialListo = true;
+      }));
+    }
     if (rolActivo() === 'supervisor' && !view.archivoListo) {
       jobs.push(Promise.all(['facturas', 'despachos', 'recibos', 'notas'].map(function (tipo) {
         return bridge.pull(PATH + '/' + tipo, 120000).then(function (data) {
@@ -792,12 +806,8 @@
     var nota = !!view.soloNotas;
     var titulo = nota ? 'Notas de Crédito' : (recibo ? 'Facturas recibidas' : 'Facturas despachadas');
     var texto = view.cargaFallo
-      ? 'El historial todavía no llegó. Espera un momento o pulsa Reintentar.'
-      : (nota
-        ? 'Notas del día elegido, de todos los usuarios.'
-        : (recibo
-          ? 'Facturas recibidas del día elegido, de todos los usuarios.'
-          : 'Facturas despachadas del día elegido, de todos los usuarios.'));
+      ? 'El historial todavía no llegó.'
+      : 'Todos los usuarios. Con fechas ves ese día y lo de hoy. Sin fechas ves todo. Los registros se quedan.';
     var excel = '';
     if (view.cargaFallo) {
       excel = '<div class="liq-actions"><button type="button" data-act="reintentar">Reintentar</button></div>';
@@ -1069,14 +1079,17 @@
       hasta = swap;
     }
     var hoyKey = ordenFecha(ahoraLocal().fecha);
+    var sinFecha = !desde && !hasta;
     var visibles = [];
     filasActivas().forEach(function (f) {
       if (busca && !(view.recienRecibo && view.recienRecibo[f.factura]) && f.busca.indexOf(busca) < 0) return;
       var recien = !!(view.soloRecibidas && view.recienRecibo && view.recienRecibo[f.factura]);
-      var fuera = false;
-      if (desde && (!f.fechaKey || f.fechaKey < desde)) fuera = true;
-      if (hasta && (!f.fechaKey || f.fechaKey > hasta)) fuera = true;
-      if (fuera && !recien && !((view.soloDespachadas || view.soloRecibidas || view.soloNotas) && f.fechaKey === hoyKey)) return;
+      if (!sinFecha) {
+        var fuera = false;
+        if (desde && (!f.fechaKey || f.fechaKey < desde)) fuera = true;
+        if (hasta && (!f.fechaKey || f.fechaKey > hasta)) fuera = true;
+        if (fuera && !recien && !((view.soloDespachadas || view.soloRecibidas || view.soloNotas) && f.fechaKey === hoyKey)) return;
+      }
       if (statusVal && f.estado !== statusVal) return;
       if (filtroDesp === 'si' && !f.despachado) return;
       if (filtroDesp === 'no' && f.despachado) return;

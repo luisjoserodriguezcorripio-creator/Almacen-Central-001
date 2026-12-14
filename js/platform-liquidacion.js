@@ -472,6 +472,7 @@
       '<p class="liq-msg" id="liqIdcMsg"></p>' +
       '<label>Factura<input name="scan" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escanea la siguiente factura" value="' + esc(draft.facturaPendiente || '') + '"></label>' +
       '<div class="liq-chips" id="liqChips">' + chips + '</div>' +
+      '<div id="liqRetorno"></div>' +
       '<label>Validador<select name="validador" id="liqValidador" required>' + opcionesValidador(draft.validador) + '</select></label>' +
       '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" autocomplete="off" placeholder="Escribe el nombre" required></label>' +
       '<div class="liq-suggest" id="liqChoferList"></div>' +
@@ -925,7 +926,7 @@
           cedula: d.cedula || '',
           conduce: d.conduce || '',
           tipoCamion: d.tipoCamion || '',
-          comentarios: d.comentarios || '',
+          comentarios: (item && item.comentario) || d.comentarios || '',
           fecha: fecha,
           fechaKey: ordenFecha(fecha),
           hora: String((item && item.hora) || d.hora || ''),
@@ -1260,6 +1261,7 @@
       pintarFacturas();
       if (rol === 'despachador') {
         pintarIdcs();
+        pintarRetorno();
         cargarValidadores();
       }
     }
@@ -1568,6 +1570,108 @@
     return nuevas;
   }
 
+  function facturaGuardada(desp, numero) {
+    var anterior = (desp && desp.facturas || []).filter(function (f) {
+      return normFactura(typeof f === 'string' ? f : f && f.numero) === numero;
+    })[0];
+    if (anterior && typeof anterior !== 'string') {
+      return {
+        numero: numero,
+        fecha: anterior.fecha || '',
+        hora: anterior.hora || '',
+        comentario: anterior.comentario || '',
+        retorno: !!anterior.retorno
+      };
+    }
+    return { numero: numero };
+  }
+
+  function hoyCampo() {
+    var d = new Date();
+    var mes = d.getMonth() + 1;
+    var dia = d.getDate();
+    return d.getFullYear() + '-' + (mes < 10 ? '0' : '') + mes + '-' + (dia < 10 ? '0' : '') + dia;
+  }
+
+  function fechaDesdeCampo(iso) {
+    var partes = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!partes) return '';
+    return partes[3] + '/' + partes[2] + '/' + partes[1];
+  }
+
+  function despachoConFactura(factura) {
+    var hits = (state.despachos || []).filter(function (d) {
+      return d && !d.deleted && facturasDe(d).indexOf(factura) >= 0;
+    });
+    hits.sort(function (a, b) {
+      return String(a.updatedAt || '') < String(b.updatedAt || '') ? 1 : -1;
+    });
+    return hits[0];
+  }
+
+  function pintarRetorno() {
+    var box = global.document.getElementById('liqRetorno');
+    if (!box) return;
+    var p = draft.retorno;
+    if (!p) {
+      box.innerHTML = '';
+      return;
+    }
+    if (!p.confirmado) {
+      box.innerHTML = '<div class="liq-panel"><p class="liq-lead">La factura ' + esc(p.factura) + ' ya está registrada. ¿Es un retorno?</p><div class="liq-actions"><button type="button" data-act="retorno-si">Sí, es retorno</button><button type="button" class="is-ghost" data-act="retorno-no">No</button></div></div>';
+      return;
+    }
+    box.innerHTML = '<div class="liq-panel"><p class="liq-lead">Retorno de ' + esc(p.factura) + '. Actualiza la fecha de salida y escribe el comentario.</p><label>Fecha de salida<input type="date" id="liqRetornoFecha" value="' + esc(p.fecha || hoyCampo()) + '"></label><label>Comentario<textarea id="liqRetornoComentario" rows="2" placeholder="Escribe el comentario del retorno">' + esc(p.comentario || '') + '</textarea></label><div class="liq-actions"><button type="button" data-act="retorno-guardar">Guardar retorno</button><button type="button" class="is-ghost" data-act="retorno-no">Cancelar</button></div></div>';
+  }
+
+  function preguntarRetorno(factura) {
+    if (draft.retorno && draft.retorno.confirmado && draft.retorno.factura !== factura) {
+      say('Termina el retorno de ' + draft.retorno.factura + ' antes de registrar otra factura.');
+      return;
+    }
+    draft.retorno = { factura: factura, confirmado: false, fecha: hoyCampo(), comentario: '' };
+    pintarRetorno();
+  }
+
+  function guardarRetorno() {
+    var p = draft.retorno;
+    if (!p || !p.confirmado) return;
+    var fechaEl = global.document.getElementById('liqRetornoFecha');
+    var comentarioEl = global.document.getElementById('liqRetornoComentario');
+    var fechaIso = fechaEl ? fechaEl.value : p.fecha;
+    var comentario = comentarioEl ? comentarioEl.value.trim() : '';
+    var fecha = fechaDesdeCampo(fechaIso);
+    if (!fecha) {
+      say('Elige la fecha de salida del retorno.');
+      pintarFacturas();
+      return;
+    }
+    if (!comentario) {
+      say('Escribe el comentario del retorno.');
+      pintarFacturas();
+      return;
+    }
+    var desp = despachoConFactura(p.factura);
+    if (!desp) {
+      say('No se encontró el despacho de esa factura.');
+      pintarFacturas();
+      return;
+    }
+    var marca = ahoraLocal();
+    desp.facturas = (desp.facturas || []).map(function (item) {
+      var numero = normFactura(typeof item === 'string' ? item : item && item.numero);
+      if (numero !== p.factura) return typeof item === 'string' ? { numero: numero } : item;
+      return { numero: numero, fecha: fecha, hora: marca.hora, comentario: comentario, retorno: true };
+    });
+    desp.updatedAt = nowIso();
+    view.despSucio = true;
+    view.monitorSucio = true;
+    audit('retorno', p.factura + ' · ' + fecha + ' · ' + comentario);
+    draft.retorno = null;
+    say('Retorno guardado. Se actualizó la fecha de salida de ' + p.factura + '.', true);
+    commit();
+  }
+
   function facturaEnCargas(factura) {
     return (draft.cargas || []).some(function (c) {
       return c.facturas.indexOf(factura) >= 0;
@@ -1575,27 +1679,35 @@
   }
 
   function sumarDespacho(lista) {
-    if (!draft.idcActivo) {
-      say('Primero agrega el ID de carga. Las facturas entran en ese IDC.');
-      return 0;
-    }
-    var carga = cargaDe(draft.idcActivo);
-    var destino = carga ? carga.facturas : draft.facturas;
     var nuevas = 0;
     var repetidas = 0;
+    var ocupadas = [];
+    var sinIdc = false;
     lista.forEach(function (factura) {
       factura = normFactura(factura);
       if (!factura) return;
-      if (facturaEnCargas(factura) || facturaOcupada(factura)) {
+      if (facturaEnCargas(factura)) {
         repetidas += 1;
         return;
       }
+      if (facturaOcupada(factura)) {
+        ocupadas.push(factura);
+        return;
+      }
+      if (!draft.idcActivo) {
+        sinIdc = true;
+        return;
+      }
+      var carga = cargaDe(draft.idcActivo);
+      var destino = carga ? carga.facturas : draft.facturas;
       destino.push(factura);
+      draft.facturas = destino;
+      if (carga) carga.facturas = destino;
       nuevas += 1;
     });
-    draft.facturas = destino;
-    if (carga) carga.facturas = destino;
-    if (nuevas) say(nuevas > 1 ? 'Facturas registradas.' : 'Factura registrada.', true);
+    if (ocupadas.length) preguntarRetorno(ocupadas[0]);
+    else if (sinIdc && !nuevas) say('Primero agrega el ID de carga. Las facturas entran en ese IDC.');
+    else if (nuevas) say(nuevas > 1 ? 'Facturas registradas.' : 'Factura registrada.', true);
     else if (repetidas) say('Esta factura ya ha sido registrada.');
     pintarFacturas();
     return nuevas;
@@ -1741,7 +1853,7 @@
         facturasDe(prev).forEach(function (f) {
           if (facturas.indexOf(f) < 0) facturas.push(f);
         });
-        prev.facturas = facturas.map(function (numero) { return { numero: numero }; });
+        prev.facturas = facturas.map(function (numero) { return facturaGuardada(prev, numero); });
         prev.validador = draft.validador;
         prev.chofer = draft.chofer;
         prev.compania = draft.compania;
@@ -2382,6 +2494,31 @@
       imprimirConstancia();
       return;
     }
+    if (act === 'retorno-si') {
+      if (!draft.retorno) return;
+      draft.retorno.confirmado = true;
+      draft.retorno.fecha = draft.retorno.fecha || hoyCampo();
+      pintarRetorno();
+      var fechaRet = global.document.getElementById('liqRetornoFecha');
+      if (fechaRet) fechaRet.focus();
+      return;
+    }
+    if (act === 'retorno-no') {
+      draft.retorno = null;
+      say('No es retorno. Esta factura no se puede registrar de nuevo.');
+      pintarRetorno();
+      pintarFacturas();
+      var scanNo = global.document.getElementById('liqScan');
+      if (scanNo) {
+        scanNo.value = '';
+        scanNo.focus();
+      }
+      return;
+    }
+    if (act === 'retorno-guardar') {
+      guardarRetorno();
+      return;
+    }
     if (act === 'home') {
       view.screen = 'home';
       say('');
@@ -2940,6 +3077,8 @@
       else if (esRecibidor()) tomarEscaneoRecibo(el);
       else if (rolActivo() === 'despachador') tomarEscaneoDespacho(el);
     }
+    if (el.id === 'liqRetornoFecha' && draft.retorno) draft.retorno.fecha = el.value;
+    if (el.id === 'liqRetornoComentario' && draft.retorno) draft.retorno.comentario = el.value;
     if (el.name === 'idc') {
       if (el.readOnly) {
         draft.idc = el.value;

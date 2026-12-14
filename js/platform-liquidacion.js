@@ -181,6 +181,11 @@
     return String(username || '');
   }
 
+  function esJefe() {
+    var user = currentUser();
+    return !!(user && (user.role === 'administrador' || user.role === 'supervisor'));
+  }
+
   function puedeEntrar(user, puerta) {
     if (!user || user.activo === false) return false;
     if (user.role === puerta || user.role === 'administrador') return true;
@@ -575,6 +580,10 @@
       descarga = 'Descargar despachos';
     }
     var nota = (view.soloDespachadas || view.soloRecibidas) ? '' : '<p class="liq-lead">Borrar solo quita las facturas marcadas. El despacho y la recepción quedan guardados, con su usuario, para cuando esas facturas se vuelvan a subir.</p>';
+    if (!esJefe()) {
+      var propio = view.soloRecibidas ? 'Descargar recibo' : 'Descargar despacho';
+      return '<div class="liq-actions"><button type="button" data-act="descargar-monitor">' + propio + '</button></div>';
+    }
     return '<div class="liq-actions"><a class="liq-link" href="plantilla/' + archivo + version + '" download="' + archivo + '">Descargar Excel</a>' +
       '<button type="submit" id="liqCargarExcel">Revisar archivo</button>' +
       '<button type="button" data-act="descargar-monitor">' + descarga + '</button>' +
@@ -592,9 +601,14 @@
       : (recibo
         ? 'Facturas del día filtrado, de todos los usuarios. Cada fila muestra quién la recibió.'
         : 'Facturas del día filtrado, de todos los usuarios. Cada fila muestra quién la despachó.');
-    var excel = nota ? '' : '<form class="liq-form" data-form="historico" data-puesto="' + (recibo ? 'recibidor' : 'despachador') + '"><label>Archivo Excel<input type="file" name="archivo" id="liqExcelArchivo" accept=".xlsx,.xls,.csv" required></label>' +
-      botonesFacturacion() +
-      '<p class="liq-msg" id="liqMsg"></p></form>';
+    var excel = '';
+    if (!nota && esJefe()) {
+      excel = '<form class="liq-form" data-form="historico" data-puesto="' + (recibo ? 'recibidor' : 'despachador') + '"><label>Archivo Excel<input type="file" name="archivo" id="liqExcelArchivo" accept=".xlsx,.xls,.csv" required></label>' +
+        botonesFacturacion() +
+        '<p class="liq-msg" id="liqMsg"></p></form>';
+    } else if (!nota) {
+      excel = botonesFacturacion();
+    }
     return '<section class="liq-franja liq-historial">' +
       '<h2>' + titulo + '</h2>' +
       '<p class="liq-lead">' + texto + ' Cantidad: <strong id="liqDespCount">0</strong>.</p>' +
@@ -2532,6 +2546,13 @@
       commit();
       return;
     }
+    if (kind === 'historico' || kind === 'excel') {
+      if (!esJefe()) {
+        say('Solo el administrador y el supervisor pueden cargar o borrar archivos.');
+        render();
+        return;
+      }
+    }
     if (kind === 'historico') {
       var historico = form.archivo.files && form.archivo.files[0];
       var puesto = form.getAttribute('data-puesto');
@@ -2805,6 +2826,7 @@
       return;
     }
     if (act === 'confirmar-excel') {
+      if (!esJefe()) return;
       if (!view.preview || !view.preview.validas.length) return;
       aplicarFacturacion(view.preview.validas, view.preview.archivo);
       say('Facturación cargada. El historial de despacho y recepción se mantiene.', true);
@@ -2816,6 +2838,7 @@
       return;
     }
     if (act === 'borrar-facturas') {
+      if (!esJefe()) return;
       var elegidas = Object.keys(view.marcadas || {}).length;
       if (!elegidas) {
         say('Selecciona al menos una factura.');

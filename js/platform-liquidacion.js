@@ -307,6 +307,9 @@
       if (remote && firmaEstado(remote) !== firmaEstado(state)) {
         state = mergeState(remote, state);
         view.monitorSucio = true;
+        view.despSucio = true;
+        view.recSucio = true;
+        view.notSucio = true;
         persistLocal();
         reconstruirChoferes();
         absorberChoferesHistoricos();
@@ -492,11 +495,6 @@
   function prepararDia() {
     if (view.diaListo) return;
     view.diaListo = true;
-    if (!view.desde && !view.hasta) {
-      var hoy = hoyCampo();
-      view.desde = hoy;
-      view.hasta = hoy;
-    }
   }
 
   function renderDespacho() {
@@ -615,10 +613,10 @@
     var nota = !!view.soloNotas;
     var titulo = nota ? 'Notas de Crédito' : (recibo ? 'Facturas recibidas' : 'Facturas despachadas');
     var texto = nota
-      ? 'Notas del día filtrado, de todos los usuarios. Cada fila muestra quién la registró.'
+      ? 'Todas las notas de todos los usuarios. Usa Desde y Hasta para ver un día.'
       : (recibo
-        ? 'Facturas del día filtrado, de todos los usuarios. Cada fila muestra quién la recibió.'
-        : 'Facturas del día filtrado, de todos los usuarios. Cada fila muestra quién la despachó.');
+        ? 'Todas las facturas recibidas, de todos los usuarios. Usa Desde y Hasta para ver un día.'
+        : 'Todas las facturas despachadas, de todos los usuarios. Usa Desde y Hasta para ver un día.');
     var excel = '';
     if (!nota && esJefe()) {
       excel = '<form class="liq-form" data-form="historico" data-puesto="' + (recibo ? 'recibidor' : 'despachador') + '"><label>Archivo Excel<input type="file" name="archivo" id="liqExcelArchivo" accept=".xlsx,.xls,.csv" required></label>' +
@@ -968,7 +966,7 @@
     var total = filas.length;
     var span = view.soloNotas ? 10 : (view.soloRecibidas ? 9 : (view.soloDespachadas ? 13 : 19));
     if (!total) {
-      body.innerHTML = '<tr><td colspan="' + span + '">' + ((view.soloDespachadas || view.soloRecibidas || view.soloNotas) ? '0' : 'Carga el Excel de facturación para ver el detalle.') + '</td></tr>';
+      body.innerHTML = '<tr><td colspan="' + span + '">' + ((view.soloDespachadas || view.soloRecibidas || view.soloNotas) ? 'Sin registros.' : 'Carga el Excel de facturación para ver el detalle.') + '</td></tr>';
       view.ventana = null;
       syncSelTodos();
       return;

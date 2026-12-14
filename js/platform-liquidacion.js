@@ -488,7 +488,9 @@
       pullBusy = false;
       view.cargaFallo = false;
       reconstruirChoferes();
-      if (first || firmaEstado(state) !== antes) render();
+      if (escribiendo()) {
+        if (global.document.getElementById('liqMonitor')) aplicarFiltroMonitor();
+      } else if (first || firmaEstado(state) !== antes) render();
     }, function () {
       cloudReady = true;
       pullBusy = false;
@@ -1188,6 +1190,40 @@
     catch (e) { el.focus(); }
   }
 
+  function campoActivo() {
+    var el = global.document.activeElement;
+    if (!el || !app || !app.contains(el)) return null;
+    var tag = el.tagName;
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') return null;
+    return {
+      id: el.id || '',
+      name: el.name || '',
+      start: el.selectionStart,
+      end: el.selectionEnd
+    };
+  }
+
+  function restaurarCampo(prev) {
+    if (!prev) return false;
+    var el = prev.id ? global.document.getElementById(prev.id) : null;
+    if (!el && prev.name) el = app.querySelector('[name="' + prev.name + '"]');
+    if (!el) return false;
+    focoSinMover(el);
+    if (typeof prev.start === 'number' && el.setSelectionRange) {
+      try {
+        var largo = String(el.value || '').length;
+        var start = Math.min(prev.start, largo);
+        var end = Math.min(typeof prev.end === 'number' ? prev.end : start, largo);
+        el.setSelectionRange(start, end);
+      } catch (e) { /* un select no tiene cursor */ }
+    }
+    return true;
+  }
+
+  function escribiendo() {
+    return !!campoActivo();
+  }
+
   function filasDespacho() {
     if (view.despFilas && !view.despSucio && view.despSrc === state.despachos) return view.despFilas;
     var porFactura = {};
@@ -1616,6 +1652,7 @@
     var tablaPrevia = global.document.getElementById('liqMonitorWrap');
     var tablaY = tablaPrevia ? tablaPrevia.scrollTop : 0;
     var tablaX = tablaPrevia ? tablaPrevia.scrollLeft : 0;
+    var foco = campoActivo();
     app.innerHTML = html;
     var tablaNueva = global.document.getElementById('liqMonitorWrap');
     if (tablaNueva && !verNuevo) {
@@ -1632,12 +1669,12 @@
     }
     var scan = global.document.getElementById('liqScan');
     var idc = global.document.getElementById('liqIdc');
-    if (user && rol === 'despachador' && view.screen === 'app') {
-      if (idc && !idcListo(draft.idc) && !(draft.cargas && draft.cargas.length)) {
-        focoSinMover(idc);
-        if (idc.setSelectionRange) idc.setSelectionRange(idc.value.length, idc.value.length);
-      } else focoSinMover(scan);
-    } else if (scan && user && (rol === 'recibidor' || rol === 'notas_credito')) focoSinMover(scan);
+    if (!restaurarCampo(foco)) {
+      if (user && rol === 'despachador' && view.screen === 'app') {
+        if (idc && !idcListo(draft.idc) && !(draft.cargas && draft.cargas.length)) focoSinMover(idc);
+        else focoSinMover(scan);
+      } else if (scan && user && (rol === 'recibidor' || rol === 'notas_credito')) focoSinMover(scan);
+    }
     if (global.document.getElementById('liqMonitor')) aplicarFiltroMonitor();
     if (verNuevo) {
       view.verHistorial = false;

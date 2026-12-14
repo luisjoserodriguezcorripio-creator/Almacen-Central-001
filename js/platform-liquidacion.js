@@ -530,6 +530,7 @@
       '<label>Compañía transportista<input name="compania" id="liqCompania" value="' + esc(draft.compania) + '" autocomplete="off" placeholder="Se completa sola o escríbela"></label>' +
       '<label>Cédula<input name="cedula" id="liqCedula" value="' + esc(draft.cedula) + '" autocomplete="off" placeholder="Se completa sola o escríbela"></label>' +
       '<div class="liq-actions"><button type="submit">Registrar recepción</button><button type="button" class="is-ghost" data-act="imprimir-constancia">Imprimir constancia</button></div>' +
+      '<p class="liq-msg" id="liqMsg"></p>' +
       '</form>' +
       seccionHistorial();
   }
@@ -852,11 +853,12 @@
     var hoyKey = ordenFecha(ahoraLocal().fecha);
     var visibles = [];
     filasActivas().forEach(function (f) {
-      if (busca && f.busca.indexOf(busca) < 0) return;
+      if (busca && !(view.recienRecibo && view.recienRecibo[f.factura]) && f.busca.indexOf(busca) < 0) return;
+      var recien = !!(view.soloRecibidas && view.recienRecibo && view.recienRecibo[f.factura]);
       var fuera = false;
       if (desde && (!f.fechaKey || f.fechaKey < desde)) fuera = true;
       if (hasta && (!f.fechaKey || f.fechaKey > hasta)) fuera = true;
-      if (fuera && !((view.soloDespachadas || view.soloRecibidas || view.soloNotas) && f.fechaKey === hoyKey)) return;
+      if (fuera && !recien && !((view.soloDespachadas || view.soloRecibidas || view.soloNotas) && f.fechaKey === hoyKey)) return;
       if (statusVal && f.estado !== statusVal) return;
       if (filtroDesp === 'si' && !f.despachado) return;
       if (filtroDesp === 'no' && f.despachado) return;
@@ -902,7 +904,8 @@
         '<td>' + esc(f.fecha) + '</td><td>' + esc(f.hora) + '</td><td>' + esc(f.usuario) + '</td></tr>';
     }
     if (view.soloRecibidas) {
-      return '<tr data-factura="' + esc(f.factura) + '">' +
+      var nueva = view.recienRecibo && view.recienRecibo[f.factura] ? ' class="is-nueva"' : '';
+      return '<tr data-factura="' + esc(f.factura) + '"' + nueva + '>' +
         '<td class="liq-sel"><input type="checkbox" class="liq-marca" data-factura="' + esc(f.factura) + '" aria-label="Seleccionar"' + marcada + '></td>' +
         '<td>' + esc(f.factura) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.hora) + '</td><td>' + esc(f.usuario) + '</td></tr>';
     }
@@ -1056,6 +1059,9 @@
       row.busca = fold([row.factura, row.idc, row.chofer, row.compania, row.cedula, row.fecha, row.hora, row.usuario].join(' '));
     });
     filas.sort(function (a, b) {
+      var ar = view.recienRecibo && view.recienRecibo[a.factura] ? 1 : 0;
+      var br = view.recienRecibo && view.recienRecibo[b.factura] ? 1 : 0;
+      if (ar !== br) return br - ar;
       if (a.fechaKey !== b.fechaKey) return a.fechaKey < b.fechaKey ? 1 : -1;
       return a.factura < b.factura ? -1 : 1;
     });
@@ -1406,8 +1412,9 @@
     if (global.document.getElementById('liqMonitor')) aplicarFiltroMonitor();
     if (verNuevo) {
       view.verHistorial = false;
-      var historial = global.document.querySelector('.liq-historial');
-      if (historial && historial.scrollIntoView) historial.scrollIntoView({ block: 'start' });
+      var aviso = global.document.getElementById('liqMsg');
+      var destino = aviso && aviso.textContent ? aviso : global.document.querySelector('.liq-historial');
+      if (destino && destino.scrollIntoView) destino.scrollIntoView({ block: 'start' });
     } else if (paginaY || paginaX) global.scrollTo(paginaX, paginaY);
   }
 
@@ -2077,7 +2084,6 @@
     view.recSucio = true;
     view.monitorSucio = true;
     var user = currentUser();
-    var cantidad = draft.facturas.length;
     var momento = ahoraLocal();
     draft.facturas.forEach(function (factura) {
       state.recibos.push({
@@ -2095,12 +2101,17 @@
       });
     });
     audit('recibo', normIdc(draft.idc) + ' · ' + draft.chofer + ' · ' + draft.facturas.join(', '));
+    var guardadas = draft.facturas.slice();
     draft.facturas = [];
     draft.idc = '';
     draft.chofer = '';
     draft.compania = '';
     draft.cedula = '';
-    say(cantidad === 1 ? 'Recepción registrada.' : cantidad + ' recepciones registradas.', true);
+    view.recienRecibo = {};
+    guardadas.forEach(function (factura) { view.recienRecibo[factura] = true; });
+    say(guardadas.length === 1
+      ? 'Factura ' + guardadas[0] + ' recibida y guardada.'
+      : guardadas.length + ' facturas recibidas y guardadas: ' + guardadas.join(', ') + '.', true);
     view.verHistorial = true;
     commit();
   }

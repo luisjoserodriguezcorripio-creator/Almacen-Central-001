@@ -194,7 +194,8 @@ body.liq-app {
 }
 .liq-msg { margin: 0; font-size: 0.88rem; }
 .liq-msg.is-err { color: #b91c1c; }
-.liq-msg.is-ok { color: #0f766e; }
+.liq-msg.is-ok { color: #0f766e; font-weight: 700; }
+.liq-monitor tr.is-nueva td { background: #e6f4f2; }
 .liq-table-wrap { overflow: auto; overflow-anchor: none; margin-top: 14px; }
 .liq-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
 .liq-table th, .liq-table td {

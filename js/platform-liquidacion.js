@@ -71,16 +71,21 @@
     return new Date().toISOString();
   }
 
-  function ahoraLocal() {
-    var d = new Date();
+  function fechaLocalDeIso(iso) {
+    var d = new Date(iso);
+    if (!iso || isNaN(d.getTime())) return null;
     var dia = d.getDate();
     var mes = d.getMonth() + 1;
-    var h = d.getHours();
-    var m = d.getMinutes();
     return {
       fecha: (dia < 10 ? '0' : '') + dia + '/' + (mes < 10 ? '0' : '') + mes + '/' + d.getFullYear(),
-      hora: (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m
+      hora: (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes(),
+      key: String(d.getFullYear()) + (mes < 10 ? '0' : '') + mes + (dia < 10 ? '0' : '') + dia
     };
+  }
+
+  function ahoraLocal() {
+    var local = fechaLocalDeIso(new Date().toISOString());
+    return { fecha: local.fecha, hora: local.hora };
   }
 
   function normFactura(s) {
@@ -466,6 +471,14 @@
   function renderDespacho() {
     view.soloDespachadas = true;
     view.soloRecibidas = false;
+    if (!view.diaDespacho) {
+      view.diaDespacho = true;
+      if (!view.desde && !view.hasta) {
+        var hoy = hoyCampo();
+        view.desde = hoy;
+        view.hasta = hoy;
+      }
+    }
     var chips = draft.facturas.map(function (f) {
       return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
     }).join('');
@@ -564,7 +577,7 @@
     var recibo = !!view.soloRecibidas;
     return '<section class="liq-franja liq-historial">' +
       '<h2>' + (recibo ? 'Facturas recibidas' : 'Facturas despachadas') + '</h2>' +
-      '<p class="liq-lead">' + (recibo ? 'Solo las facturas que ya se recibieron.' : 'Solo las facturas que ya se despacharon.') + ' Cantidad: <strong id="liqDespCount">0</strong>.</p>' +
+      '<p class="liq-lead">' + (recibo ? 'Solo las facturas que ya se recibieron.' : 'Facturas del día filtrado y las registradas hoy. El historial se completa con cada ruta despachada.') + ' Cantidad: <strong id="liqDespCount">0</strong>.</p>' +
       '<div class="liq-filtros">' +
       '<label class="liq-buscar">Buscar<input id="liqMonitorBuscar" type="search" autocomplete="off" placeholder="Factura, IDC, chofer…" value="' + esc(view.q) + '"></label>' +
       '<label>Desde<input id="liqDesde" type="date" value="' + esc(view.desde) + '"></label>' +
@@ -819,11 +832,14 @@
       desde = hasta;
       hasta = swap;
     }
+    var hoyKey = ordenFecha(ahoraLocal().fecha);
     var visibles = [];
     filasActivas().forEach(function (f) {
       if (busca && f.busca.indexOf(busca) < 0) return;
-      if (desde && (!f.fechaKey || f.fechaKey < desde)) return;
-      if (hasta && (!f.fechaKey || f.fechaKey > hasta)) return;
+      var fuera = false;
+      if (desde && (!f.fechaKey || f.fechaKey < desde)) fuera = true;
+      if (hasta && (!f.fechaKey || f.fechaKey > hasta)) fuera = true;
+      if (fuera && !(view.soloDespachadas && f.fechaKey === hoyKey)) return;
       if (statusVal && f.estado !== statusVal) return;
       if (filtroDesp === 'si' && !f.despachado) return;
       if (filtroDesp === 'no' && f.despachado) return;
@@ -935,6 +951,16 @@
         if (previo && (previo.updatedAt || '') > (d.updatedAt || '')) return;
         var fechaRaw = (item && item.fecha) || d.fecha || '';
         var fecha = fechaVisible(fechaRaw);
+        var fechaKey = ordenFecha(fecha);
+        var hora = String((item && item.hora) || d.hora || '');
+        if (!fecha || fechaKey === '00000000') {
+          var local = fechaLocalDeIso(d.at || d.updatedAt || '');
+          if (local) {
+            fecha = local.fecha;
+            fechaKey = local.key;
+            if (!hora) hora = local.hora;
+          }
+        }
         porFactura[factura] = {
           updatedAt: d.updatedAt || '',
           factura: factura,
@@ -947,8 +973,8 @@
           tipoCamion: d.tipoCamion || '',
           comentarios: (item && item.comentario) || d.comentarios || '',
           fecha: fecha,
-          fechaKey: ordenFecha(fecha),
-          hora: String((item && item.hora) || d.hora || ''),
+          fechaKey: fechaKey,
+          hora: hora,
           usuario: nombreUsuario(d.usuario),
           despachado: true
         };
@@ -1279,12 +1305,13 @@
     else html = renderHome();
     var paginaY = global.scrollY || global.document.documentElement.scrollTop || 0;
     var paginaX = global.scrollX || global.document.documentElement.scrollLeft || 0;
+    var verNuevo = !!view.verHistorial;
     var tablaPrevia = global.document.getElementById('liqMonitorWrap');
     var tablaY = tablaPrevia ? tablaPrevia.scrollTop : 0;
     var tablaX = tablaPrevia ? tablaPrevia.scrollLeft : 0;
     app.innerHTML = html;
     var tablaNueva = global.document.getElementById('liqMonitorWrap');
-    if (tablaNueva) {
+    if (tablaNueva && !verNuevo) {
       tablaNueva.scrollTop = tablaY;
       tablaNueva.scrollLeft = tablaX;
     }
@@ -1305,7 +1332,11 @@
       } else focoSinMover(scan);
     } else if (scan && user && (rol === 'recibidor' || rol === 'notas_credito')) focoSinMover(scan);
     if (global.document.getElementById('liqMonitor')) aplicarFiltroMonitor();
-    if (paginaY || paginaX) global.scrollTo(paginaX, paginaY);
+    if (verNuevo) {
+      view.verHistorial = false;
+      var historial = global.document.querySelector('.liq-historial');
+      if (historial && historial.scrollIntoView) historial.scrollIntoView({ block: 'start' });
+    } else if (paginaY || paginaX) global.scrollTo(paginaX, paginaY);
   }
 
   function pintarFacturas() {
@@ -1602,20 +1633,23 @@
     return nuevas;
   }
 
-  function facturaGuardada(desp, numero) {
+  function facturaGuardada(desp, numero, momento) {
     var anterior = (desp && desp.facturas || []).filter(function (f) {
       return normFactura(typeof f === 'string' ? f : f && f.numero) === numero;
     })[0];
+    var fecha = momento ? momento.fecha : '';
+    var hora = momento ? momento.hora : '';
     if (anterior && typeof anterior !== 'string') {
       return {
         numero: numero,
-        fecha: anterior.fecha || '',
-        hora: anterior.hora || '',
+        fecha: anterior.fecha || fecha,
+        hora: anterior.hora || hora,
         comentario: anterior.comentario || '',
         retorno: !!anterior.retorno
       };
     }
-    return { numero: numero };
+    if (anterior && typeof anterior === 'string') return { numero: numero, fecha: fecha, hora: hora };
+    return { numero: numero, fecha: fecha, hora: hora };
   }
 
   function hoyCampo() {
@@ -1886,6 +1920,7 @@
     view.monitorSucio = true;
     var user = currentUser();
     var choferRuta = draft.chofer;
+    var momento = ahoraLocal();
     cargas.forEach(function (carga) {
       var idc = carga.idc;
       var prev = (state.despachos || []).filter(function (d) { return !d.deleted && normIdc(d.idc) === idc; })[0];
@@ -1894,7 +1929,7 @@
         facturasDe(prev).forEach(function (f) {
           if (facturas.indexOf(f) < 0) facturas.push(f);
         });
-        prev.facturas = facturas.map(function (numero) { return facturaGuardada(prev, numero); });
+        prev.facturas = facturas.map(function (numero) { return facturaGuardada(prev, numero, momento); });
         prev.validador = draft.validador;
         prev.chofer = draft.chofer;
         prev.compania = draft.compania;
@@ -1903,13 +1938,15 @@
         prev.tipoCamion = draft.tipoCamion;
         prev.comentarios = draft.comentarios;
         prev.estado = estado;
+        prev.fecha = prev.fecha || momento.fecha;
+        prev.hora = prev.hora || momento.hora;
         prev.updatedAt = nowIso();
         prev.usuario = user ? user.username : '';
       } else {
         state.despachos.push({
           id: uid('d'),
           idc: idc,
-          facturas: facturas.map(function (numero) { return { numero: numero }; }),
+          facturas: facturas.map(function (numero) { return { numero: numero, fecha: momento.fecha, hora: momento.hora }; }),
           validador: draft.validador,
           chofer: draft.chofer,
           compania: draft.compania,
@@ -1918,6 +1955,8 @@
           tipoCamion: draft.tipoCamion,
           comentarios: draft.comentarios,
           estado: estado,
+          fecha: momento.fecha,
+          hora: momento.hora,
           usuario: user ? user.username : '',
           at: nowIso(),
           updatedAt: nowIso()
@@ -1936,6 +1975,7 @@
     draft.comentarios = '';
     draft.loadedIdc = '';
     say(cargas.length === 1 ? 'Ruta ' + cargas[0].idc + ' despachada.' : cargas.length + ' IDC despachados con ' + choferRuta + '.', true);
+    view.verHistorial = true;
     commit();
   }
 

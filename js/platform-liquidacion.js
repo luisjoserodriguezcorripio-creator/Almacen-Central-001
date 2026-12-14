@@ -550,13 +550,13 @@
 
   function tablaMonitor() {
     if (view.soloNotas) {
-      return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-nota-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Factura</th><th>IDC</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Observaciones</th><th>Fecha</th><th>Hora</th><th>Usuario</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
+      return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-nota-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Factura</th><th>Usuario</th><th>IDC</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Observaciones</th><th>Fecha</th><th>Hora</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
     }
     if (view.soloRecibidas) {
-      return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-rec-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Factura</th><th>IDC</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Fecha</th><th>Hora</th><th>Usuario</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
+      return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-rec-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Factura</th><th>Usuario</th><th>IDC</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Fecha</th><th>Hora</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
     }
     if (view.soloDespachadas) {
-      return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-desp-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>IDC</th><th>Factura</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th><th>Fecha</th><th>Hora</th><th>Usuario</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
+      return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-desp-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>IDC</th><th>Factura</th><th>Usuario</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th><th>Fecha</th><th>Hora</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
     }
     return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th class="liq-col-sem">Semáforo</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
   }
@@ -588,10 +588,10 @@
     var nota = !!view.soloNotas;
     var titulo = nota ? 'Notas de Crédito' : (recibo ? 'Facturas recibidas' : 'Facturas despachadas');
     var texto = nota
-      ? 'Notas de crédito ya registradas.'
+      ? 'Notas del día filtrado, de todos los usuarios. Cada fila muestra quién la registró.'
       : (recibo
-        ? 'Facturas del día filtrado y las recibidas hoy. El historial se completa con cada recepción.'
-        : 'Facturas del día filtrado y las registradas hoy. El historial se completa con cada ruta despachada.');
+        ? 'Facturas del día filtrado, de todos los usuarios. Cada fila muestra quién la recibió.'
+        : 'Facturas del día filtrado, de todos los usuarios. Cada fila muestra quién la despachó.');
     var excel = nota ? '' : '<form class="liq-form" data-form="historico" data-puesto="' + (recibo ? 'recibidor' : 'despachador') + '"><label>Archivo Excel<input type="file" name="archivo" id="liqExcelArchivo" accept=".xlsx,.xls,.csv" required></label>' +
       botonesFacturacion() +
       '<p class="liq-msg" id="liqMsg"></p></form>';
@@ -599,7 +599,7 @@
       '<h2>' + titulo + '</h2>' +
       '<p class="liq-lead">' + texto + ' Cantidad: <strong id="liqDespCount">0</strong>.</p>' +
       '<div class="liq-filtros">' +
-      '<label class="liq-buscar">Buscar<input id="liqMonitorBuscar" type="search" autocomplete="off" placeholder="Factura, IDC, chofer…" value="' + esc(view.q) + '"></label>' +
+      '<label class="liq-buscar">Buscar<input id="liqMonitorBuscar" type="search" autocomplete="off" placeholder="Factura, IDC, chofer, usuario…" value="' + esc(view.q) + '"></label>' +
       '<label>Desde<input id="liqDesde" type="date" value="' + esc(view.desde) + '"></label>' +
       '<label>Hasta<input id="liqHasta" type="date" value="' + esc(view.hasta) + '"></label>' +
       '</div>' +
@@ -902,21 +902,21 @@
       var nuevaNota = view.recienRecibo && view.recienRecibo[f.factura] ? ' class="is-nueva"' : '';
       return '<tr data-factura="' + esc(f.factura) + '"' + nuevaNota + '>' +
         '<td class="liq-sel"><input type="checkbox" class="liq-marca" data-factura="' + esc(f.factura) + '" aria-label="Seleccionar"' + marcada + '></td>' +
-        '<td>' + esc(f.factura) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.comentarios) + '</td>' +
-        '<td>' + esc(f.fecha) + '</td><td>' + esc(f.hora) + '</td><td>' + esc(f.usuario) + '</td></tr>';
+        '<td>' + esc(f.factura) + '</td><td>' + esc(f.usuario) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.comentarios) + '</td>' +
+        '<td>' + esc(f.fecha) + '</td><td>' + esc(f.hora) + '</td></tr>';
     }
     if (view.soloRecibidas) {
       var nueva = view.recienRecibo && view.recienRecibo[f.factura] ? ' class="is-nueva"' : '';
       return '<tr data-factura="' + esc(f.factura) + '"' + nueva + '>' +
         '<td class="liq-sel"><input type="checkbox" class="liq-marca" data-factura="' + esc(f.factura) + '" aria-label="Seleccionar"' + marcada + '></td>' +
-        '<td>' + esc(f.factura) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.hora) + '</td><td>' + esc(f.usuario) + '</td></tr>';
+        '<td>' + esc(f.factura) + '</td><td>' + esc(f.usuario) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.hora) + '</td></tr>';
     }
     if (view.soloDespachadas) {
       return '<tr data-factura="' + esc(f.factura) + '">' +
         '<td class="liq-sel"><input type="checkbox" class="liq-marca" data-factura="' + esc(f.factura) + '" aria-label="Seleccionar"' + marcada + '></td>' +
-        '<td>' + esc(f.idc) + '</td><td>' + esc(f.factura) + '</td><td>' + esc(f.validador) + '</td><td>' + esc(f.chofer) + '</td>' +
+        '<td>' + esc(f.idc) + '</td><td>' + esc(f.factura) + '</td><td>' + esc(f.usuario) + '</td><td>' + esc(f.validador) + '</td><td>' + esc(f.chofer) + '</td>' +
         '<td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.conduce) + '</td><td>' + esc(f.tipoCamion) + '</td>' +
-        '<td>' + esc(f.comentarios) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.hora) + '</td><td>' + esc(f.usuario) + '</td></tr>';
+        '<td>' + esc(f.comentarios) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.hora) + '</td></tr>';
     }
     var nc = f.nc ? 'Sí' : 'No';
     return '<tr data-factura="' + esc(f.factura) + '">' +
@@ -1002,7 +1002,7 @@
           fecha: fecha,
           fechaKey: fechaKey,
           hora: hora,
-          usuario: nombreUsuario(d.usuario),
+          usuario: nombreUsuario((item && item.usuario) || d.usuario),
           despachado: true
         };
         completarDesdeGestion(factura, porFactura[factura]);
@@ -1198,19 +1198,19 @@
       filas = [
         ['Cantidad de facturas', elegidas.length],
         [],
-        ['Factura', 'IDC', 'Chofer', 'Compañía', 'Cédula', 'Fecha', 'Hora', 'Usuario']
+        ['Factura', 'Usuario', 'IDC', 'Chofer', 'Compañía', 'Cédula', 'Fecha', 'Hora']
       ];
       elegidas.forEach(function (f) {
-        filas.push([f.factura, f.idc, f.chofer, f.compania, f.cedula, f.fecha, f.hora, f.usuario]);
+        filas.push([f.factura, f.usuario, f.idc, f.chofer, f.compania, f.cedula, f.fecha, f.hora]);
       });
     } else if (view.soloDespachadas) {
       filas = [
         ['Cantidad de facturas', elegidas.length],
         [],
-        ['IDC', 'Factura', 'Validador', 'Chofer', 'Compañía', 'Cédula', 'Conduce', 'Tipo de camión', 'Comentarios', 'Fecha', 'Hora', 'Usuario']
+        ['IDC', 'Factura', 'Usuario', 'Validador', 'Chofer', 'Compañía', 'Cédula', 'Conduce', 'Tipo de camión', 'Comentarios', 'Fecha', 'Hora']
       ];
       elegidas.forEach(function (f) {
-        filas.push([f.idc, f.factura, f.validador, f.chofer, f.compania, f.cedula, f.conduce, f.tipoCamion, f.comentarios, f.fecha, f.hora, f.usuario]);
+        filas.push([f.idc, f.factura, f.usuario, f.validador, f.chofer, f.compania, f.cedula, f.conduce, f.tipoCamion, f.comentarios, f.fecha, f.hora]);
       });
     } else {
       var desp = 0;
@@ -1716,23 +1716,24 @@
     return nuevas;
   }
 
-  function facturaGuardada(desp, numero, momento) {
+  function facturaGuardada(desp, numero, momento, usuario) {
     var anterior = (desp && desp.facturas || []).filter(function (f) {
       return normFactura(typeof f === 'string' ? f : f && f.numero) === numero;
     })[0];
     var fecha = momento ? momento.fecha : '';
     var hora = momento ? momento.hora : '';
+    var quien = usuario || '';
     if (anterior && typeof anterior !== 'string') {
       return {
         numero: numero,
         fecha: anterior.fecha || fecha,
         hora: anterior.hora || hora,
         comentario: anterior.comentario || '',
-        retorno: !!anterior.retorno
+        retorno: !!anterior.retorno,
+        usuario: anterior.usuario || quien
       };
     }
-    if (anterior && typeof anterior === 'string') return { numero: numero, fecha: fecha, hora: hora };
-    return { numero: numero, fecha: fecha, hora: hora };
+    return { numero: numero, fecha: fecha, hora: hora, usuario: quien };
   }
 
   function hoyCampo() {
@@ -2012,7 +2013,7 @@
         facturasDe(prev).forEach(function (f) {
           if (facturas.indexOf(f) < 0) facturas.push(f);
         });
-        prev.facturas = facturas.map(function (numero) { return facturaGuardada(prev, numero, momento); });
+        prev.facturas = facturas.map(function (numero) { return facturaGuardada(prev, numero, momento, user ? user.username : ''); });
         prev.validador = draft.validador;
         prev.chofer = draft.chofer;
         prev.compania = draft.compania;
@@ -2024,12 +2025,12 @@
         prev.fecha = prev.fecha || momento.fecha;
         prev.hora = prev.hora || momento.hora;
         prev.updatedAt = nowIso();
-        prev.usuario = user ? user.username : '';
+        if (!prev.usuario) prev.usuario = user ? user.username : '';
       } else {
         state.despachos.push({
           id: uid('d'),
           idc: idc,
-          facturas: facturas.map(function (numero) { return { numero: numero, fecha: momento.fecha, hora: momento.hora }; }),
+          facturas: facturas.map(function (numero) { return { numero: numero, fecha: momento.fecha, hora: momento.hora, usuario: user ? user.username : '' }; }),
           validador: draft.validador,
           chofer: draft.chofer,
           compania: draft.compania,
@@ -2328,7 +2329,7 @@
       var prev = (state.despachos || []).filter(function (d) { return !d.deleted && normIdc(d.idc) === idc; })[0];
       if (prev) {
         var todas = (prev.facturas || []).map(function (f) {
-          return typeof f === 'string' ? { numero: normFactura(f), fecha: '', hora: '' } : { numero: normFactura(f.numero), fecha: f.fecha || '', hora: f.hora || '' };
+          return typeof f === 'string' ? { numero: normFactura(f), fecha: '', hora: '', usuario: '' } : { numero: normFactura(f.numero), fecha: f.fecha || '', hora: f.hora || '', usuario: f.usuario || '' };
         }).filter(function (f) { return f.numero; });
         g.facturas.forEach(function (f) {
           if (!todas.some(function (x) { return x.numero === f.numero; })) todas.push(f);
@@ -2345,7 +2346,7 @@
         if (g.comentarios) prev.comentarios = g.comentarios;
         prev.estado = 'despachado';
         prev.updatedAt = ahora;
-        prev.usuario = actor ? actor.username : '';
+        if (!prev.usuario) prev.usuario = actor ? actor.username : '';
       } else {
         state.despachos.push({
           id: uid('d'),
@@ -3116,7 +3117,7 @@
       prev.facturas = facturas.map(function (numero) {
         var anterior = (prev.facturas || []).filter(function (f) { return normFactura(typeof f === 'string' ? f : f.numero) === numero; })[0];
         if (anterior && typeof anterior !== 'string') return anterior;
-        return { numero: numero };
+        return { numero: numero, usuario: user ? user.username : '' };
       });
       prev.validador = draft.validador;
       prev.chofer = draft.chofer;
@@ -3127,7 +3128,7 @@
       prev.comentarios = draft.comentarios;
       prev.estado = 'despachado';
       prev.updatedAt = marca;
-      prev.usuario = user ? user.username : '';
+      if (!prev.usuario) prev.usuario = user ? user.username : '';
     } else {
       state.despachos.push({
         id: uid('d'),

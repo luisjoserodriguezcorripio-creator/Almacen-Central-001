@@ -473,6 +473,22 @@
       '<div class="liq-actions"><button type="submit">Entrar</button><button type="button" class="liq-link" data-act="home">Volver</button></div></form>';
   }
 
+  function vaciarCaptura() {
+    draft.cargas = [];
+    draft.idcActivo = '';
+    draft.facturas = [];
+    draft.idc = PREFIJO_IDC;
+    draft.facturaPendiente = '';
+    draft.validador = '';
+    draft.chofer = '';
+    draft.compania = '';
+    draft.cedula = '';
+    draft.conduce = '';
+    draft.tipoCamion = '';
+    draft.comentarios = '';
+    draft.retorno = null;
+    draft.loadedIdc = '';
+  }
   function prepararDia() {
     if (view.diaListo) return;
     view.diaListo = true;
@@ -521,6 +537,8 @@
     view.soloDespachadas = false;
     view.soloNotas = false;
     prepararDia();
+    if (!draft.idc) draft.idc = PREFIJO_IDC;
+    draft.idc = conPrefijoIdc(draft.idc);
     var chips = draft.facturas.map(function (f) {
       return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
     }).join('');
@@ -2064,14 +2082,7 @@
     });
     draft.cargas = [];
     draft.idcActivo = '';
-    draft.facturas = [];
-    draft.idc = PREFIJO_IDC;
-    draft.chofer = '';
-    draft.compania = '';
-    draft.cedula = '';
-    draft.conduce = '';
-    draft.comentarios = '';
-    draft.loadedIdc = '';
+    vaciarCaptura();
     say(cargas.length === 1 ? 'Ruta ' + cargas[0].idc + ' despachada.' : cargas.length + ' IDC despachados con ' + choferRuta + '.', true);
     view.verHistorial = true;
     commit();
@@ -2121,11 +2132,7 @@
     });
     audit('recibo', normIdc(draft.idc) + ' · ' + draft.chofer + ' · ' + draft.facturas.join(', '));
     var guardadas = draft.facturas.slice();
-    draft.facturas = [];
-    draft.idc = '';
-    draft.chofer = '';
-    draft.compania = '';
-    draft.cedula = '';
+    vaciarCaptura();
     view.recienRecibo = {};
     guardadas.forEach(function (factura) { view.recienRecibo[factura] = true; });
     say(guardadas.length === 1
@@ -2540,9 +2547,8 @@
       view.monitorSucio = true;
       view.notSucio = true;
       view.verHistorial = true;
-      draft.facturas = [];
-      draft.chofer = choferNota;
-      say('Se archivaron ' + archivadas + ' facturas. El chofer se queda para el siguiente grupo.', true);
+      vaciarCaptura();
+      say('Se archivaron ' + archivadas + ' facturas.', true);
       commit();
       return;
     }
@@ -3106,12 +3112,7 @@
       updatedAt: marca
     });
     audit('recibo', normIdc(desp.idc) + ' · ' + (desp.chofer || '') + ' · ' + factura);
-    draft.facturas = [];
-    draft.idc = '';
-    draft.chofer = '';
-    draft.compania = '';
-    draft.cedula = '';
-    draft.facturaPendiente = '';
+    vaciarCaptura();
     say('Factura registrada.', true);
     commit();
   }

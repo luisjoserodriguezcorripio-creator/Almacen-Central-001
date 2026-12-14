@@ -468,17 +468,21 @@
       '<div class="liq-actions"><button type="submit">Entrar</button><button type="button" class="liq-link" data-act="home">Volver</button></div></form>';
   }
 
+  function prepararDia() {
+    if (view.diaListo) return;
+    view.diaListo = true;
+    if (!view.desde && !view.hasta) {
+      var hoy = hoyCampo();
+      view.desde = hoy;
+      view.hasta = hoy;
+    }
+  }
+
   function renderDespacho() {
     view.soloDespachadas = true;
     view.soloRecibidas = false;
-    if (!view.diaDespacho) {
-      view.diaDespacho = true;
-      if (!view.desde && !view.hasta) {
-        var hoy = hoyCampo();
-        view.desde = hoy;
-        view.hasta = hoy;
-      }
-    }
+    view.soloNotas = false;
+    prepararDia();
     var chips = draft.facturas.map(function (f) {
       return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
     }).join('');
@@ -510,6 +514,8 @@
   function renderRecibo() {
     view.soloRecibidas = true;
     view.soloDespachadas = false;
+    view.soloNotas = false;
+    prepararDia();
     var chips = draft.facturas.map(function (f) {
       return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
     }).join('');
@@ -542,6 +548,9 @@
   }
 
   function tablaMonitor() {
+    if (view.soloNotas) {
+      return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-nota-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col></colgroup><thead><tr><th>Factura</th><th>IDC</th><th>Chofer</th><th>Observaciones</th><th>Fecha</th><th>Hora</th><th>Usuario</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
+    }
     if (view.soloRecibidas) {
       return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-rec-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Factura</th><th>IDC</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Fecha</th><th>Hora</th><th>Usuario</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
     }
@@ -575,18 +584,26 @@
 
   function seccionHistorial() {
     var recibo = !!view.soloRecibidas;
+    var nota = !!view.soloNotas;
+    var titulo = nota ? 'Notas registradas' : (recibo ? 'Facturas recibidas' : 'Facturas despachadas');
+    var texto = nota
+      ? 'Notas del día filtrado y las registradas hoy. El historial se completa con cada registro.'
+      : (recibo
+        ? 'Facturas del día filtrado y las recibidas hoy. El historial se completa con cada recepción.'
+        : 'Facturas del día filtrado y las registradas hoy. El historial se completa con cada ruta despachada.');
+    var excel = nota ? '' : '<form class="liq-form" data-form="historico" data-puesto="' + (recibo ? 'recibidor' : 'despachador') + '"><label>Archivo Excel<input type="file" name="archivo" id="liqExcelArchivo" accept=".xlsx,.xls,.csv" required></label>' +
+      botonesFacturacion() +
+      '<p class="liq-msg" id="liqMsg"></p></form>';
     return '<section class="liq-franja liq-historial">' +
-      '<h2>' + (recibo ? 'Facturas recibidas' : 'Facturas despachadas') + '</h2>' +
-      '<p class="liq-lead">' + (recibo ? 'Solo las facturas que ya se recibieron.' : 'Facturas del día filtrado y las registradas hoy. El historial se completa con cada ruta despachada.') + ' Cantidad: <strong id="liqDespCount">0</strong>.</p>' +
+      '<h2>' + titulo + '</h2>' +
+      '<p class="liq-lead">' + texto + ' Cantidad: <strong id="liqDespCount">0</strong>.</p>' +
       '<div class="liq-filtros">' +
       '<label class="liq-buscar">Buscar<input id="liqMonitorBuscar" type="search" autocomplete="off" placeholder="Factura, IDC, chofer…" value="' + esc(view.q) + '"></label>' +
       '<label>Desde<input id="liqDesde" type="date" value="' + esc(view.desde) + '"></label>' +
       '<label>Hasta<input id="liqHasta" type="date" value="' + esc(view.hasta) + '"></label>' +
       '</div>' +
       tablaMonitor() +
-      '<form class="liq-form" data-form="historico" data-puesto="' + (recibo ? 'recibidor' : 'despachador') + '"><label>Archivo Excel<input type="file" name="archivo" id="liqExcelArchivo" accept=".xlsx,.xls,.csv" required></label>' +
-      botonesFacturacion() +
-      '<p class="liq-msg" id="liqMsg"></p></form></section>';
+      excel + '</section>';
   }
 
   function chipFactura(f) {
@@ -599,7 +616,10 @@
   }
 
   function renderNotas() {
-    var lista = (state.notas || []).filter(function (n) { return !n.deleted; }).slice().reverse();
+    view.soloNotas = true;
+    view.soloRecibidas = false;
+    view.soloDespachadas = false;
+    prepararDia();
     var chips = draft.facturas.map(chipFactura).join('');
     return topbar('Notas de crédito') +
       '<p class="liq-lead">Escanea cada factura. Al terminar el código baja al globo verde, igual que en el despacho. El mismo chofer vale para todas. Si no está despachada, escribe el nombre y luego regístralas juntas.</p>' +
@@ -610,10 +630,7 @@
       '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" autocomplete="off" placeholder="Se completa solo o escríbelo"></label>' +
       '<label>Observaciones<textarea name="comentario" id="liqComentario" rows="3" placeholder="Escribe tus observaciones" required></textarea></label>' +
       '<div class="liq-actions"><button type="submit">Registrar</button></div></form>' +
-      (lista.length ? '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Factura</th><th>Chofer</th><th>Observaciones</th><th>Usuario</th></tr></thead><tbody>' +
-        lista.slice(0, 40).map(function (n) {
-          return '<tr><td>' + esc(n.factura) + '</td><td>' + esc(n.chofer) + '</td><td>' + esc(n.comentario || '') + '</td><td>' + esc(nombreUsuario(n.usuario)) + '</td></tr>';
-        }).join('') + '</tbody></table></div>' : '');
+      seccionHistorial();
   }
 
   function notaDeFactura(factura) {
@@ -839,7 +856,7 @@
       var fuera = false;
       if (desde && (!f.fechaKey || f.fechaKey < desde)) fuera = true;
       if (hasta && (!f.fechaKey || f.fechaKey > hasta)) fuera = true;
-      if (fuera && !(view.soloDespachadas && f.fechaKey === hoyKey)) return;
+      if (fuera && !((view.soloDespachadas || view.soloRecibidas || view.soloNotas) && f.fechaKey === hoyKey)) return;
       if (statusVal && f.estado !== statusVal) return;
       if (filtroDesp === 'si' && !f.despachado) return;
       if (filtroDesp === 'no' && f.despachado) return;
@@ -879,6 +896,11 @@
 
   function filaMonitorHtml(f) {
     var marcada = view.marcadas && view.marcadas[f.factura] ? ' checked' : '';
+    if (view.soloNotas) {
+      return '<tr data-factura="' + esc(f.factura) + '">' +
+        '<td>' + esc(f.factura) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.comentarios) + '</td>' +
+        '<td>' + esc(f.fecha) + '</td><td>' + esc(f.hora) + '</td><td>' + esc(f.usuario) + '</td></tr>';
+    }
     if (view.soloRecibidas) {
       return '<tr data-factura="' + esc(f.factura) + '">' +
         '<td class="liq-sel"><input type="checkbox" class="liq-marca" data-factura="' + esc(f.factura) + '" aria-label="Seleccionar"' + marcada + '></td>' +
@@ -907,9 +929,9 @@
     if (!wrap || !body) return;
     var filas = view.visibles || [];
     var total = filas.length;
-    var span = view.soloRecibidas ? 9 : (view.soloDespachadas ? 13 : 19);
+    var span = view.soloNotas ? 7 : (view.soloRecibidas ? 9 : (view.soloDespachadas ? 13 : 19));
     if (!total) {
-      body.innerHTML = '<tr><td colspan="' + span + '">' + ((view.soloDespachadas || view.soloRecibidas) ? '0' : 'Carga el Excel de facturación para ver el detalle.') + '</td></tr>';
+      body.innerHTML = '<tr><td colspan="' + span + '">' + ((view.soloDespachadas || view.soloRecibidas || view.soloNotas) ? '0' : 'Carga el Excel de facturación para ver el detalle.') + '</td></tr>';
       view.ventana = null;
       syncSelTodos();
       return;
@@ -1004,15 +1026,17 @@
       if (!factura) return;
       var previo = porFactura[factura];
       if (previo && (previo.updatedAt || '') > (r.updatedAt || '')) return;
-      var marca = String(r.at || r.updatedAt || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
       var fecha = fechaVisible(r.fecha || '');
       var hora = String(r.hora || '');
       var fechaKey = ordenFecha(fecha);
-      if ((!fecha || fechaKey === '00000000') && marca) {
-        fecha = marca[3] + '/' + marca[2] + '/' + marca[1];
-        fechaKey = marca[1] + marca[2] + marca[3];
+      if (!fecha || fechaKey === '00000000') {
+        var local = fechaLocalDeIso(r.at || r.updatedAt || '');
+        if (local) {
+          fecha = local.fecha;
+          fechaKey = local.key;
+          if (!hora) hora = local.hora;
+        }
       }
-      if (!hora && marca) hora = marca[4] + ':' + marca[5];
       porFactura[factura] = {
         updatedAt: r.updatedAt || '',
         factura: factura,
@@ -1041,9 +1065,56 @@
     return filas;
   }
 
+  function filasNotas() {
+    if (view.notFilas && !view.notSucio && view.notSrc === state.notas) return view.notFilas;
+    var porFactura = {};
+    (state.notas || []).forEach(function (n) {
+      if (!n || n.deleted) return;
+      var factura = normFactura(n.factura);
+      if (!factura) return;
+      var previo = porFactura[factura];
+      if (previo && (previo.updatedAt || '') > (n.updatedAt || '')) return;
+      var fecha = fechaVisible(n.fecha || '');
+      var hora = String(n.hora || '');
+      var fechaKey = ordenFecha(fecha);
+      if (!fecha || fechaKey === '00000000') {
+        var local = fechaLocalDeIso(n.at || n.updatedAt || '');
+        if (local) {
+          fecha = local.fecha;
+          fechaKey = local.key;
+          if (!hora) hora = local.hora;
+        }
+      }
+      porFactura[factura] = {
+        updatedAt: n.updatedAt || '',
+        factura: factura,
+        idc: n.idc || '',
+        chofer: nombrePropio(n.chofer || ''),
+        comentarios: n.comentario || '',
+        fecha: fecha,
+        hora: hora,
+        fechaKey: fechaKey,
+        usuario: nombreUsuario(n.usuario)
+      };
+    });
+    var filas = Object.keys(porFactura).map(function (k) { return porFactura[k]; });
+    filas.forEach(function (row) {
+      row.busca = fold([row.factura, row.idc, row.chofer, row.comentarios, row.fecha, row.hora, row.usuario].join(' '));
+    });
+    filas.sort(function (a, b) {
+      if (a.fechaKey !== b.fechaKey) return a.fechaKey < b.fechaKey ? 1 : -1;
+      return a.factura < b.factura ? -1 : 1;
+    });
+    view.notFilas = filas;
+    view.notSrc = state.notas;
+    view.notSucio = false;
+    return filas;
+  }
+
   function filasActivas() {
     if (view.soloDespachadas) return filasDespacho();
     if (view.soloRecibidas) return filasRecibo();
+    if (view.soloNotas) return filasNotas();
     return filasMonitor();
   }
 
@@ -1198,6 +1269,7 @@
   function renderSupervisor() {
     view.soloDespachadas = false;
     view.soloRecibidas = false;
+    view.soloNotas = false;
     var filas = filasMonitor();
     var preview = view.preview;
     var prevHtml = '';
@@ -2029,6 +2101,7 @@
     draft.compania = '';
     draft.cedula = '';
     say(cantidad === 1 ? 'Recepción registrada.' : cantidad + ' recepciones registradas.', true);
+    view.verHistorial = true;
     commit();
   }
 
@@ -2407,6 +2480,7 @@
       }
       var actor = currentUser();
       var marcaNota = nowIso();
+      var momentoNota = ahoraLocal();
       var archivadas = 0;
       grupo.forEach(function (factura) {
         if (notaDeFactura(factura)) return;
@@ -2419,6 +2493,8 @@
           compania: despNota ? (despNota.compania || '') : (draft.compania || ''),
           cedula: despNota ? (despNota.cedula || '') : (draft.cedula || ''),
           comentario: comentario,
+          fecha: momentoNota.fecha,
+          hora: momentoNota.hora,
           usuario: actor ? actor.username : '',
           at: marcaNota,
           updatedAt: marcaNota
@@ -2432,6 +2508,8 @@
       }
       audit('nota', archivadas + ' facturas · ' + choferNota);
       view.monitorSucio = true;
+      view.notSucio = true;
+      view.verHistorial = true;
       draft.facturas = [];
       draft.chofer = choferNota;
       say('Se archivaron ' + archivadas + ' facturas. El chofer se queda para el siguiente grupo.', true);
@@ -2787,6 +2865,9 @@
       rec.deleted = true;
       rec.updatedAt = nowIso();
       rec.justificacion = justificacion.trim();
+      if (act === 'borrar-nota') view.notSucio = true;
+      else view.despSucio = true;
+      view.monitorSucio = true;
       audit('eliminar', act + ' ' + recId + ' · ' + rec.justificacion);
       say('Registro retirado. Queda en el historial.', true);
       commit();

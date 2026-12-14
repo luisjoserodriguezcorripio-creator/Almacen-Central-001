@@ -493,14 +493,15 @@
       return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
     }).join('');
     return topbar('Recibidor') +
-      '<p class="liq-lead">Escanea cada factura despachada. Al terminar el código baja al globo verde, igual que en notas de crédito. El IDC, el chofer, la compañía y la cédula se completan solos. Las demás facturas tienen que ser del mismo IDC.</p>' +
+      '<p class="liq-lead">Escanea cada factura. Si ya está despachada, el IDC y el chofer se completan solos. Si el despacho aún no está registrado, escríbelos y recibe igual.</p>' +
       '<form class="liq-form" data-form="recibo">' +
       '<label>Factura<input name="scan" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escanea la siguiente factura" value="' + esc(draft.facturaPendiente || '') + '"></label>' +
       '<div class="liq-chips" id="liqChips">' + chips + '</div>' +
-      '<label>ID de carga<input name="idc" id="liqIdc" value="' + esc(draft.idc) + '" readonly tabindex="-1"></label>' +
-      '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" readonly tabindex="-1"></label>' +
-      '<label>Compañía transportista<input name="compania" id="liqCompania" value="' + esc(draft.compania) + '" readonly tabindex="-1"></label>' +
-      '<label>Cédula<input name="cedula" id="liqCedula" value="' + esc(draft.cedula) + '" readonly tabindex="-1"></label>' +
+      '<label>ID de carga<input name="idc" id="liqIdc" value="' + esc(draft.idc) + '" autocomplete="off" placeholder="Se completa solo o escríbelo"></label>' +
+      '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" autocomplete="off" placeholder="Se completa solo o escríbelo"></label>' +
+      '<div class="liq-suggest" id="liqChoferList"></div>' +
+      '<label>Compañía transportista<input name="compania" id="liqCompania" value="' + esc(draft.compania) + '" autocomplete="off" placeholder="Se completa sola o escríbela"></label>' +
+      '<label>Cédula<input name="cedula" id="liqCedula" value="' + esc(draft.cedula) + '" autocomplete="off" placeholder="Se completa sola o escríbela"></label>' +
       '<div class="liq-actions"><button type="submit">Registrar recepción</button><button type="button" class="is-ghost" data-act="imprimir-constancia">Imprimir constancia</button></div>' +
       '</form>' +
       seccionHistorial();
@@ -1760,11 +1761,11 @@
       if (!factura) return;
       if (esRecibidor()) {
         var desp = despachoDeFactura(factura);
-        if (!desp) {
-          sinDespacho += 1;
-          return;
-        }
-        if (draft.idc && normIdc(draft.idc) !== normIdc(desp.idc)) {
+        var gestion = gestionPorFactura[factura];
+        var idcFactura = '';
+        if (desp && desp.idc) idcFactura = normIdc(desp.idc);
+        else if (gestion && gestion.idc) idcFactura = normIdc(gestion.idc);
+        if (draft.idc && idcFactura && normIdc(draft.idc) !== idcFactura) {
           ajenas += 1;
           return;
         }
@@ -1772,14 +1773,18 @@
           repetidas += 1;
           return;
         }
-        if (!draft.idc) {
-          draft.idc = desp.idc || '';
-          draft.chofer = desp.chofer || '';
-          draft.compania = desp.compania || '';
-          draft.cedula = desp.cedula || '';
+        if (!draft.idc && idcFactura) draft.idc = idcFactura;
+        if (!draft.chofer) {
+          var nombre = desp && desp.chofer ? nombrePropio(desp.chofer) : (gestion && gestion.chofer ? nombrePropio(gestion.chofer) : '');
+          if (nombre) draft.chofer = nombre;
+        }
+        if (desp) {
+          if (!draft.compania) draft.compania = desp.compania || '';
+          if (!draft.cedula) draft.cedula = desp.cedula || '';
         }
         draft.facturas.push(factura);
         agregadas += 1;
+        if (!desp) sinDespacho += 1;
         return;
       }
       if (draft.facturas.indexOf(factura) >= 0 || facturaOcupada(factura)) {
@@ -1789,19 +1794,24 @@
       draft.facturas.push(factura);
       agregadas += 1;
     });
-    if (esRecibidor() && (sinDespacho || ajenas || repetidas)) {
-      if (sinDespacho) say('Esa factura no está despachada.');
-      else if (ajenas) say('Esa factura no pertenece al IDC ' + normIdc(draft.idc) + '.');
+    if (esRecibidor() && !agregadas && (ajenas || repetidas)) {
+      if (ajenas) say('Esa factura no pertenece al IDC ' + normIdc(draft.idc) + '.');
       else say('Esta factura ya ha sido registrada.');
       return;
     }
-    if (repetidas) say('Esta factura ya ha sido registrada.');
+    if (repetidas && !esRecibidor()) say('Esta factura ya ha sido registrada.');
     else if (esRecibidor() && agregadas) {
-      var juego = despachoDelIdc(draft.idc);
-      var total = juego ? facturasDe(juego).length : draft.facturas.length;
-      var faltan = total - draft.facturas.length;
-      var base = agregadas > 1 ? 'Facturas registradas.' : 'Factura registrada.';
-      say(faltan ? base + ' Faltan ' + faltan + ' factura(s) de este IDC.' : base, true);
+      if (sinDespacho && (!idcListo(draft.idc) || !draft.chofer || !draft.compania || !draft.cedula)) {
+        say('Factura registrada. El despacho aún no está. Completa el IDC, el chofer, la compañía y la cédula.', true);
+      } else if (sinDespacho) {
+        say('Factura registrada. Puedes recibirla aunque el despacho aún no esté.', true);
+      } else {
+        var juego = despachoDelIdc(draft.idc);
+        var total = juego ? facturasDe(juego).length : draft.facturas.length;
+        var faltan = total - draft.facturas.length;
+        var base = agregadas > 1 ? 'Facturas registradas.' : 'Factura registrada.';
+        say(faltan ? base + ' Faltan ' + faltan + ' factura(s) de este IDC.' : base, true);
+      }
     } else if (agregadas === 1) say('Factura ingresada en el IDC ' + normIdc(draft.idc) + '.', true);
     else if (agregadas) say(agregadas + ' facturas ingresadas en el IDC ' + normIdc(draft.idc) + '.', true);
   }
@@ -1900,14 +1910,21 @@
 
   function guardarRecibo(form) {
     draft.idc = form.idc ? form.idc.value.trim() : draft.idc;
-    draft.chofer = form.chofer ? form.chofer.value.trim() : draft.chofer;
+    draft.chofer = nombrePropio(form.chofer ? form.chofer.value.trim() : draft.chofer);
     draft.compania = form.compania ? form.compania.value.trim() : draft.compania;
     draft.cedula = form.cedula ? form.cedula.value.trim() : draft.cedula;
-    if (!draft.facturas.length || !draft.idc || !draft.chofer || !draft.compania || !draft.cedula) {
-      say('Escanea una factura despachada. El chofer, la compañía y la cédula se completan solos.');
+    if (!draft.facturas.length) {
+      say('Escanea al menos una factura.');
       render();
       return;
     }
+    if (!idcListo(draft.idc) || !draft.chofer || !draft.compania || !draft.cedula) {
+      say('Completa el IDC, el chofer, la compañía y la cédula para recibir.');
+      render();
+      return;
+    }
+    draft.idc = idcListo(draft.idc);
+    recordarChofer(draft.chofer, draft.compania, draft.cedula);
     var duplicada = draft.facturas.some(facturaOcupada);
     if (duplicada) {
       say('Esta factura ya ha sido registrada.');

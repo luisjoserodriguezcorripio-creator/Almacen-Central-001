@@ -168,6 +168,14 @@
     return user || null;
   }
 
+  function nombreUsuario(username) {
+    var clave = fold(username);
+    if (!clave) return '';
+    var user = (state.users || []).filter(function (u) { return fold(u.username) === clave; })[0];
+    if (user && user.name) return user.name;
+    return String(username || '');
+  }
+
   function puedeEntrar(user, puerta) {
     if (!user || user.activo === false) return false;
     if (user.role === puerta || user.role === 'administrador') return true;
@@ -522,10 +530,10 @@
 
   function tablaMonitor() {
     if (view.soloRecibidas) {
-      return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-rec-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Factura</th><th>IDC</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Fecha</th><th>Hora</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
+      return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-rec-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Factura</th><th>IDC</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Fecha</th><th>Hora</th><th>Usuario</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
     }
     if (view.soloDespachadas) {
-      return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-desp-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>IDC</th><th>Factura</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th><th>Fecha</th><th>Hora</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
+      return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-desp-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>IDC</th><th>Factura</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th><th>Fecha</th><th>Hora</th><th>Usuario</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
     }
     return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th class="liq-col-sem">Semáforo</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
   }
@@ -589,9 +597,9 @@
       '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" autocomplete="off" placeholder="Se completa solo o escríbelo"></label>' +
       '<label>Observaciones<textarea name="comentario" id="liqComentario" rows="3" placeholder="Escribe tus observaciones" required></textarea></label>' +
       '<div class="liq-actions"><button type="submit">Registrar</button></div></form>' +
-      (lista.length ? '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Factura</th><th>Chofer</th><th>Observaciones</th></tr></thead><tbody>' +
+      (lista.length ? '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Factura</th><th>Chofer</th><th>Observaciones</th><th>Usuario</th></tr></thead><tbody>' +
         lista.slice(0, 40).map(function (n) {
-          return '<tr><td>' + esc(n.factura) + '</td><td>' + esc(n.chofer) + '</td><td>' + esc(n.comentario || '') + '</td></tr>';
+          return '<tr><td>' + esc(n.factura) + '</td><td>' + esc(n.chofer) + '</td><td>' + esc(n.comentario || '') + '</td><td>' + esc(nombreUsuario(n.usuario)) + '</td></tr>';
         }).join('') + '</tbody></table></div>' : '');
   }
 
@@ -858,14 +866,14 @@
     if (view.soloRecibidas) {
       return '<tr data-factura="' + esc(f.factura) + '">' +
         '<td class="liq-sel"><input type="checkbox" class="liq-marca" data-factura="' + esc(f.factura) + '" aria-label="Seleccionar"' + marcada + '></td>' +
-        '<td>' + esc(f.factura) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.hora) + '</td></tr>';
+        '<td>' + esc(f.factura) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.hora) + '</td><td>' + esc(f.usuario) + '</td></tr>';
     }
     if (view.soloDespachadas) {
       return '<tr data-factura="' + esc(f.factura) + '">' +
         '<td class="liq-sel"><input type="checkbox" class="liq-marca" data-factura="' + esc(f.factura) + '" aria-label="Seleccionar"' + marcada + '></td>' +
         '<td>' + esc(f.idc) + '</td><td>' + esc(f.factura) + '</td><td>' + esc(f.validador) + '</td><td>' + esc(f.chofer) + '</td>' +
         '<td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.conduce) + '</td><td>' + esc(f.tipoCamion) + '</td>' +
-        '<td>' + esc(f.comentarios) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.hora) + '</td></tr>';
+        '<td>' + esc(f.comentarios) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.hora) + '</td><td>' + esc(f.usuario) + '</td></tr>';
     }
     var nc = f.nc ? 'Sí' : 'No';
     return '<tr data-factura="' + esc(f.factura) + '">' +
@@ -883,7 +891,7 @@
     if (!wrap || !body) return;
     var filas = view.visibles || [];
     var total = filas.length;
-    var span = view.soloRecibidas ? 8 : (view.soloDespachadas ? 12 : 19);
+    var span = view.soloRecibidas ? 9 : (view.soloDespachadas ? 13 : 19);
     if (!total) {
       body.innerHTML = '<tr><td colspan="' + span + '">' + ((view.soloDespachadas || view.soloRecibidas) ? '0' : 'Carga el Excel de facturación para ver el detalle.') + '</td></tr>';
       view.ventana = null;
@@ -901,8 +909,18 @@
     var i;
     for (i = start; i < end; i++) html += filaMonitorHtml(filas[i]);
     if (end < total) html += '<tr class="liq-vpad"><td colspan="' + span + '"><div style="height:' + ((total - end) * alto) + 'px"></div></td></tr>';
+    var top = wrap.scrollTop;
+    var left = wrap.scrollLeft;
     body.innerHTML = html;
+    if (wrap.scrollTop !== top) wrap.scrollTop = top;
+    if (wrap.scrollLeft !== left) wrap.scrollLeft = left;
     syncSelTodos();
+  }
+
+  function focoSinMover(el) {
+    if (!el || !el.focus) return;
+    try { el.focus({ preventScroll: true }); }
+    catch (e) { el.focus(); }
   }
 
   function filasDespacho() {
@@ -931,6 +949,7 @@
           fecha: fecha,
           fechaKey: ordenFecha(fecha),
           hora: String((item && item.hora) || d.hora || ''),
+          usuario: nombreUsuario(d.usuario),
           despachado: true
         };
         completarDesdeGestion(factura, porFactura[factura]);
@@ -938,7 +957,7 @@
     });
     var filas = Object.keys(porFactura).map(function (k) { return porFactura[k]; });
     filas.forEach(function (row) {
-      row.busca = fold([row.idc, row.factura, row.validador, row.chofer, row.compania, row.cedula, row.conduce, row.tipoCamion, row.comentarios, row.fecha, row.hora].join(' '));
+      row.busca = fold([row.idc, row.factura, row.validador, row.chofer, row.compania, row.cedula, row.conduce, row.tipoCamion, row.comentarios, row.fecha, row.hora, row.usuario].join(' '));
     });
     filas.sort(function (a, b) {
       if (a.fechaKey !== b.fechaKey) return a.fechaKey < b.fechaKey ? 1 : -1;
@@ -978,12 +997,13 @@
         fecha: fecha,
         hora: hora,
         fechaKey: fechaKey,
+        usuario: nombreUsuario(r.usuario),
         recibido: true
       };
     });
     var filas = Object.keys(porFactura).map(function (k) { return porFactura[k]; });
     filas.forEach(function (row) {
-      row.busca = fold([row.factura, row.idc, row.chofer, row.compania, row.cedula, row.fecha, row.hora].join(' '));
+      row.busca = fold([row.factura, row.idc, row.chofer, row.compania, row.cedula, row.fecha, row.hora, row.usuario].join(' '));
     });
     filas.sort(function (a, b) {
       if (a.fechaKey !== b.fechaKey) return a.fechaKey < b.fechaKey ? 1 : -1;
@@ -1071,19 +1091,19 @@
       filas = [
         ['Cantidad de facturas', elegidas.length],
         [],
-        ['Factura', 'IDC', 'Chofer', 'Compañía', 'Cédula', 'Fecha', 'Hora']
+        ['Factura', 'IDC', 'Chofer', 'Compañía', 'Cédula', 'Fecha', 'Hora', 'Usuario']
       ];
       elegidas.forEach(function (f) {
-        filas.push([f.factura, f.idc, f.chofer, f.compania, f.cedula, f.fecha, f.hora]);
+        filas.push([f.factura, f.idc, f.chofer, f.compania, f.cedula, f.fecha, f.hora, f.usuario]);
       });
     } else if (view.soloDespachadas) {
       filas = [
         ['Cantidad de facturas', elegidas.length],
         [],
-        ['IDC', 'Factura', 'Validador', 'Chofer', 'Compañía', 'Cédula', 'Conduce', 'Tipo de camión', 'Comentarios', 'Fecha', 'Hora']
+        ['IDC', 'Factura', 'Validador', 'Chofer', 'Compañía', 'Cédula', 'Conduce', 'Tipo de camión', 'Comentarios', 'Fecha', 'Hora', 'Usuario']
       ];
       elegidas.forEach(function (f) {
-        filas.push([f.idc, f.factura, f.validador, f.chofer, f.compania, f.cedula, f.conduce, f.tipoCamion, f.comentarios, f.fecha, f.hora]);
+        filas.push([f.idc, f.factura, f.validador, f.chofer, f.compania, f.cedula, f.conduce, f.tipoCamion, f.comentarios, f.fecha, f.hora, f.usuario]);
       });
     } else {
       var desp = 0;
@@ -1224,15 +1244,15 @@
     var desp = (state.despachos || []).filter(function (d) { return !d.deleted; });
     var notas = (state.notas || []).filter(function (n) { return !n.deleted; });
     var html = '<p class="liq-lead">Registros. Eliminar pide justificación y no borra el historial.</p>';
-    html += '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>IDC</th><th>Estado</th><th></th></tr></thead><tbody>';
+    html += '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>IDC</th><th>Estado</th><th>Usuario</th><th></th></tr></thead><tbody>';
     html += desp.slice().reverse().slice(0, 30).map(function (d) {
-      return '<tr><td>' + esc(d.idc) + '</td><td>' + esc(d.estado) + '</td><td><button type="button" class="liq-mini is-danger" data-act="borrar-despacho" data-id="' + esc(d.id) + '">Eliminar</button></td></tr>';
-    }).join('') || '<tr><td colspan="3">Sin despachos.</td></tr>';
+      return '<tr><td>' + esc(d.idc) + '</td><td>' + esc(d.estado) + '</td><td>' + esc(nombreUsuario(d.usuario)) + '</td><td><button type="button" class="liq-mini is-danger" data-act="borrar-despacho" data-id="' + esc(d.id) + '">Eliminar</button></td></tr>';
+    }).join('') || '<tr><td colspan="4">Sin despachos.</td></tr>';
     html += '</tbody></table></div>';
-    html += '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Factura NC</th><th></th></tr></thead><tbody>';
+    html += '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Factura NC</th><th>Usuario</th><th></th></tr></thead><tbody>';
     html += notas.slice().reverse().slice(0, 30).map(function (n) {
-      return '<tr><td>' + esc(n.factura) + '</td><td><button type="button" class="liq-mini is-danger" data-act="borrar-nota" data-id="' + esc(n.id) + '">Eliminar</button></td></tr>';
-    }).join('') || '<tr><td colspan="2">Sin notas.</td></tr>';
+      return '<tr><td>' + esc(n.factura) + '</td><td>' + esc(nombreUsuario(n.usuario)) + '</td><td><button type="button" class="liq-mini is-danger" data-act="borrar-nota" data-id="' + esc(n.id) + '">Eliminar</button></td></tr>';
+    }).join('') || '<tr><td colspan="3">Sin notas.</td></tr>';
     html += '</tbody></table></div>';
     return html;
   }
@@ -1257,7 +1277,17 @@
     else if (rol === 'supervisor') html = renderSupervisor();
     else if (rol === 'administrador') html = renderAdmin();
     else html = renderHome();
+    var paginaY = global.scrollY || global.document.documentElement.scrollTop || 0;
+    var paginaX = global.scrollX || global.document.documentElement.scrollLeft || 0;
+    var tablaPrevia = global.document.getElementById('liqMonitorWrap');
+    var tablaY = tablaPrevia ? tablaPrevia.scrollTop : 0;
+    var tablaX = tablaPrevia ? tablaPrevia.scrollLeft : 0;
     app.innerHTML = html;
+    var tablaNueva = global.document.getElementById('liqMonitorWrap');
+    if (tablaNueva) {
+      tablaNueva.scrollTop = tablaY;
+      tablaNueva.scrollLeft = tablaX;
+    }
     if (user && view.screen === 'app' && (rol === 'despachador' || rol === 'recibidor' || rol === 'notas_credito')) {
       pintarFacturas();
       if (rol === 'despachador') {
@@ -1270,11 +1300,12 @@
     var idc = global.document.getElementById('liqIdc');
     if (user && rol === 'despachador' && view.screen === 'app') {
       if (idc && !idcListo(draft.idc) && !(draft.cargas && draft.cargas.length)) {
-        idc.focus();
+        focoSinMover(idc);
         if (idc.setSelectionRange) idc.setSelectionRange(idc.value.length, idc.value.length);
-      } else if (scan) scan.focus();
-    } else if (scan && user && (rol === 'recibidor' || rol === 'notas_credito')) scan.focus();
+      } else focoSinMover(scan);
+    } else if (scan && user && (rol === 'recibidor' || rol === 'notas_credito')) focoSinMover(scan);
     if (global.document.getElementById('liqMonitor')) aplicarFiltroMonitor();
+    if (paginaY || paginaX) global.scrollTo(paginaX, paginaY);
   }
 
   function pintarFacturas() {

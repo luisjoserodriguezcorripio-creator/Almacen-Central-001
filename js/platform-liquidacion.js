@@ -21,6 +21,7 @@
   var view = { screen: 'home', role: '', msg: '', msgOk: false, preview: null, q: '', desde: '', hasta: '', status: '', filtroDesp: '', filtroRec: '', filtroNc: '', marcadas: {} };
   var CAMIONES = ['T1', 'T2', 'T4', 'Frío'];
   var draft = { idc: '', facturas: [], validador: '', chofer: '', compania: '', cedula: '', conduce: '', tipoCamion: '', comentarios: '', facturaPendiente: '' };
+  var tomandoNota = false;
   var validadores = [];
   var choferes = [];
   var gestionPorFactura = {};
@@ -540,16 +541,21 @@
       '<p class="liq-msg" id="liqMsg"></p></form></section>';
   }
 
+  function chipFactura(f) {
+    return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
+  }
+
   function renderNotas() {
     var lista = (state.notas || []).filter(function (n) { return !n.deleted; }).slice().reverse();
+    var chips = draft.facturas.map(chipFactura).join('');
     return topbar('Notas de crédito') +
-      '<p class="liq-lead">Cada factura escaneada se agrupa, como en el despacho. El mismo chofer vale para todas. Si no está despachada, escribe el nombre. Al terminar, regístralas juntas.</p>' +
+      '<p class="liq-lead">Escanea cada factura. Al terminar el código baja al globo verde, igual que en el despacho. El mismo chofer vale para todas. Si no está despachada, escribe el nombre y luego regístralas juntas.</p>' +
       '<form class="liq-form" data-form="nota">' +
       '<label>Factura<input name="factura" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escanea la siguiente factura"></label>' +
-      '<div class="liq-chips" id="liqChips"></div>' +
+      '<div class="liq-chips" id="liqChips">' + chips + '</div>' +
+      '<p class="liq-msg" id="liqMsg"></p>' +
       '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" autocomplete="off" placeholder="Se completa solo o escríbelo"></label>' +
       '<label>Observaciones<textarea name="comentario" id="liqComentario" rows="3" placeholder="Escribe tus observaciones" required></textarea></label>' +
-      '<p class="liq-msg" id="liqMsg"></p>' +
       '<div class="liq-actions"><button type="submit">Registrar</button></div></form>' +
       (lista.length ? '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Factura</th><th>Chofer</th><th>Observaciones</th></tr></thead><tbody>' +
         lista.slice(0, 40).map(function (n) {
@@ -1240,9 +1246,7 @@
     var msg = global.document.getElementById('liqMsg');
     if (box && esRecibidor()) pintarJuego();
     else if (box) {
-      box.innerHTML = draft.facturas.map(function (f) {
-        return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
-      }).join('');
+      box.innerHTML = draft.facturas.map(chipFactura).join('');
     }
     if (msg) {
       msg.textContent = view.msg || '';
@@ -1344,23 +1348,39 @@
     return rolActivo() === 'notas_credito';
   }
 
+  function facturasListas(valor) {
+    var limpio = String(valor || '').replace(/['`´‘’‛′ʼ΄ˊʹ＇]/g, '-').replace(/\s+/g, '').toUpperCase();
+    var facturas = [];
+    var re = /FT[^0-9]*(\d{9})/g;
+    var m;
+    var last = 0;
+    while ((m = re.exec(limpio))) {
+      facturas.push('FT-' + m[1]);
+      last = re.lastIndex;
+    }
+    return { facturas: facturas, resto: limpio.slice(last) };
+  }
+
   function partirFacturas(valor) {
-    var limpio = String(valor || '').replace(/['`´‘’‛′ʼ΄ˊʹ＇]/g, '-').toUpperCase();
-    if (!limpio.replace(/\s+/g, '')) return [];
-    var trozos = limpio.split(/(?=FT-)/);
+    var bloques = String(valor || '').split(/[\r\n,;]+/);
     var out = [];
-    trozos.forEach(function (t) {
-      var factura = normFactura(t);
-      if (factura && out.indexOf(factura) < 0) out.push(factura);
+    bloques.forEach(function (bloque) {
+      var listo = facturasListas(bloque);
+      listo.facturas.forEach(function (factura) {
+        if (out.indexOf(factura) < 0) out.push(factura);
+      });
+      var resto = normFactura(listo.resto);
+      if (resto && out.indexOf(resto) < 0) out.push(resto);
     });
     return out;
   }
 
-  function agruparNotas(valor) {
-    var partes = partirFacturas(valor);
+  function sumarNotas(lista) {
     var nuevas = 0;
     var repetidas = 0;
-    partes.forEach(function (factura) {
+    lista.forEach(function (factura) {
+      factura = normFactura(factura);
+      if (!factura) return;
       if (draft.facturas.indexOf(factura) >= 0 || notaDeFactura(factura)) {
         repetidas += 1;
         return;
@@ -1379,17 +1399,24 @@
       draft.facturas.push(factura);
       nuevas += 1;
     });
-    var input = global.document.getElementById('liqScan');
     var chofer = global.document.getElementById('liqChofer');
-    if (input) input.value = '';
-    if (chofer) chofer.value = draft.chofer || '';
-    if (!partes.length) say('');
-    else if (repetidas && !nuevas) say('Esta factura ya ha sido registrada.');
-    else if (!draft.chofer) say('Facturas agrupadas. Escribe el nombre del chofer.');
-    else say(draft.facturas.length + ' factura(s) del mismo chofer. Escanea la siguiente o regístralas.', true);
+    if (chofer && draft.chofer) chofer.value = draft.chofer;
+    if (nuevas) say(nuevas > 1 ? 'Facturas registradas.' : 'Factura registrada.', true);
+    else if (repetidas) say('Esta factura ya ha sido registrada.');
     pintarFacturas();
-    if (!draft.chofer && chofer) chofer.focus();
-    else if (input) input.focus();
+    return nuevas;
+  }
+
+  function agruparNotas(valor) {
+    var partes = partirFacturas(valor);
+    if (!partes.length) return 0;
+    var nuevas = sumarNotas(partes);
+    var input = global.document.getElementById('liqScan');
+    if (input) {
+      input.value = '';
+      input.focus();
+    }
+    return nuevas;
   }
 
   function aplicarNota(valor) {
@@ -2468,7 +2495,9 @@
       return;
     }
     if (!el || el.id !== 'liqScan') return;
-    if (ev.key !== 'Enter') return;
+    var esEnter = ev.key === 'Enter' || ev.key === 'NumpadEnter' || ev.keyCode === 13;
+    var esTab = ev.key === 'Tab';
+    if (!esEnter && !(esNotas() && esTab && normFactura(el.value))) return;
     ev.preventDefault();
     if (esRecibidor() || rolActivo() === 'despachador') {
       registrarFacturaEnter(el.value, el.form);
@@ -2486,12 +2515,24 @@
     el.focus();
   }
 
+  function tomarEscaneoNota(el) {
+    if (!el || tomandoNota) return;
+    var tomado = facturasListas(el.value);
+    if (!tomado.facturas.length) return;
+    tomandoNota = true;
+    var cola = tomado.resto;
+    sumarNotas(tomado.facturas);
+    el.value = cola;
+    el.focus();
+    tomandoNota = false;
+  }
+
   function onInput(ev) {
     var el = ev.target;
     if (!el) return;
     if (el.id === 'liqScan') {
       fijarGuionFactura(el);
-      if (esNotas() && /FT-.+FT-/i.test(el.value)) agruparNotas(el.value);
+      if (esNotas()) tomarEscaneoNota(el);
     }
     if (el.name === 'idc') {
       if (!el.readOnly) fijarPrefijoIdc(el);

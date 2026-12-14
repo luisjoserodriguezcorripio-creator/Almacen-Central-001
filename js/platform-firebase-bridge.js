@@ -173,6 +173,25 @@
     return attempt(0);
   }
 
+  function restPatch(path, data, ms) {
+    if (!fbConfig || !fbConfig.databaseURL) return Promise.resolve(false);
+    return fetchWithTimeout(restUrl(path), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data === undefined ? {} : data),
+      cache: 'no-store',
+      mode: 'cors'
+    }, ms || 20000).then(function (res) {
+      if (res.ok) {
+        connected = true;
+        restMode = true;
+        dispatchConnection();
+        return true;
+      }
+      return false;
+    }).catch(function () { return false; });
+  }
+
   function restPull(path, ms) {
     if (!fbConfig || !fbConfig.databaseURL) return Promise.resolve(null);
     return fetchWithTimeout(restUrl(path) + '?t=' + Date.now(), {
@@ -311,6 +330,7 @@
     getMode: function () { return restMode ? 'rest' : 'sdk'; },
     isEnabled: function () { return !!(fbConfig && fbConfig.enabled && fbConfig.databaseURL); },
     push: restPush,
+    patch: restPatch,
     pushCas: restPushCas,
     pull: restPull,
     ref: function (path) { return makeRef(path); },

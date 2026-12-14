@@ -28,6 +28,11 @@
   var validadoresPedido = false;
   var saving = false;
   var cloudReady = false;
+  var indice = { despacho: {}, recibo: {}, nota: {} };
+  var indiceListo = false;
+  var diasListos = {};
+  var salida = [];
+  var dirty = {};
 
   function emptyState() {
     return {
@@ -207,6 +212,12 @@
     try {
       var raw = JSON.parse(global.localStorage.getItem(KEY) || 'null');
       if (raw && typeof raw === 'object') state = normalize(raw);
+      if ((state.despachos || []).length > 800 || (state.recibos || []).length > 800) {
+        state.despachos = [];
+        state.recibos = [];
+        state.notas = [];
+        state.facturas = [];
+      }
     } catch (e) { /* vacío */ }
   }
 
@@ -286,18 +297,86 @@
   }
 
   function persistLocal() {
-    try { global.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* noop */ }
+    try {
+      var slim = {
+        users: state.users,
+        motivos: state.motivos,
+        choferes: state.choferes,
+        despachos: [],
+        recibos: [],
+        notas: [],
+        facturas: [],
+        importaciones: [],
+        auditoria: (state.auditoria || []).slice(-40)
+      };
+      global.localStorage.setItem(KEY, JSON.stringify(slim));
+    } catch (e) { /* noop */ }
+  }
+
+  function ensuciar(clave) {
+    dirty[clave] = true;
+  }
+
+  function encolar(path, data, patch) {
+    salida.push({ path: path, data: data, patch: !!patch });
+  }
+
+  function diaDeRegistro(rec) {
+    var fecha = rec && rec.fecha ? rec.fecha : '';
+    if (!fecha && rec && rec.facturas && rec.facturas[0]) {
+      fecha = (rec.facturas[0] && rec.facturas[0].fecha) || '';
+    }
+    var key = ordenFecha(fecha);
+    if (!key || key === '00000000') {
+      var local = fechaLocalDeIso((rec && (rec.at || rec.updatedAt)) || '');
+      key = local ? local.key : ordenFecha(ahoraLocal().fecha);
+    }
+    return key;
+  }
+
+  function publicarOperacion(tipo, rec) {
+    if (!rec || !rec.id) return;
+    var dia = diaDeRegistro(rec);
+    var indiceTipo = tipo === 'despachos' ? 'despacho' : (tipo === 'recibos' ? 'recibo' : 'nota');
+    encolar(PATH + '/dias/' + dia + '/' + tipo + '/' + rec.id, rec.deleted ? null : rec);
+    var facturas = tipo === 'despachos' ? facturasDe(rec) : [normFactura(rec.factura)];
+    var marca = {};
+    var hay = false;
+    facturas.forEach(function (factura) {
+      if (!factura) return;
+      hay = true;
+      if (rec.deleted) {
+        marca[factura] = null;
+        if (indice[indiceTipo]) delete indice[indiceTipo][factura];
+      } else {
+        marca[factura] = dia;
+        if (!indice[indiceTipo]) indice[indiceTipo] = {};
+        indice[indiceTipo][factura] = dia;
+      }
+    });
+    if (hay) encolar(PATH + '/indice/' + indiceTipo, marca, true);
   }
 
   function pushCloud() {
     var bridge = global.PlatformFirebaseBridge;
-    if (!bridge || !bridge.pushCas) return Promise.resolve(false);
-    return bridge.pushCas(PATH, state, function (remote, local) {
-      return mergeState(remote, local);
-    }).then(function (res) {
-      if (res && res.ok && res.data) state = normalize(res.data);
+    if (!bridge || !bridge.push) return Promise.resolve(false);
+    var marcas = dirty;
+    dirty = {};
+    var lote = salida.splice(0, salida.length);
+    var jobs = [];
+    if (marcas.users) jobs.push(bridge.push(PATH + '/users', state.users));
+    if (marcas.choferes) jobs.push(bridge.push(PATH + '/choferes', state.choferes));
+    if (marcas.motivos) jobs.push(bridge.push(PATH + '/motivos', state.motivos));
+    if (marcas.facturas) jobs.push(bridge.push(PATH + '/facturas', state.facturas));
+    if (marcas.auditoria) jobs.push(bridge.push(PATH + '/auditoria', (state.auditoria || []).slice(-400)));
+    lote.forEach(function (item) {
+      if (item.patch && bridge.patch) jobs.push(bridge.patch(item.path, item.data));
+      else jobs.push(bridge.push(item.path, item.data));
+    });
+    if (!jobs.length) return Promise.resolve(true);
+    return Promise.all(jobs).then(function () {
       persistLocal();
-      return !!(res && res.ok);
+      return true;
     });
   }
 
@@ -306,6 +385,59 @@
   }
 
   var pullBusy = false;
+
+  function hoyClave() {
+    return ordenFecha(ahoraLocal().fecha);
+  }
+
+  function clavesRango() {
+    var desde = isoAOrden(view.desde) || hoyClave();
+    var hasta = isoAOrden(view.hasta) || desde;
+    if (desde > hasta) {
+      var swap = desde;
+      desde = hasta;
+      hasta = swap;
+    }
+    var cursor = new Date(+desde.slice(0, 4), +desde.slice(4, 6) - 1, +desde.slice(6, 8));
+    var fin = new Date(+hasta.slice(0, 4), +hasta.slice(4, 6) - 1, +hasta.slice(6, 8));
+    var out = [];
+    var guard = 0;
+    while (cursor <= fin && guard < 31) {
+      var mes = cursor.getMonth() + 1;
+      var dia = cursor.getDate();
+      out.push(String(cursor.getFullYear()) + (mes < 10 ? '0' : '') + mes + (dia < 10 ? '0' : '') + dia);
+      cursor.setDate(cursor.getDate() + 1);
+      guard += 1;
+    }
+    return out;
+  }
+
+  function mezclarLista(tipo, data) {
+    var incoming = asList(data);
+    if (!incoming.length) return;
+    var map = byId(state[tipo]);
+    incoming.forEach(function (item) {
+      if (!item || !item.id) return;
+      var prev = map[item.id];
+      if (!prev || String(item.updatedAt || item.at || '') >= String(prev.updatedAt || prev.at || '')) map[item.id] = item;
+    });
+    state[tipo] = Object.keys(map).map(function (id) { return map[id]; });
+    view.despSucio = true;
+    view.recSucio = true;
+    view.notSucio = true;
+    view.monitorSucio = true;
+  }
+
+  function pullDia(bridge, dia, forzar) {
+    if (!forzar && dia !== hoyClave() && diasListos[dia]) return Promise.resolve();
+    return Promise.all(['despachos', 'recibos', 'notas'].map(function (tipo) {
+      return bridge.pull(PATH + '/dias/' + dia + '/' + tipo, 20000).then(function (data) {
+        mezclarLista(tipo, data);
+      });
+    })).then(function () {
+      diasListos[dia] = true;
+    });
+  }
 
   function pullCloud() {
     var bridge = global.PlatformFirebaseBridge;
@@ -317,35 +449,51 @@
     }
     if (pullBusy) return Promise.resolve();
     pullBusy = true;
-    return bridge.pull(PATH, 120000).then(function (remote) {
+    var jobs = [];
+    jobs.push(bridge.pull(PATH + '/users', 20000).then(function (users) {
+      var lista = asList(users);
+      if (lista.length) state.users = lista;
+    }));
+    jobs.push(bridge.pull(PATH + '/choferes', 20000).then(function (lista) {
+      var next = asList(lista);
+      if (next.length) state.choferes = unionChoferes(state.choferes, next);
+    }));
+    jobs.push(bridge.pull(PATH + '/motivos', 20000).then(function (lista) {
+      var next = asList(lista);
+      if (next.length) state.motivos = next;
+    }));
+    if (!indiceListo) {
+      jobs.push(Promise.all(['despacho', 'recibo', 'nota'].map(function (tipo) {
+        return bridge.pull(PATH + '/indice/' + tipo, 30000).then(function (mapa) {
+          if (mapa && typeof mapa === 'object') indice[tipo] = mapa;
+        });
+      })).then(function () { indiceListo = true; }));
+    }
+    clavesRango().forEach(function (dia) {
+      jobs.push(pullDia(bridge, dia, dia === hoyClave()));
+    });
+    if (rolActivo() === 'supervisor' && !view.archivoListo) {
+      jobs.push(Promise.all(['facturas', 'despachos', 'recibos', 'notas'].map(function (tipo) {
+        return bridge.pull(PATH + '/' + tipo, 120000).then(function (data) {
+          if (tipo === 'facturas') {
+            var lista = asList(data);
+            if (lista.length) state.facturas = lista;
+          } else mezclarLista(tipo, data);
+        });
+      })).then(function () { view.archivoListo = true; }));
+    }
+    var antes = firmaEstado(state);
+    return Promise.all(jobs).then(function () {
       cloudReady = true;
       pullBusy = false;
-      if (remote && firmaEstado(remote) !== firmaEstado(state)) {
-        state = mergeState(remote, state);
-        view.cargaFallo = false;
-        view.monitorSucio = true;
-        view.despSucio = true;
-        view.recSucio = true;
-        view.notSucio = true;
-        persistLocal();
-        reconstruirChoferes();
-        absorberChoferesHistoricos();
-        render();
-      } else if (!remote && !(state.despachos || []).length) {
-        view.cargaFallo = true;
-        render();
-      } else if (first) {
-        view.cargaFallo = false;
-        reconstruirChoferes();
-        absorberChoferesHistoricos();
-        render();
-      }
+      view.cargaFallo = false;
+      reconstruirChoferes();
+      if (first || firmaEstado(state) !== antes) render();
     }, function () {
       cloudReady = true;
       pullBusy = false;
-      view.cargaFallo = !(state.despachos || []).length;
+      view.cargaFallo = !(state.users || []).length;
       reconstruirChoferes();
-      absorberChoferesHistoricos();
       render();
     });
   }
@@ -375,6 +523,7 @@
       detalle: detalle
     });
     if (state.auditoria.length > 400) state.auditoria = state.auditoria.slice(-400);
+    ensuciar('auditoria');
   }
 
   function commit() {
@@ -518,6 +667,11 @@
   function prepararDia() {
     if (view.diaListo) return;
     view.diaListo = true;
+    if (!view.desde && !view.hasta) {
+      var hoy = hoyCampo();
+      view.desde = hoy;
+      view.hasta = hoy;
+    }
   }
 
   function renderDespacho() {
@@ -638,10 +792,10 @@
     var texto = view.cargaFallo
       ? 'El historial todavía no llegó. Espera un momento o pulsa Reintentar.'
       : (nota
-        ? 'Todas las notas de todos los usuarios. Usa Desde y Hasta para ver un día.'
+        ? 'Notas del día elegido, de todos los usuarios.'
         : (recibo
-          ? 'Todas las facturas recibidas, de todos los usuarios. Usa Desde y Hasta para ver un día.'
-          : 'Todas las facturas despachadas, de todos los usuarios. Usa Desde y Hasta para ver un día.'));
+          ? 'Facturas recibidas del día elegido, de todos los usuarios.'
+          : 'Facturas despachadas del día elegido, de todos los usuarios.'));
     var excel = '';
     if (view.cargaFallo) {
       excel = '<div class="liq-actions"><button type="button" data-act="reintentar">Reintentar</button></div>';
@@ -692,9 +846,13 @@
   }
 
   function notaDeFactura(factura) {
-    return (state.notas || []).filter(function (n) {
+    factura = normFactura(factura);
+    var local = (state.notas || []).filter(function (n) {
       return !n.deleted && normFactura(n.factura) === factura;
     })[0];
+    if (local) return local;
+    if (indice.nota && indice.nota[factura]) return { factura: factura };
+    return null;
   }
 
   function facturaRecibida(factura) {
@@ -892,6 +1050,7 @@
     var filtroRec = recEl ? recEl.value : '';
     var filtroNc = ncEl ? ncEl.value : '';
     var cambio = q !== view.q || desdeVal !== view.desde || hastaVal !== view.hasta || statusVal !== view.status || filtroDesp !== view.filtroDesp || filtroRec !== view.filtroRec || filtroNc !== view.filtroNc;
+    var rangoCambio = desdeVal !== view.desde || hastaVal !== view.hasta;
     view.q = q;
     view.desde = desdeVal;
     view.hasta = hastaVal;
@@ -936,6 +1095,7 @@
       wrap.addEventListener('scroll', onMonitorScroll);
     }
     pintarMonitor(true);
+    if (rangoCambio) pullCloud();
   }
 
   function onMonitorScroll() {
@@ -1227,6 +1387,7 @@
       map[f.id] = f;
     });
     state.facturas = Object.keys(map).map(function (id) { return map[id]; });
+    ensuciar('facturas');
     var actor = currentUser();
     state.importaciones = state.importaciones || [];
     state.importaciones.push({
@@ -1315,6 +1476,7 @@
       if (!(view.marcadas && view.marcadas[fac])) return;
       r.deleted = true;
       r.updatedAt = ahora;
+      publicarOperacion('recibos', r);
       n += 1;
       if (view.marcadas) delete view.marcadas[fac];
     });
@@ -1332,6 +1494,7 @@
       if (view.soloDespachadas && !despachoDeFactura(fac)) return;
       f.deleted = true;
       f.updatedAt = ahora;
+      ensuciar('facturas');
       n += 1;
       if (view.marcadas) delete view.marcadas[fac];
     });
@@ -1876,6 +2039,7 @@
       return { numero: numero, fecha: fecha, hora: marca.hora, comentario: comentario, retorno: true };
     });
     desp.updatedAt = nowIso();
+    publicarOperacion('despachos', desp);
     view.despSucio = true;
     view.monitorSucio = true;
     audit('retorno', p.factura + ' · ' + fecha + ' · ' + comentario);
@@ -1947,14 +2111,33 @@
   }
 
   function facturaOcupada(factura) {
+    factura = normFactura(factura);
     if (esRecibidor()) {
+      if (indice.recibo && indice.recibo[factura]) return true;
       return (state.recibos || []).some(function (r) {
         return !r.deleted && normFactura(r.factura) === factura;
       });
     }
+    if (indice.despacho && indice.despacho[factura]) return true;
     return (state.despachos || []).some(function (d) {
       return !d.deleted && facturasDe(d).indexOf(factura) >= 0;
     });
+  }
+
+  function asegurarDespachos(facturas) {
+    var bridge = global.PlatformFirebaseBridge;
+    var vistos = {};
+    var dias = [];
+    (facturas || []).forEach(function (factura) {
+      factura = normFactura(factura);
+      if (!factura || despachoDeFactura(factura)) return;
+      var dia = indice.despacho && indice.despacho[factura];
+      if (!dia || vistos[dia]) return;
+      vistos[dia] = true;
+      dias.push(dia);
+    });
+    if (!dias.length || !bridge || !bridge.pull) return Promise.resolve();
+    return Promise.all(dias.map(function (dia) { return pullDia(bridge, dia, true); }));
   }
 
   function agregarFacturas(texto) {
@@ -2115,6 +2298,12 @@
     vaciarCaptura();
     say(cargas.length === 1 ? 'Ruta ' + cargas[0].idc + ' despachada.' : cargas.length + ' IDC despachados con ' + choferRuta + '.', true);
     view.verHistorial = true;
+    cargas.forEach(function (carga) {
+      var guardado = (state.despachos || []).filter(function (d) {
+        return !d.deleted && normIdc(d.idc) === carga.idc;
+      })[0];
+      if (guardado) publicarOperacion('despachos', guardado);
+    });
     commit();
   }
 
@@ -2146,7 +2335,7 @@
     var user = currentUser();
     var momento = ahoraLocal();
     draft.facturas.forEach(function (factura) {
-      state.recibos.push({
+      var recibo = {
         id: uid('r'),
         idc: normIdc(draft.idc),
         factura: factura,
@@ -2158,7 +2347,9 @@
         usuario: user ? user.username : '',
         at: nowIso(),
         updatedAt: nowIso()
-      });
+      };
+      state.recibos.push(recibo);
+      publicarOperacion('recibos', recibo);
     });
     audit('recibo', normIdc(draft.idc) + ' · ' + draft.chofer + ' · ' + draft.facturas.join(', '));
     var guardadas = draft.facturas.slice();
@@ -2422,6 +2613,9 @@
     if (nuevas) {
       view.despSucio = true;
       view.monitorSucio = true;
+      (state.despachos || []).forEach(function (d) {
+        if (d && d.updatedAt === ahora) publicarOperacion('despachos', d);
+      });
     }
     var rutas = orden.filter(function (clave) { return grupos[clave] && grupos[clave].idc; }).length;
     return { nuevas: nuevas, repetidas: repetidas, errores: errores, rutas: rutas, cargados: cargados };
@@ -2450,7 +2644,7 @@
         repetidas += 1;
         return;
       }
-      state.recibos.push({
+      var reciboHist = {
         id: uid('r'),
         idc: idc,
         factura: factura,
@@ -2462,7 +2656,9 @@
         usuario: actor ? actor.username : '',
         at: ahora,
         updatedAt: ahora
-      });
+      };
+      state.recibos.push(reciboHist);
+      publicarOperacion('recibos', reciboHist);
       cargados.Factura += 1;
       if (idc) cargados.IDC += 1;
       if (chofer) cargados.Chofer += 1;
@@ -2512,6 +2708,7 @@
       view.screen = 'app';
       say('', true);
       render();
+      pullCloud();
       return;
     }
     if (kind === 'despacho') {
@@ -2552,7 +2749,7 @@
       grupo.forEach(function (factura) {
         if (notaDeFactura(factura)) return;
         var despNota = despachoDeFactura(factura);
-        state.notas.push({
+        var nota = {
           id: uid('n'),
           factura: factura,
           idc: despNota ? normIdc(despNota.idc) : '',
@@ -2565,7 +2762,9 @@
           usuario: actor ? actor.username : '',
           at: marcaNota,
           updatedAt: marcaNota
-        });
+        };
+        state.notas.push(nota);
+        publicarOperacion('notas', nota);
         archivadas += 1;
       });
       if (!archivadas) {
@@ -2637,6 +2836,7 @@
         render();
         return;
       }
+      ensuciar('users');
       state.users.push({
         id: uid('u'),
         name: form.name.value.trim(),
@@ -2857,6 +3057,7 @@
       marcado.estado = nuevoEstado;
       marcado.updatedAt = nowIso();
       marcado.usuario = (currentUser() || {}).username || '';
+      publicarOperacion('despachos', marcado);
       audit('despacho', marcado.idc + ' pasó a ' + nuevoEstado);
       say('IDC ' + marcado.idc + ' quedó ' + nuevoEstado + '.', true);
       commit();
@@ -2910,6 +3111,7 @@
       user.clave = clave;
       user.passwordHash = hashPass(clave);
       user.updatedAt = nowIso();
+      ensuciar('users');
       audit('clave', user.username);
       say('Contraseña actualizada.', true);
       commit();
@@ -2927,6 +3129,7 @@
       }
       target.activo = target.activo === false;
       target.updatedAt = nowIso();
+      ensuciar('users');
       audit('usuario', (target.activo ? 'Reactivar ' : 'Desactivar ') + target.username);
       say(target.activo ? 'Usuario reactivado.' : 'Usuario desactivado.', true);
       commit();
@@ -2942,6 +3145,7 @@
       rec.deleted = true;
       rec.updatedAt = nowIso();
       rec.justificacion = justificacion.trim();
+      publicarOperacion(act === 'borrar-despacho' ? 'despachos' : 'notas', rec);
       if (act === 'borrar-nota') view.notSucio = true;
       else view.despSucio = true;
       view.monitorSucio = true;
@@ -3034,6 +3238,7 @@
     choferes.push(item);
     if (!Array.isArray(state.choferes)) state.choferes = [];
     state.choferes.push(item);
+    ensuciar('choferes');
     return true;
   }
 
@@ -3128,7 +3333,7 @@
     var user = currentUser();
     var momento = ahoraLocal();
     var marca = nowIso();
-    state.recibos.push({
+    var reciboUna = {
       id: uid('r'),
       idc: normIdc(desp.idc),
       factura: factura,
@@ -3140,7 +3345,9 @@
       usuario: user ? user.username : '',
       at: marca,
       updatedAt: marca
-    });
+    };
+    state.recibos.push(reciboUna);
+    publicarOperacion('recibos', reciboUna);
     audit('recibo', normIdc(desp.idc) + ' · ' + (desp.chofer || '') + ' · ' + factura);
     vaciarCaptura();
     say('Factura registrada.', true);
@@ -3185,8 +3392,9 @@
       prev.estado = 'despachado';
       prev.updatedAt = marca;
       if (!prev.usuario) prev.usuario = user ? user.username : '';
+      publicarOperacion('despachos', prev);
     } else {
-      state.despachos.push({
+      var nuevoDesp = {
         id: uid('d'),
         idc: idc,
         facturas: [{ numero: factura }],
@@ -3201,7 +3409,9 @@
         usuario: user ? user.username : '',
         at: marca,
         updatedAt: marca
-      });
+      };
+      state.despachos.push(nuevoDesp);
+      publicarOperacion('despachos', nuevoDesp);
     }
     audit('despacho', idc + ' despachado · ' + draft.validador + ' · ' + factura);
     draft.facturas = draft.facturas.filter(function (f) { return f !== factura; });
@@ -3271,10 +3481,12 @@
     if (!tomado.facturas.length) return;
     tomandoNota = true;
     var cola = tomado.resto;
-    sumarNotas(tomado.facturas);
-    el.value = cola;
-    el.focus();
-    tomandoNota = false;
+    asegurarDespachos(tomado.facturas).then(function () {
+      sumarNotas(tomado.facturas);
+      el.value = cola;
+      el.focus();
+      tomandoNota = false;
+    });
   }
 
   function tomarEscaneoRecibo(el) {
@@ -3283,12 +3495,14 @@
     if (!tomado.facturas.length) return;
     tomandoNota = true;
     var cola = tomado.resto;
-    agregarFacturas(tomado.facturas.join('\n'));
-    el.value = cola;
-    draft.facturaPendiente = '';
-    pintarFacturas();
-    el.focus();
-    tomandoNota = false;
+    asegurarDespachos(tomado.facturas).then(function () {
+      agregarFacturas(tomado.facturas.join('\n'));
+      el.value = cola;
+      draft.facturaPendiente = '';
+      pintarFacturas();
+      el.focus();
+      tomandoNota = false;
+    });
   }
 
   function tomarEscaneoDespacho(el) {

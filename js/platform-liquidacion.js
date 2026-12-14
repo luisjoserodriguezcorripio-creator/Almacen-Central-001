@@ -467,9 +467,9 @@
       return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
     }).join('');
     return topbar('Recibidor') +
-      '<p class="liq-lead">Escanea la factura despachada. El IDC, el chofer, la compañía y la cédula se completan solos. Las demás facturas tienen que ser del mismo IDC.</p>' +
+      '<p class="liq-lead">Escanea cada factura despachada. Al terminar el código baja al globo verde, igual que en notas de crédito. El IDC, el chofer, la compañía y la cédula se completan solos. Las demás facturas tienen que ser del mismo IDC.</p>' +
       '<form class="liq-form" data-form="recibo">' +
-      '<label>Factura<input name="scan" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escribe FT y presiona Enter" value="' + esc(draft.facturaPendiente || '') + '"></label>' +
+      '<label>Factura<input name="scan" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escanea la siguiente factura" value="' + esc(draft.facturaPendiente || '') + '"></label>' +
       '<div class="liq-chips" id="liqChips">' + chips + '</div>' +
       '<label>ID de carga<input name="idc" id="liqIdc" value="' + esc(draft.idc) + '" readonly tabindex="-1"></label>' +
       '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" readonly tabindex="-1"></label>' +
@@ -1331,17 +1331,7 @@
     if (comp) comp.value = draft.compania || '';
     if (ced) ced.value = draft.cedula || '';
     if (!box) return;
-    var desp = despachoDelIdc(draft.idc);
-    var facts = desp ? facturasDe(desp) : draft.facturas.slice();
-    if (!facts.length) {
-      box.innerHTML = '';
-      return;
-    }
-    box.innerHTML = facts.map(function (f) {
-      var leida = draft.facturas.indexOf(f) >= 0;
-      var quitar = leida ? ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button>' : '';
-      return '<span class="liq-chip' + (leida ? '' : ' is-wait') + '">' + esc(f) + quitar + '</span>';
-    }).join('');
+    box.innerHTML = draft.facturas.map(chipFactura).join('');
   }
 
   function esNotas() {
@@ -1419,6 +1409,19 @@
     return nuevas;
   }
 
+  function agruparRecibo(valor) {
+    var partes = partirFacturas(valor);
+    if (!partes.length) return;
+    agregarFacturas(partes.join('\n'));
+    var input = global.document.getElementById('liqScan');
+    draft.facturaPendiente = '';
+    if (input) {
+      input.value = '';
+      input.focus();
+    }
+    pintarFacturas();
+  }
+
   function aplicarNota(valor) {
     agruparNotas(valor);
   }
@@ -1493,7 +1496,8 @@
       var juego = despachoDelIdc(draft.idc);
       var total = juego ? facturasDe(juego).length : draft.facturas.length;
       var faltan = total - draft.facturas.length;
-      say(faltan ? 'IDC ' + normIdc(draft.idc) + ' completado. Faltan ' + faltan + ' factura(s) de este juego.' : 'Juego del IDC ' + normIdc(draft.idc) + ' completo.', true);
+      var base = agregadas > 1 ? 'Facturas registradas.' : 'Factura registrada.';
+      say(faltan ? base + ' Faltan ' + faltan + ' factura(s) de este IDC.' : base, true);
     } else if (agregadas === 1) say('Factura ingresada en el IDC ' + normIdc(draft.idc) + '.', true);
     else if (agregadas) say(agregadas + ' facturas ingresadas en el IDC ' + normIdc(draft.idc) + '.', true);
   }
@@ -1970,6 +1974,7 @@
       return;
     }
     if (kind === 'recibo') {
+      if (form.scan && form.scan.value) agruparRecibo(form.scan.value);
       guardarRecibo(form);
       return;
     }
@@ -2497,9 +2502,13 @@
     if (!el || el.id !== 'liqScan') return;
     var esEnter = ev.key === 'Enter' || ev.key === 'NumpadEnter' || ev.keyCode === 13;
     var esTab = ev.key === 'Tab';
-    if (!esEnter && !(esNotas() && esTab && normFactura(el.value))) return;
+    if (!esEnter && !((esNotas() || esRecibidor()) && esTab && normFactura(el.value))) return;
     ev.preventDefault();
-    if (esRecibidor() || rolActivo() === 'despachador') {
+    if (esRecibidor()) {
+      agruparRecibo(el.value);
+      return;
+    }
+    if (rolActivo() === 'despachador') {
       registrarFacturaEnter(el.value, el.form);
       return;
     }
@@ -2527,12 +2536,27 @@
     tomandoNota = false;
   }
 
+  function tomarEscaneoRecibo(el) {
+    if (!el || tomandoNota) return;
+    var tomado = facturasListas(el.value);
+    if (!tomado.facturas.length) return;
+    tomandoNota = true;
+    var cola = tomado.resto;
+    agregarFacturas(tomado.facturas.join('\n'));
+    el.value = cola;
+    draft.facturaPendiente = '';
+    pintarFacturas();
+    el.focus();
+    tomandoNota = false;
+  }
+
   function onInput(ev) {
     var el = ev.target;
     if (!el) return;
     if (el.id === 'liqScan') {
       fijarGuionFactura(el);
       if (esNotas()) tomarEscaneoNota(el);
+      else if (esRecibidor()) tomarEscaneoRecibo(el);
     }
     if (el.name === 'idc') {
       if (!el.readOnly) fijarPrefijoIdc(el);
@@ -2606,6 +2630,10 @@
     ev.preventDefault();
     if (esNotas()) {
       agruparNotas(text);
+      return;
+    }
+    if (esRecibidor()) {
+      agruparRecibo(text);
       return;
     }
     var form = el.form;

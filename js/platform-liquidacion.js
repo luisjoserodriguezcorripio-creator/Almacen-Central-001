@@ -38,7 +38,8 @@
       notas: [],
       facturas: [],
       importaciones: [],
-      auditoria: []
+      auditoria: [],
+      choferes: []
     };
   }
 
@@ -202,6 +203,7 @@
     next.facturas = Array.isArray(raw.facturas) ? raw.facturas : [];
     next.importaciones = Array.isArray(raw.importaciones) ? raw.importaciones : [];
     next.auditoria = Array.isArray(raw.auditoria) ? raw.auditoria.slice(-400) : [];
+    next.choferes = Array.isArray(raw.choferes) ? raw.choferes : [];
     return next;
   }
 
@@ -216,6 +218,16 @@
     return map;
   }
 
+  function unionChoferes(a, b) {
+    var map = {};
+    (a || []).concat(b || []).forEach(function (c) {
+      if (!c || !c.nombre) return;
+      var clave = fold(c.nombre) + '|' + fold(c.cedula || '');
+      var prev = map[clave];
+      if (!prev || String(c.updatedAt || '') >= String(prev.updatedAt || '')) map[clave] = c;
+    });
+    return Object.keys(map).map(function (clave) { return map[clave]; });
+  }
   function union(a, b) {
     var map = byId(a);
     var other = byId(b);
@@ -239,7 +251,8 @@
       notas: union(remote.notas, local.notas),
       facturas: union(remote.facturas, local.facturas),
       importaciones: union(remote.importaciones, local.importaciones),
-      auditoria: (remote.auditoria || []).concat(local.auditoria || []).slice(-400)
+      auditoria: (remote.auditoria || []).concat(local.auditoria || []).slice(-400),
+      choferes: unionChoferes(remote.choferes, local.choferes)
     };
   }
 
@@ -277,10 +290,18 @@
         state = mergeState(remote, state);
         view.monitorSucio = true;
         persistLocal();
+        reconstruirChoferes();
+        absorberChoferesHistoricos();
         render();
-      } else if (first) render();
+      } else if (first) {
+        reconstruirChoferes();
+        absorberChoferesHistoricos();
+        render();
+      }
     }, function () {
       cloudReady = true;
+      reconstruirChoferes();
+      absorberChoferesHistoricos();
       render();
     });
   }
@@ -297,7 +318,7 @@
       return n + '@' + mark;
     }
     st = st || {};
-    return [lado(st.facturas), lado(st.despachos), lado(st.recibos), lado(st.notas), lado(st.users)].join('|');
+    return [lado(st.facturas), lado(st.despachos), lado(st.recibos), lado(st.notas), lado(st.users), lado(st.choferes)].join('|');
   }
 
   function audit(accion, detalle) {
@@ -1681,6 +1702,8 @@
     draft.conduce = form.conduce.value.trim();
     draft.tipoCamion = form.tipoCamion.value.trim();
     draft.comentarios = form.comentarios.value.trim();
+    draft.chofer = nombrePropio(draft.chofer);
+    recordarChofer(draft.chofer, draft.compania, draft.cedula);
     var elegido = choferes.filter(function (c) { return fold(c.nombre) === fold(draft.chofer); });
     if (elegido.length === 1) draft.chofer = elegido[0].nombre;
     var cargas = (draft.cargas || []).filter(function (c) { return c.idc && c.facturas.length; });
@@ -2507,15 +2530,63 @@
     }).catch(function () { /* la tabla queda con lo ya registrado */ });
   }
 
+  var catalogoBase = [];
+  var catalogoListo = false;
+  var choferesHistoricoHecho = false;
+
   function cargarChoferes() {
-    if (choferes.length) return;
     fetch('data/choferes.json?v=1').then(function (res) {
       if (!res.ok) return [];
       return res.json();
     }).then(function (list) {
-      if (!Array.isArray(list) || !list.length) return;
-      choferes = list;
+      catalogoBase = Array.isArray(list) ? list : [];
+      catalogoListo = true;
+      reconstruirChoferes();
+      absorberChoferesHistoricos();
     }).catch(function () { /* el listado se vuelve a pedir al escribir */ });
+  }
+
+  function yaExisteChofer(nombre, cedula) {
+    var n = fold(nombre);
+    var c = fold(cedula);
+    return choferes.some(function (item) {
+      if (fold(item.nombre) !== n) return false;
+      if (!c || !item.cedula) return true;
+      return fold(item.cedula) === c;
+    });
+  }
+
+  function reconstruirChoferes() {
+    if (!catalogoListo) return;
+    choferes = catalogoBase.slice();
+    (state.choferes || []).forEach(function (c) {
+      if (!c || !c.nombre || yaExisteChofer(c.nombre, c.cedula)) return;
+      choferes.push(c);
+    });
+  }
+
+  function recordarChofer(nombre, compania, cedula) {
+    nombre = nombrePropio(nombre);
+    compania = String(compania || '').replace(/\s+/g, ' ').trim();
+    cedula = String(cedula || '').trim();
+    if (!nombre || !compania) return false;
+    if (yaExisteChofer(nombre, cedula)) return false;
+    var item = { nombre: nombre, compania: compania, cedula: cedula, updatedAt: nowIso() };
+    choferes.push(item);
+    if (!Array.isArray(state.choferes)) state.choferes = [];
+    state.choferes.push(item);
+    return true;
+  }
+
+  function absorberChoferesHistoricos() {
+    if (choferesHistoricoHecho || !cloudReady || !catalogoListo) return;
+    choferesHistoricoHecho = true;
+    var agregados = 0;
+    (state.despachos || []).forEach(function (d) {
+      if (!d || d.deleted) return;
+      if (recordarChofer(d.chofer, d.compania, d.cedula)) agregados += 1;
+    });
+    if (agregados) commit();
   }
 
   function aplicarChofer(item, mover) {

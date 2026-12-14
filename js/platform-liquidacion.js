@@ -210,18 +210,29 @@
     } catch (e) { /* vacío */ }
   }
 
+  function asList(value) {
+    if (Array.isArray(value)) return value.filter(function (item) { return item && typeof item === 'object'; });
+    if (value && typeof value === 'object') {
+      return Object.keys(value).map(function (key) { return value[key]; }).filter(function (item) {
+        return item && typeof item === 'object';
+      });
+    }
+    return [];
+  }
+
   function normalize(raw) {
     raw = raw || {};
     var next = emptyState();
-    next.users = Array.isArray(raw.users) ? raw.users : [];
-    next.motivos = Array.isArray(raw.motivos) && raw.motivos.length ? raw.motivos : defaultMotivos();
-    next.despachos = Array.isArray(raw.despachos) ? raw.despachos : [];
-    next.recibos = Array.isArray(raw.recibos) ? raw.recibos : [];
-    next.notas = Array.isArray(raw.notas) ? raw.notas : [];
-    next.facturas = Array.isArray(raw.facturas) ? raw.facturas : [];
-    next.importaciones = Array.isArray(raw.importaciones) ? raw.importaciones : [];
-    next.auditoria = Array.isArray(raw.auditoria) ? raw.auditoria.slice(-400) : [];
-    next.choferes = Array.isArray(raw.choferes) ? raw.choferes : [];
+    next.users = asList(raw.users);
+    next.motivos = asList(raw.motivos);
+    if (!next.motivos.length) next.motivos = defaultMotivos();
+    next.despachos = asList(raw.despachos);
+    next.recibos = asList(raw.recibos);
+    next.notas = asList(raw.notas);
+    next.facturas = asList(raw.facturas);
+    next.importaciones = asList(raw.importaciones);
+    next.auditoria = asList(raw.auditoria).slice(-400);
+    next.choferes = asList(raw.choferes);
     return next;
   }
 
@@ -294,6 +305,8 @@
     return (state.users || []).some(function (u) { return u && u.activo !== false && u.passwordHash; });
   }
 
+  var pullBusy = false;
+
   function pullCloud() {
     var bridge = global.PlatformFirebaseBridge;
     var first = !cloudReady;
@@ -302,10 +315,14 @@
       if (first) render();
       return Promise.resolve();
     }
-    return bridge.pull(PATH).then(function (remote) {
+    if (pullBusy) return Promise.resolve();
+    pullBusy = true;
+    return bridge.pull(PATH, 120000).then(function (remote) {
       cloudReady = true;
+      pullBusy = false;
       if (remote && firmaEstado(remote) !== firmaEstado(state)) {
         state = mergeState(remote, state);
+        view.cargaFallo = false;
         view.monitorSucio = true;
         view.despSucio = true;
         view.recSucio = true;
@@ -314,13 +331,19 @@
         reconstruirChoferes();
         absorberChoferesHistoricos();
         render();
+      } else if (!remote && !(state.despachos || []).length) {
+        view.cargaFallo = true;
+        render();
       } else if (first) {
+        view.cargaFallo = false;
         reconstruirChoferes();
         absorberChoferesHistoricos();
         render();
       }
     }, function () {
       cloudReady = true;
+      pullBusy = false;
+      view.cargaFallo = !(state.despachos || []).length;
       reconstruirChoferes();
       absorberChoferesHistoricos();
       render();
@@ -612,13 +635,17 @@
     var recibo = !!view.soloRecibidas;
     var nota = !!view.soloNotas;
     var titulo = nota ? 'Notas de Crédito' : (recibo ? 'Facturas recibidas' : 'Facturas despachadas');
-    var texto = nota
-      ? 'Todas las notas de todos los usuarios. Usa Desde y Hasta para ver un día.'
-      : (recibo
-        ? 'Todas las facturas recibidas, de todos los usuarios. Usa Desde y Hasta para ver un día.'
-        : 'Todas las facturas despachadas, de todos los usuarios. Usa Desde y Hasta para ver un día.');
+    var texto = view.cargaFallo
+      ? 'El historial todavía no llegó. Espera un momento o pulsa Reintentar.'
+      : (nota
+        ? 'Todas las notas de todos los usuarios. Usa Desde y Hasta para ver un día.'
+        : (recibo
+          ? 'Todas las facturas recibidas, de todos los usuarios. Usa Desde y Hasta para ver un día.'
+          : 'Todas las facturas despachadas, de todos los usuarios. Usa Desde y Hasta para ver un día.'));
     var excel = '';
-    if (!nota && esJefe()) {
+    if (view.cargaFallo) {
+      excel = '<div class="liq-actions"><button type="button" data-act="reintentar">Reintentar</button></div>';
+    } else if (!nota && esJefe()) {
       excel = '<form class="liq-form" data-form="historico" data-puesto="' + (recibo ? 'recibidor' : 'despachador') + '"><label>Archivo Excel<input type="file" name="archivo" id="liqExcelArchivo" accept=".xlsx,.xls,.csv" required></label>' +
         botonesFacturacion() +
         '<p class="liq-msg" id="liqMsg"></p></form>';
@@ -966,7 +993,12 @@
     var total = filas.length;
     var span = view.soloNotas ? 10 : (view.soloRecibidas ? 9 : (view.soloDespachadas ? 13 : 19));
     if (!total) {
-      body.innerHTML = '<tr><td colspan="' + span + '">' + ((view.soloDespachadas || view.soloRecibidas || view.soloNotas) ? 'Sin registros.' : 'Carga el Excel de facturación para ver el detalle.') + '</td></tr>';
+      var vacio = view.cargaFallo
+        ? 'Cargando el historial de todos los usuarios…'
+        : ((view.desde || view.hasta)
+          ? 'Sin registros en esas fechas. Borra Desde y Hasta para ver todos.'
+          : 'Sin registros.');
+      body.innerHTML = '<tr><td colspan="' + span + '">' + ((view.soloDespachadas || view.soloRecibidas || view.soloNotas) ? vacio : 'Carga el Excel de facturación para ver el detalle.') + '</td></tr>';
       view.ventana = null;
       syncSelTodos();
       return;

@@ -173,12 +173,12 @@
     return attempt(0);
   }
 
-  function restPull(path) {
+  function restPull(path, ms) {
     if (!fbConfig || !fbConfig.databaseURL) return Promise.resolve(null);
     return fetchWithTimeout(restUrl(path) + '?t=' + Date.now(), {
       cache: 'no-store',
       mode: 'cors'
-    }).then(function (res) {
+    }, ms || 8000).then(function (res) {
       if (res.status === 404) return null;
       if (!res.ok) return null;
       return res.json();

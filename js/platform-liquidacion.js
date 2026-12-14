@@ -550,7 +550,7 @@
 
   function tablaMonitor() {
     if (view.soloNotas) {
-      return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-nota-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col></colgroup><thead><tr><th>Factura</th><th>IDC</th><th>Chofer</th><th>Observaciones</th><th>Fecha</th><th>Hora</th><th>Usuario</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
+      return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-nota-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Factura</th><th>IDC</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Observaciones</th><th>Fecha</th><th>Hora</th><th>Usuario</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
     }
     if (view.soloRecibidas) {
       return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-rec-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Factura</th><th>IDC</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Fecha</th><th>Hora</th><th>Usuario</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
@@ -586,9 +586,9 @@
   function seccionHistorial() {
     var recibo = !!view.soloRecibidas;
     var nota = !!view.soloNotas;
-    var titulo = nota ? 'Notas registradas' : (recibo ? 'Facturas recibidas' : 'Facturas despachadas');
+    var titulo = nota ? 'Notas de Crédito' : (recibo ? 'Facturas recibidas' : 'Facturas despachadas');
     var texto = nota
-      ? 'Notas del día filtrado y las registradas hoy. El historial se completa con cada registro.'
+      ? 'Notas de crédito ya registradas.'
       : (recibo
         ? 'Facturas del día filtrado y las recibidas hoy. El historial se completa con cada recepción.'
         : 'Facturas del día filtrado y las registradas hoy. El historial se completa con cada ruta despachada.');
@@ -899,8 +899,10 @@
   function filaMonitorHtml(f) {
     var marcada = view.marcadas && view.marcadas[f.factura] ? ' checked' : '';
     if (view.soloNotas) {
-      return '<tr data-factura="' + esc(f.factura) + '">' +
-        '<td>' + esc(f.factura) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.comentarios) + '</td>' +
+      var nuevaNota = view.recienRecibo && view.recienRecibo[f.factura] ? ' class="is-nueva"' : '';
+      return '<tr data-factura="' + esc(f.factura) + '"' + nuevaNota + '>' +
+        '<td class="liq-sel"><input type="checkbox" class="liq-marca" data-factura="' + esc(f.factura) + '" aria-label="Seleccionar"' + marcada + '></td>' +
+        '<td>' + esc(f.factura) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.comentarios) + '</td>' +
         '<td>' + esc(f.fecha) + '</td><td>' + esc(f.hora) + '</td><td>' + esc(f.usuario) + '</td></tr>';
     }
     if (view.soloRecibidas) {
@@ -932,7 +934,7 @@
     if (!wrap || !body) return;
     var filas = view.visibles || [];
     var total = filas.length;
-    var span = view.soloNotas ? 7 : (view.soloRecibidas ? 9 : (view.soloDespachadas ? 13 : 19));
+    var span = view.soloNotas ? 10 : (view.soloRecibidas ? 9 : (view.soloDespachadas ? 13 : 19));
     if (!total) {
       body.innerHTML = '<tr><td colspan="' + span + '">' + ((view.soloDespachadas || view.soloRecibidas || view.soloNotas) ? '0' : 'Carga el Excel de facturación para ver el detalle.') + '</td></tr>';
       view.ventana = null;
@@ -1096,6 +1098,8 @@
         factura: factura,
         idc: n.idc || '',
         chofer: nombrePropio(n.chofer || ''),
+        compania: n.compania || '',
+        cedula: n.cedula || '',
         comentarios: n.comentario || '',
         fecha: fecha,
         hora: hora,
@@ -1105,7 +1109,7 @@
     });
     var filas = Object.keys(porFactura).map(function (k) { return porFactura[k]; });
     filas.forEach(function (row) {
-      row.busca = fold([row.factura, row.idc, row.chofer, row.comentarios, row.fecha, row.hora, row.usuario].join(' '));
+      row.busca = fold([row.factura, row.idc, row.chofer, row.compania, row.cedula, row.comentarios, row.fecha, row.hora, row.usuario].join(' '));
     });
     filas.sort(function (a, b) {
       if (a.fechaKey !== b.fechaKey) return a.fechaKey < b.fechaKey ? 1 : -1;

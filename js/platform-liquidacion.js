@@ -83,9 +83,18 @@
 
   function normFactura(s) {
     return String(s || '')
-      .replace(/['`´‘’‛′ʼ]/g, '-')
+      .replace(/['`´‘’‛′ʼ΄ˊʹ＇]/g, '-')
       .replace(/\s+/g, '')
       .toUpperCase();
+  }
+
+  function fijarGuionFactura(el) {
+    if (!el) return;
+    var next = String(el.value || '').replace(/['`´‘’‛′ʼ΄ˊʹ＇]/g, '-');
+    if (next === el.value) return;
+    var pos = el.selectionStart == null ? next.length : el.selectionStart;
+    el.value = next;
+    if (el.setSelectionRange) el.setSelectionRange(pos, pos);
   }
 
   function normIdc(s) {
@@ -534,10 +543,10 @@
   function renderNotas() {
     var lista = (state.notas || []).filter(function (n) { return !n.deleted; }).slice().reverse();
     return topbar('Notas de crédito') +
-      '<p class="liq-lead">Escanea la factura. El chofer aparece solo, del despacho de esa factura. En observaciones escribe lo que viste en la nota.</p>' +
+      '<p class="liq-lead">Escribe o escanea cada factura. Si ya está despachada, el chofer aparece solo. Si no, escríbelo. El mismo chofer se queda para las demás facturas.</p>' +
       '<form class="liq-form" data-form="nota">' +
-      '<label>Factura<input name="factura" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escanea la factura" required></label>' +
-      '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" readonly tabindex="-1"></label>' +
+      '<label>Factura<input name="factura" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escribe o escanea la factura" required></label>' +
+      '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" autocomplete="off" placeholder="Se completa solo o escríbelo"></label>' +
       '<label>Observaciones<textarea name="comentario" id="liqComentario" rows="3" placeholder="Escribe tus observaciones" required></textarea></label>' +
       '<p class="liq-msg" id="liqMsg"></p>' +
       '<div class="liq-actions"><button type="submit">Registrar</button></div></form>' +
@@ -1340,22 +1349,22 @@
     var chofer = global.document.getElementById('liqChofer');
     var msg = global.document.getElementById('liqMsg');
     var desp = factura ? despachoDeFactura(factura) : null;
-    if (!desp || !desp.chofer) {
-      draft.chofer = '';
-      draft.compania = '';
-      draft.cedula = '';
-      draft.idc = '';
-      if (chofer) chofer.value = '';
-      say(factura ? 'Esa factura no está despachada.' : '');
-    } else {
-      draft.chofer = desp.chofer || '';
-      draft.compania = desp.compania || '';
-      draft.cedula = desp.cedula || '';
-      draft.idc = desp.idc || '';
-      if (input) input.value = factura;
-      if (chofer) chofer.value = draft.chofer;
-      say('Chofer completado.', true);
+    var gestion = factura ? gestionPorFactura[factura] : null;
+    var nombre = '';
+    if (desp && desp.chofer) nombre = nombrePropio(desp.chofer);
+    else if (gestion && gestion.chofer) nombre = nombrePropio(gestion.chofer);
+    if (nombre) draft.chofer = nombre;
+    if (desp) {
+      draft.compania = desp.compania || draft.compania || '';
+      draft.cedula = desp.cedula || draft.cedula || '';
+      draft.idc = desp.idc || draft.idc || '';
     }
+    if (input && factura) input.value = factura;
+    if (chofer) chofer.value = draft.chofer || '';
+    if (!factura) say('');
+    else if (notaDeFactura(factura)) say('Esta factura ya ha sido registrada.');
+    else if (!draft.chofer) say('Esa factura no está despachada. Escribe el nombre del chofer.');
+    else say('Chofer listo. Puedes registrar esta factura y seguir con las demás.', true);
     if (msg) {
       msg.textContent = view.msg || '';
       msg.className = 'liq-msg' + (view.msg ? (view.msgOk ? ' is-ok' : ' is-err') : '');
@@ -1916,8 +1925,14 @@
       var factura = normFactura(form.factura.value);
       var despNota = despachoDeFactura(factura);
       var comentario = form.comentario.value.trim();
-      if (!factura || !despNota || !despNota.chofer) {
-        say('Escanea una factura despachada. El chofer se completa solo.');
+      var choferNota = nombrePropio(form.chofer.value);
+      if (!factura) {
+        say('Escribe o escanea la factura.');
+        render();
+        return;
+      }
+      if (!choferNota) {
+        say('Escribe el nombre del chofer.');
         render();
         return;
       }
@@ -1935,24 +1950,23 @@
         return;
       }
       var actor = currentUser();
+      var marcaNota = nowIso();
       state.notas.push({
         id: uid('n'),
         factura: factura,
-        idc: normIdc(despNota.idc),
-        chofer: despNota.chofer || '',
-        compania: despNota.compania || '',
-        cedula: despNota.cedula || '',
+        idc: despNota ? normIdc(despNota.idc) : '',
+        chofer: choferNota,
+        compania: despNota ? (despNota.compania || '') : '',
+        cedula: despNota ? (despNota.cedula || '') : '',
         comentario: comentario,
         usuario: actor ? actor.username : '',
-        at: nowIso(),
-        updatedAt: nowIso()
+        at: marcaNota,
+        updatedAt: marcaNota
       });
-      audit('nota', factura + ' · ' + (despNota.chofer || ''));
-      draft.chofer = '';
-      draft.compania = '';
-      draft.cedula = '';
-      draft.idc = '';
-      say('Nota registrada.', true);
+      audit('nota', factura + ' · ' + choferNota);
+      view.monitorSucio = true;
+      draft.chofer = choferNota;
+      say('Nota registrada. El chofer se queda para la siguiente factura.', true);
       commit();
       return;
     }
@@ -2434,7 +2448,9 @@
     if (esNotas()) {
       aplicarNota(el.value);
       var comentario = global.document.getElementById('liqComentario');
-      if (comentario && draft.chofer) comentario.focus();
+      var choferNota = global.document.getElementById('liqChofer');
+      if (!draft.chofer && choferNota) choferNota.focus();
+      else if (comentario) comentario.focus();
       else el.focus();
       return;
     }
@@ -2449,6 +2465,7 @@
   function onInput(ev) {
     var el = ev.target;
     if (!el) return;
+    if (el.id === 'liqScan') fijarGuionFactura(el);
     if (el.name === 'idc') {
       if (!el.readOnly) fijarPrefijoIdc(el);
       else draft.idc = el.value;

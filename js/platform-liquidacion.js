@@ -1345,7 +1345,7 @@
       return '<option value="' + id + '">' + esc(ROLES[id]) + '</option>';
     }).join('');
     return topbar('Administrador') +
-      '<p class="liq-lead">Crea los accesos, cambia la contraseña o desactiva un usuario. También puedes retirar un despacho o una nota con una justificación.</p>' +
+      '<p class="liq-lead">Crea los accesos, cambia la contraseña o desactiva un usuario. La contraseña queda al lado del usuario. Las que ya existían dicen No registrada hasta que uses Nueva clave. También puedes retirar un despacho o una nota con una justificación.</p>' +
       '<form class="liq-form" data-form="usuario">' +
       '<label>Nombre<input name="name" required></label>' +
       '<label>Usuario<input name="username" required autocomplete="off"></label>' +
@@ -1353,9 +1353,9 @@
       '<label>Acceso<select name="role">' + roles + '</select></label>' +
       msgHtml() +
       '<div class="liq-actions"><button type="submit">Guardar usuario</button></div></form>' +
-      '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Nombre</th><th>Usuario</th><th>Acceso</th><th></th></tr></thead><tbody>' +
+      '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Nombre</th><th>Usuario</th><th>Contraseña</th><th>Acceso</th><th></th></tr></thead><tbody>' +
       users.map(function (u) {
-        return '<tr><td>' + esc(u.name) + (u.activo === false ? ' (inactivo)' : '') + '</td><td>' + esc(u.username) + '</td><td>' + esc(ROLES[u.role] || u.role) + '</td><td class="liq-inline">' +
+        return '<tr><td>' + esc(u.name) + (u.activo === false ? ' (inactivo)' : '') + '</td><td>' + esc(u.username) + '</td><td>' + esc(u.clave || 'No registrada') + '</td><td>' + esc(ROLES[u.role] || u.role) + '</td><td class="liq-inline">' +
           '<button type="button" class="liq-mini is-muted" data-act="clave" data-id="' + esc(u.id) + '">Nueva clave</button>' +
           '<button type="button" class="liq-mini is-danger" data-act="desactivar" data-id="' + esc(u.id) + '">' + (u.activo === false ? 'Reactivar' : 'Desactivar') + '</button></td></tr>';
       }).join('') + '</tbody></table></div>' +
@@ -2606,6 +2606,7 @@
         name: form.name.value.trim(),
         username: nuevo,
         role: form.role.value,
+        clave: form.password.value,
         passwordHash: hashPass(form.password.value),
         activo: true,
         at: nowIso(),
@@ -2870,6 +2871,7 @@
         render();
         return;
       }
+      user.clave = clave;
       user.passwordHash = hashPass(clave);
       user.updatedAt = nowIso();
       audit('clave', user.username);

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vista previa — despacho por chofer</title>
+  <link rel="icon" type="image/png" href="assets/img/ac001-logo.svg?v=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/liquidacion.css?v=32">
+  <style>
+    .preview-nota {
+      margin: 0 0 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #fff7ed;
+      color: #9a3412;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    .grupo {
+      border: 1px solid var(--liq-line);
+      border-radius: 14px;
+      padding: 12px;
+      background: #f8fafc;
+    }
+    .grupo.is-actual { border-color: #0f766e; background: #f0fdfa; }
+    .grupo h3 { margin: 0 0 8px; font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--liq-muted); }
+    .grupo-vacio { margin: 0; color: var(--liq-muted); font-size: 0.86rem; }
+    .chofer-resumen {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: baseline;
+      margin: 4px 0 0;
+      font-weight: 800;
+    }
+    .chofer-resumen span { color: var(--liq-muted); font-weight: 700; font-size: 0.82rem; }
+  </style>
+</head>
+<body class="liq-app">
+  <header class="liq-topbar">
+    <img src="assets/img/ac001-logo.svg?v=3" alt="AC" width="42" height="42">
+    <div>
+      <h1>Vista previa · Despacho por chofer</h1>
+      <p>Cada chofer guarda juntos sus IDC y sus facturas</p>
+    </div>
+    <a href="liquidacion.html?v=66">Volver al portal</a>
+  </header>
+  <main class="liq-shell">
+    <p class="preview-nota">Vista previa. El portal no cambia hasta que confirmes este flujo.</p>
+    <p class="liq-lead">El despacho se arma por nombre de chofer. Escribes el IDC y presionas Enter. Luego escaneas sus facturas: quedan unidas a ese IDC. Próximo registro: otro IDC y sus facturas, hasta terminar la cantidad. Todo queda junto, a nombre de ese chofer.</p>
+
+    <div class="liq-form">
+      <label>Nombre del chofer
+        <input id="chofer" autocomplete="off" placeholder="Escribe el nombre">
+      </label>
+      <div class="liq-suggest" id="sugerencias"></div>
+      <label>Compañía transportista
+        <input id="compania" autocomplete="off" placeholder="Se completa sola o escríbela">
+      </label>
+      <label>Cédula
+        <input id="cedula" autocomplete="off" placeholder="Se completa sola o escríbela">
+      </label>
+      <label>Validador
+        <select id="validador">
+          <option value="">Seleccione el validador</option>
+          <option>Ana Pérez</option>
+          <option>Luis Rosario</option>
+          <option>Carmen Díaz</option>
+        </select>
+      </label>
+      <label>Conduce
+        <input id="conduce" autocomplete="off">
+      </label>
+      <label>Tipo de camión
+        <select id="tipo">
+          <option value="">Seleccione el tipo</option>
+          <option>T1</option>
+          <option>T2</option>
+          <option>T4</option>
+          <option>Frío</option>
+        </select>
+      </label>
+
+      <section class="grupo is-actual" id="actual">
+        <h3>Registro actual</h3>
+        <label>ID de carga
+          <input id="idc" class="liq-scan" autocomplete="off" value="IDC-" placeholder="Escribe el IDC y presiona Enter">
+        </label>
+        <div class="liq-chips" id="idcChip"></div>
+        <label>Factura
+          <input id="factura" class="liq-scan" autocomplete="off" placeholder="Escanea la factura de este IDC">
+        </label>
+        <div class="liq-chips" id="facturasChip"></div>
+        <p class="liq-msg" id="msg"></p>
+        <div class="liq-actions">
+          <button type="button" id="siguiente">Próximo registro</button>
+        </div>
+      </section>
+
+      <section>
+        <p class="chofer-resumen"><strong id="tituloChofer">Chofer sin nombre</strong><span id="cuenta">0 IDC · 0 facturas</span></p>
+        <div id="grupos"></div>
+      </section>
+
+      <div class="liq-actions">
+        <button type="button" id="despachar">Despachar ruta</button>
+      </div>
+      <div id="cerrados"></div>
+    </div>
+  </main>
+  <script>
+    var catalogo = [
+      { nombre: 'Darwin Mendoza', compania: 'MJAQUEZ TRANSPORTE', cedula: '402-2239500-2' },
+      { nombre: 'Andres Duval', compania: 'TRANSPORTE MORAMAR, S.R.L.', cedula: '001-1234567-8' },
+      { nombre: 'Martinez Ramirez', compania: 'LOS CONSCIENTES', cedula: '402-1111111-1' }
+    ];
+    var grupos = [];
+    var actual = { idc: '', facturas: [] };
+    var cerrados = [];
+
+    function $(id) { return document.getElementById(id); }
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+    function propio(s) {
+      return String(s || '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('es').replace(/(^|[^a-záéíóúüñ])([a-záéíóúüñ])/g, function (_, a, b) {
+        return a + b.toLocaleUpperCase('es');
+      });
+    }
+    function say(texto, ok) {
+      var el = $('msg');
+      el.textContent = texto || '';
+      el.className = 'liq-msg' + (texto ? (ok ? ' is-ok' : ' is-err') : '');
+    }
+    function idcDe(valor) {
+      var t = String(valor || '').toUpperCase().replace(/\s+/g, '');
+      var m = t.match(/IDC-?(\d{6,})/);
+      return m ? 'IDC-' + m[1] : '';
+    }
+    function facturaDe(valor) {
+      var t = String(valor || '').toUpperCase().replace(/['`´]/g, '-').replace(/\s+/g, '');
+      var m = t.match(/FT-?(\d{9})/);
+      return m ? 'FT-' + m[1] : '';
+    }
+    function chip(texto) {
+      return '<span class="liq-chip">' + esc(texto) + '</span>';
+    }
+    function datosChofer() {
+      return {
+        nombre: propio($('chofer').value),
+        compania: $('compania').value.trim(),
+        cedula: $('cedula').value.trim()
+      };
+    }
+    function pintar() {
+      var c = datosChofer();
+      $('tituloChofer').textContent = c.nombre || 'Chofer sin nombre';
+      var todos = grupos.slice();
+      if (actual.idc) todos = todos.concat([actual]);
+      var nFact = todos.reduce(function (n, g) { return n + g.facturas.length; }, 0);
+      $('cuenta').textContent = todos.length + ' IDC · ' + nFact + ' facturas';
+      $('idcChip').innerHTML = actual.idc ? chip(actual.idc) : '';
+      $('facturasChip').innerHTML = actual.facturas.map(chip).join('');
+      $('grupos').innerHTML = grupos.length ? grupos.map(function (g, i) {
+        return '<article class="grupo"><h3>Registro ' + (i + 1) + '</h3>' +
+          '<div class="liq-chips">' + chip(g.idc) + '</div>' +
+          '<div class="liq-chips">' + g.facturas.map(chip).join('') + '</div></article>';
+      }).join('') : '<p class="grupo-vacio">Los IDC cerrados de este chofer aparecen aquí, con sus facturas debajo.</p>';
+    }
+    function guardarActual() {
+      if (!actual.idc) return 'Escribe el IDC y presiona Enter.';
+      if (!actual.facturas.length) return 'Escanea al menos una factura de ' + actual.idc + '.';
+      grupos.push({ idc: actual.idc, facturas: actual.facturas.slice() });
+      actual = { idc: '', facturas: [] };
+      $('idc').value = 'IDC-';
+      $('factura').value = '';
+      return '';
+    }
+    function registrarIdc() {
+      var idc = idcDe($('idc').value);
+      if (!idc) {
+        say('Escribe el IDC y presiona Enter.');
+        return;
+      }
+      if (actual.idc && actual.idc !== idc && actual.facturas.length) {
+        grupos.push({ idc: actual.idc, facturas: actual.facturas.slice() });
+        actual = { idc: '', facturas: [] };
+      }
+      if (grupos.some(function (g) { return g.idc === idc; }) || (actual.idc === idc)) {
+        if (actual.idc !== idc) {
+          say('Ese IDC ya está con este chofer.');
+          return;
+        }
+      }
+      actual.idc = idc;
+      $('idc').value = 'IDC-';
+      $('idc').setSelectionRange(4, 4);
+      say('IDC registrado. Escanea sus facturas.', true);
+      $('factura').focus();
+      pintar();
+    }
+    function registrarFactura(valor) {
+      var factura = facturaDe(valor);
+      if (!factura) return false;
+      if (!actual.idc) {
+        say('Primero registra el IDC con Enter. La factura entra en ese IDC.');
+        return true;
+      }
+      var repetida = actual.facturas.indexOf(factura) >= 0 || grupos.some(function (g) {
+        return g.facturas.indexOf(factura) >= 0;
+      });
+      if (repetida) {
+        say('Esta factura ya está con este chofer.');
+        $('factura').value = '';
+        return true;
+      }
+      actual.facturas.push(factura);
+      $('factura').value = '';
+      say('Factura registrada en ' + actual.idc + '.', true);
+      pintar();
+      return true;
+    }
+    function pintarSugerencias() {
+      var q = propio($('chofer').value).toLocaleLowerCase('es');
+      var box = $('sugerencias');
+      if (!q) { box.innerHTML = ''; return; }
+      box.innerHTML = catalogo.filter(function (c) {
+        return c.nombre.toLocaleLowerCase('es').indexOf(q) >= 0;
+      }).map(function (c) {
+        return '<button type="button" data-nombre="' + esc(c.nombre) + '"><strong>' + esc(c.nombre) + '</strong><small>' + esc(c.compania) + '</small></button>';
+      }).join('');
+    }
+
+    $('chofer').addEventListener('input', pintarSugerencias);
+    $('sugerencias').addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button');
+      if (!btn) return;
+      var item = catalogo.filter(function (c) { return c.nombre === btn.getAttribute('data-nombre'); })[0];
+      if (!item) return;
+      $('chofer').value = item.nombre;
+      $('compania').value = item.compania;
+      $('cedula').value = item.cedula;
+      $('sugerencias').innerHTML = '';
+      pintar();
+      $('idc').focus();
+    });
+    $('idc').addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter') return;
+      ev.preventDefault();
+      registrarIdc();
+    });
+    $('idc').addEventListener('focus', function () {
+      var el = $('idc');
+      if (!el.value) el.value = 'IDC-';
+      var pos = Math.max(4, el.value.length);
+      el.setSelectionRange(pos, pos);
+    });
+    $('factura').addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter') return;
+      ev.preventDefault();
+      if (!registrarFactura($('factura').value)) say('Escribe o escanea la factura.');
+    });
+    $('factura').addEventListener('input', function () {
+      var el = $('factura');
+      el.value = el.value.replace(/['`´]/g, '-');
+      if (facturaDe(el.value)) registrarFactura(el.value);
+    });
+    $('siguiente').addEventListener('click', function () {
+      var error = guardarActual();
+      if (error) { say(error); return; }
+      say('Registro listo. Escribe el próximo IDC y presiona Enter.', true);
+      pintar();
+      $('idc').focus();
+    });
+    $('despachar').addEventListener('click', function () {
+      var c = datosChofer();
+      if (!c.nombre || !c.compania || !c.cedula) {
+        say('Escribe el chofer, la compañía y la cédula. Ese nombre agrupa todos los IDC.');
+        return;
+      }
+      if (!$('validador').value || !$('conduce').value.trim() || !$('tipo').value) {
+        say('Completa el validador, el conduce y el tipo de camión.');
+        return;
+      }
+      if (actual.idc) {
+        var error = guardarActual();
+        if (error) { say(error); return; }
+      }
+      if (!grupos.length) {
+        say('Registra al menos un IDC con sus facturas.');
+        return;
+      }
+      var nFact = grupos.reduce(function (n, g) { return n + g.facturas.length; }, 0);
+      cerrados.unshift({ chofer: c, grupos: grupos.slice() });
+      grupos = [];
+      actual = { idc: '', facturas: [] };
+      $('idc').value = 'IDC-';
+      $('factura').value = '';
+      say('Ruta de ' + c.nombre + ' despachada. ' + cerrados[0].grupos.length + ' IDC y ' + nFact + ' facturas juntos.', true);
+      pintar();
+      $('cerrados').innerHTML = cerrados.map(function (viaje) {
+        var cuerpo = viaje.grupos.map(function (g) {
+          return '<div class="liq-chips">' + chip(g.idc) + g.facturas.map(chip).join('') + '</div>';
+        }).join('');
+        return '<article class="grupo"><h3>' + esc(viaje.chofer.nombre) + ' · ' + esc(viaje.chofer.compania) + '</h3>' + cuerpo + '</article>';
+      }).join('');
+    });
+    pintar();
+  </script>
+</body>
+</html>

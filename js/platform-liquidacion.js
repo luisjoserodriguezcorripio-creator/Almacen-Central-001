@@ -442,10 +442,10 @@
     }).join('');
     draft.idc = conPrefijoIdc(draft.idc);
     return topbar('Despachador') +
-      '<p class="liq-lead">El ID de carga ya trae IDC-. Escribe el resto de los dígitos. Cada factura leída entra en esa carga. Si el chofer no está en el listado, completa la compañía y la cédula a mano.</p>' +
+      '<p class="liq-lead">El ID de carga ya trae IDC-. Escribe el resto de los dígitos. Cada factura escaneada baja al globo verde, igual que en el recibidor. Si el chofer no está en el listado, completa la compañía y la cédula a mano.</p>' +
       '<form class="liq-form" data-form="despacho">' +
       '<label>ID de carga<input name="idc" id="liqIdc" value="' + esc(draft.idc) + '" autocomplete="off" required></label>' +
-      '<label>Factura<input name="scan" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escribe FT y presiona Enter" value="' + esc(draft.facturaPendiente || '') + '"></label>' +
+      '<label>Factura<input name="scan" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escanea la siguiente factura" value="' + esc(draft.facturaPendiente || '') + '"></label>' +
       '<div class="liq-chips" id="liqChips">' + chips + '</div>' +
       '<label>Validador<select name="validador" id="liqValidador" required>' + opcionesValidador(draft.validador) + '</select></label>' +
       '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" autocomplete="off" placeholder="Escribe el nombre" required></label>' +
@@ -1422,6 +1422,39 @@
     pintarFacturas();
   }
 
+  function sumarDespacho(lista) {
+    var nuevas = 0;
+    var repetidas = 0;
+    lista.forEach(function (factura) {
+      factura = normFactura(factura);
+      if (!factura) return;
+      if (draft.facturas.indexOf(factura) >= 0 || facturaOcupada(factura)) {
+        repetidas += 1;
+        return;
+      }
+      draft.facturas.push(factura);
+      nuevas += 1;
+    });
+    if (nuevas) say(nuevas > 1 ? 'Facturas registradas.' : 'Factura registrada.', true);
+    else if (repetidas) say('Esta factura ya ha sido registrada.');
+    pintarFacturas();
+    return nuevas;
+  }
+
+  function agruparDespacho(valor) {
+    var partes = partirFacturas(valor);
+    if (!partes.length) return;
+    var idc = global.document.getElementById('liqIdc');
+    if (idc) draft.idc = idc.value;
+    sumarDespacho(partes);
+    var input = global.document.getElementById('liqScan');
+    draft.facturaPendiente = '';
+    if (input) {
+      input.value = '';
+      input.focus();
+    }
+  }
+
   function aplicarNota(valor) {
     agruparNotas(valor);
   }
@@ -1970,6 +2003,7 @@
     }
     if (kind === 'despacho') {
       draft.idc = form.idc.value;
+      if (form.scan && form.scan.value) agruparDespacho(form.scan.value);
       guardarDespacho(form, 'despachado');
       return;
     }
@@ -2502,14 +2536,15 @@
     if (!el || el.id !== 'liqScan') return;
     var esEnter = ev.key === 'Enter' || ev.key === 'NumpadEnter' || ev.keyCode === 13;
     var esTab = ev.key === 'Tab';
-    if (!esEnter && !((esNotas() || esRecibidor()) && esTab && normFactura(el.value))) return;
+    var agrupaEscaneo = esNotas() || esRecibidor() || rolActivo() === 'despachador';
+    if (!esEnter && !(agrupaEscaneo && esTab && normFactura(el.value))) return;
     ev.preventDefault();
     if (esRecibidor()) {
       agruparRecibo(el.value);
       return;
     }
     if (rolActivo() === 'despachador') {
-      registrarFacturaEnter(el.value, el.form);
+      agruparDespacho(el.value);
       return;
     }
     if (esNotas()) {
@@ -2550,6 +2585,21 @@
     tomandoNota = false;
   }
 
+  function tomarEscaneoDespacho(el) {
+    if (!el || tomandoNota) return;
+    var tomado = facturasListas(el.value);
+    if (!tomado.facturas.length) return;
+    tomandoNota = true;
+    var cola = tomado.resto;
+    var idc = global.document.getElementById('liqIdc');
+    if (idc) draft.idc = idc.value;
+    sumarDespacho(tomado.facturas);
+    el.value = cola;
+    draft.facturaPendiente = '';
+    el.focus();
+    tomandoNota = false;
+  }
+
   function onInput(ev) {
     var el = ev.target;
     if (!el) return;
@@ -2557,6 +2607,7 @@
       fijarGuionFactura(el);
       if (esNotas()) tomarEscaneoNota(el);
       else if (esRecibidor()) tomarEscaneoRecibo(el);
+      else if (rolActivo() === 'despachador') tomarEscaneoDespacho(el);
     }
     if (el.name === 'idc') {
       if (!el.readOnly) fijarPrefijoIdc(el);
@@ -2634,6 +2685,10 @@
     }
     if (esRecibidor()) {
       agruparRecibo(text);
+      return;
+    }
+    if (rolActivo() === 'despachador') {
+      agruparDespacho(text);
       return;
     }
     var form = el.form;

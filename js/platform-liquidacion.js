@@ -500,7 +500,7 @@
       '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" readonly tabindex="-1"></label>' +
       '<label>Compañía transportista<input name="compania" id="liqCompania" value="' + esc(draft.compania) + '" readonly tabindex="-1"></label>' +
       '<label>Cédula<input name="cedula" id="liqCedula" value="' + esc(draft.cedula) + '" readonly tabindex="-1"></label>' +
-      '<div class="liq-actions"><button type="submit">Registrar recepción</button></div>' +
+      '<div class="liq-actions"><button type="submit">Registrar recepción</button><button type="button" class="is-ghost" data-act="imprimir-constancia">Imprimir constancia</button></div>' +
       '</form>' +
       seccionHistorial();
   }
@@ -2314,12 +2314,23 @@
     var chofer = nombrePropio(campo('liqChofer', draft.chofer));
     var compania = campo('liqCompania', draft.compania);
     var cedula = campo('liqCedula', draft.cedula);
+    var recibo = esRecibidor();
+    if (recibo) {
+      var idcRecibo = normIdc(campo('liqIdc', draft.idc));
+      var factsRecibo = (draft.facturas || []).slice();
+      cargas = idcRecibo ? [{ idc: idcRecibo, facturas: factsRecibo }] : [];
+    }
     var validador = campo('liqValidador', draft.validador);
     var conduce = campo('liqConduce', draft.conduce);
     var tipo = campo('liqTipoCamion', draft.tipoCamion);
     var comentarios = campo('liqComentarios', draft.comentarios);
     var facturas = cargas.reduce(function (n, c) { return n + c.facturas.length; }, 0);
-    if (!chofer || !cargas.length) {
+    if (recibo && (!chofer || !facturas)) {
+      say('Escanea al menos una factura para imprimir la constancia.');
+      pintarFacturas();
+      return;
+    }
+    if (!recibo && (!chofer || !cargas.length)) {
       say('Registra el chofer y al menos un IDC para imprimir la constancia.');
       pintarFacturas();
       return;
@@ -2337,18 +2348,18 @@
       '.firmas{display:flex;gap:24px;margin-top:36px}.firmas div{flex:1;border-top:1px solid #142033;padding-top:6px;font-size:13px}' +
       '@media print{body{margin:12px}}' +
       '</style></head><body>' +
-      '<p>Almacén Central 001</p><h1>Constancia de despacho</h1>' +
+      '<p>Almacén Central 001</p><h1>' + (recibo ? 'Constancia de recepción' : 'Constancia de despacho') + '</h1>' +
       '<p>Acuse de la pantalla registrada · ' + esc(momento.fecha) + ' ' + esc(momento.hora) + '</p>' +
       '<div class="caja"><p><strong>Chofer:</strong> ' + esc(chofer) + '</p>' +
       '<p><strong>Compañía:</strong> ' + esc(compania) + '</p>' +
       '<p><strong>Cédula:</strong> ' + esc(cedula) + '</p>' +
-      '<p><strong>Validador:</strong> ' + esc(validador) + '</p>' +
+      (recibo ? '' : '<p><strong>Validador:</strong> ' + esc(validador) + '</p>' +
       '<p><strong>Conduce:</strong> ' + esc(conduce) + '</p>' +
       '<p><strong>Tipo de camión:</strong> ' + esc(tipo) + '</p>' +
-      (comentarios ? '<p><strong>Comentarios:</strong> ' + esc(comentarios) + '</p>' : '') +
+      (comentarios ? '<p><strong>Comentarios:</strong> ' + esc(comentarios) + '</p>' : '')) +
       '<p><strong>Cantidad:</strong> ' + cargas.length + ' IDC · ' + facturas + ' facturas</p></div>' +
       filas +
-      '<div class="firmas"><div>Despachador' + (actor ? ' · ' + esc(actor.username) : '') + '</div><div>Chofer · ' + esc(chofer) + '</div></div>' +
+      '<div class="firmas"><div>' + (recibo ? 'Recibidor' : 'Despachador') + (actor ? ' · ' + esc(actor.username) : '') + '</div><div>Chofer · ' + esc(chofer) + '</div></div>' +
       '<p>Conserve este juego de acuse junto a la ruta.</p></body></html>';
     var ventana = global.open('', 'constancia-despacho');
     if (!ventana) {

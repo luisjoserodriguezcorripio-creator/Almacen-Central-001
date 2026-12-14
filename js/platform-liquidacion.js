@@ -1353,9 +1353,9 @@
       '<label>Acceso<select name="role">' + roles + '</select></label>' +
       msgHtml() +
       '<div class="liq-actions"><button type="submit">Guardar usuario</button></div></form>' +
-      '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Nombre</th><th>Usuario</th><th>Contraseña</th><th>Acceso</th><th></th></tr></thead><tbody>' +
+      '<div class="liq-table-wrap"><table class="liq-table"><thead><tr><th>Nombre</th><th>Usuario</th><th>Acceso</th><th>Contraseña</th><th></th></tr></thead><tbody>' +
       users.map(function (u) {
-        return '<tr><td>' + esc(u.name) + (u.activo === false ? ' (inactivo)' : '') + '</td><td>' + esc(u.username) + '</td><td>' + esc(u.clave || 'No registrada') + '</td><td>' + esc(ROLES[u.role] || u.role) + '</td><td class="liq-inline">' +
+        return '<tr><td>' + esc(u.name) + (u.activo === false ? ' (inactivo)' : '') + '</td><td>' + esc(u.username) + '</td><td>' + esc(ROLES[u.role] || u.role) + '</td><td>' + esc(u.clave || 'No registrada') + '</td><td class="liq-inline">' +
           '<button type="button" class="liq-mini is-muted" data-act="clave" data-id="' + esc(u.id) + '">Nueva clave</button>' +
           '<button type="button" class="liq-mini is-danger" data-act="desactivar" data-id="' + esc(u.id) + '">' + (u.activo === false ? 'Reactivar' : 'Desactivar') + '</button></td></tr>';
       }).join('') + '</tbody></table></div>' +

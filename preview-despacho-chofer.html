@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/liquidacion.css?v=32">
+  <link rel="stylesheet" href="css/liquidacion.css?v=33">
   <style>
     .preview-nota {
       margin: 0 0 14px;
@@ -107,6 +107,7 @@
 
       <div class="liq-actions">
         <button type="button" id="despachar">Despachar ruta</button>
+        <button type="button" class="is-ghost" id="imprimir">Imprimir constancia</button>
       </div>
       <div id="cerrados"></div>
     </div>
@@ -276,6 +277,28 @@
       say('Registro listo. Escribe el próximo IDC y presiona Enter.', true);
       pintar();
       $('idc').focus();
+    });
+    $('imprimir').addEventListener('click', function () {
+      var c = datosChofer();
+      var lista = grupos.slice();
+      if (actual.idc) lista = lista.concat([{ idc: actual.idc, facturas: actual.facturas.slice() }]);
+      if (!c.nombre || !lista.length) {
+        say('Registra el chofer y al menos un IDC para imprimir la constancia.');
+        return;
+      }
+      var nFact = lista.reduce(function (n, g) { return n + g.facturas.length; }, 0);
+      var filas = lista.map(function (g) {
+        var items = g.facturas.length ? g.facturas.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') : '<li>Sin facturas</li>';
+        return '<h2>' + esc(g.idc) + '</h2><ul>' + items + '</ul>';
+      }).join('');
+      var html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Constancia ' + esc(c.nombre) + '</title><style>body{font-family:Segoe UI,sans-serif;margin:24px;color:#142033}h1{font-size:20px;margin:0}h2{font-size:15px;margin:16px 0 6px}ul{margin:0;padding-left:18px}.caja{border:1px solid #d7dee8;border-radius:12px;padding:12px;margin-top:12px}.firmas{display:flex;gap:24px;margin-top:36px}.firmas div{flex:1;border-top:1px solid #142033;padding-top:6px}</style></head><body><p>Almacén Central 001</p><h1>Constancia de despacho</h1><p>Acuse de la pantalla registrada</p><div class="caja"><p><strong>Chofer:</strong> ' + esc(c.nombre) + '</p><p><strong>Compañía:</strong> ' + esc(c.compania) + '</p><p><strong>Cédula:</strong> ' + esc(c.cedula) + '</p><p><strong>Cantidad:</strong> ' + lista.length + ' IDC · ' + nFact + ' facturas</p></div>' + filas + '<div class="firmas"><div>Despachador</div><div>Chofer · ' + esc(c.nombre) + '</div></div><p>Conserve este juego de acuse junto a la ruta.</p></body></html>';
+      var ventana = window.open('', 'constancia-despacho');
+      if (!ventana) { say('Permite las ventanas emergentes para imprimir la constancia.'); return; }
+      ventana.document.open();
+      ventana.document.write(html);
+      ventana.document.close();
+      ventana.focus();
+      setTimeout(function () { ventana.print(); }, 250);
     });
     $('despachar').addEventListener('click', function () {
       var c = datosChofer();

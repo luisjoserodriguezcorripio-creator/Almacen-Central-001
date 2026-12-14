@@ -480,7 +480,7 @@
       '<label>Conduce<input name="conduce" id="liqConduce" value="' + esc(draft.conduce) + '" autocomplete="off" required></label>' +
       '<label>Tipo de camión<select name="tipoCamion" id="liqTipoCamion" required>' + opcionesCamion(draft.tipoCamion) + '</select></label>' +
       '<label>Comentarios<textarea name="comentarios" id="liqComentarios" rows="3">' + esc(draft.comentarios) + '</textarea></label>' +
-      '<div class="liq-actions"><button type="submit">Despachar Ruta</button></div>' +
+      '<div class="liq-actions"><button type="submit">Despachar Ruta</button><button type="button" class="is-ghost" data-act="imprimir-constancia">Imprimir constancia</button></div>' +
       '</form>' +
       seccionHistorial();
   }
@@ -2302,10 +2302,75 @@
     }
   }
 
+  function imprimirConstancia() {
+    var campo = function (id, respaldo) {
+      var el = global.document.getElementById(id);
+      var texto = el ? String(el.value || '').trim() : '';
+      return texto || respaldo || '';
+    };
+    var cargas = (draft.cargas || []).filter(function (c) { return c && c.idc; }).map(function (c) {
+      return { idc: c.idc, facturas: (c.facturas || []).slice() };
+    });
+    var chofer = nombrePropio(campo('liqChofer', draft.chofer));
+    var compania = campo('liqCompania', draft.compania);
+    var cedula = campo('liqCedula', draft.cedula);
+    var validador = campo('liqValidador', draft.validador);
+    var conduce = campo('liqConduce', draft.conduce);
+    var tipo = campo('liqTipoCamion', draft.tipoCamion);
+    var comentarios = campo('liqComentarios', draft.comentarios);
+    var facturas = cargas.reduce(function (n, c) { return n + c.facturas.length; }, 0);
+    if (!chofer || !cargas.length) {
+      say('Registra el chofer y al menos un IDC para imprimir la constancia.');
+      pintarFacturas();
+      return;
+    }
+    var momento = ahoraLocal();
+    var actor = currentUser();
+    var filas = cargas.map(function (c) {
+      var lista = c.facturas.length ? c.facturas.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') : '<li>Sin facturas</li>';
+      return '<section><h2>' + esc(c.idc) + '</h2><ul>' + lista + '</ul></section>';
+    }).join('');
+    var html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Constancia ' + esc(chofer) + '</title><style>' +
+      'body{font-family:Segoe UI,sans-serif;color:#142033;margin:24px}h1{font-size:20px;margin:0}p{margin:4px 0}' +
+      'h2{font-size:15px;margin:16px 0 6px}ul{margin:0;padding-left:18px}li{margin:2px 0}' +
+      '.caja{border:1px solid #d7dee8;border-radius:12px;padding:12px 14px;margin-top:12px}' +
+      '.firmas{display:flex;gap:24px;margin-top:36px}.firmas div{flex:1;border-top:1px solid #142033;padding-top:6px;font-size:13px}' +
+      '@media print{body{margin:12px}}' +
+      '</style></head><body>' +
+      '<p>Almacén Central 001</p><h1>Constancia de despacho</h1>' +
+      '<p>Acuse de la pantalla registrada · ' + esc(momento.fecha) + ' ' + esc(momento.hora) + '</p>' +
+      '<div class="caja"><p><strong>Chofer:</strong> ' + esc(chofer) + '</p>' +
+      '<p><strong>Compañía:</strong> ' + esc(compania) + '</p>' +
+      '<p><strong>Cédula:</strong> ' + esc(cedula) + '</p>' +
+      '<p><strong>Validador:</strong> ' + esc(validador) + '</p>' +
+      '<p><strong>Conduce:</strong> ' + esc(conduce) + '</p>' +
+      '<p><strong>Tipo de camión:</strong> ' + esc(tipo) + '</p>' +
+      (comentarios ? '<p><strong>Comentarios:</strong> ' + esc(comentarios) + '</p>' : '') +
+      '<p><strong>Cantidad:</strong> ' + cargas.length + ' IDC · ' + facturas + ' facturas</p></div>' +
+      filas +
+      '<div class="firmas"><div>Despachador' + (actor ? ' · ' + esc(actor.username) : '') + '</div><div>Chofer · ' + esc(chofer) + '</div></div>' +
+      '<p>Conserve este juego de acuse junto a la ruta.</p></body></html>';
+    var ventana = global.open('', 'constancia-despacho');
+    if (!ventana) {
+      say('Permite las ventanas emergentes para imprimir la constancia.');
+      pintarFacturas();
+      return;
+    }
+    ventana.document.open();
+    ventana.document.write(html);
+    ventana.document.close();
+    ventana.focus();
+    global.setTimeout(function () { ventana.print(); }, 250);
+  }
+
   function onClick(ev) {
     var btn = ev.target.closest ? ev.target.closest('[data-act]') : null;
     if (!btn || !app.contains(btn)) return;
     var act = btn.getAttribute('data-act');
+    if (act === 'imprimir-constancia') {
+      imprimirConstancia();
+      return;
+    }
     if (act === 'home') {
       view.screen = 'home';
       say('');

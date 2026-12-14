@@ -162,6 +162,11 @@ body.liq-app {
   font-weight: 800;
   text-decoration: none;
 }
+.liq-actions button.is-ghost {
+  background: #fff;
+  color: var(--liq-navy);
+  border: 1px solid var(--liq-line);
+}
 .liq-mini.is-ghost, .liq-link {
   background: transparent;
   color: var(--liq-navy);

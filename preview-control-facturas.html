@@ -104,7 +104,8 @@
     .tag.retorno { color: var(--amber); }
     .top-actions { margin-left: auto; }
     .top-actions button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.35); padding: 6px 10px; border-radius: 8px; }
-    .nota { font-size: 0.85rem; color: var(--muted); }
+    .filtros { margin-bottom: 12px; }
+    .filtros .btn.is-on { background: var(--navy); color: #fff; border-color: var(--navy); }
     @media (max-width: 640px) {
       .kpis { grid-template-columns: 1fr; }
     }
@@ -145,9 +146,12 @@
       function cargar() {
         try {
           var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
-          if (raw && Array.isArray(raw.registros)) return raw;
+          if (raw && Array.isArray(raw.registros)) {
+            if (!raw.periodo) raw.periodo = 'hoy';
+            return raw;
+          }
         } catch (e) {}
-        return { registros: semilla(), q: '' };
+        return { registros: semilla(), q: '', periodo: 'hoy' };
       }
       function guardar() {
         localStorage.setItem(KEY, JSON.stringify(state));
@@ -203,16 +207,23 @@
       function esAdmin() {
         return sesion && sesion.rol === 'administrador';
       }
+      function enPeriodo(r) {
+        var modo = state.periodo || 'hoy';
+        var fecha = String(r.fecha || '');
+        if (modo === 'todos') return true;
+        if (modo === 'mes') return fecha.slice(0, 7) === hoy().slice(0, 7);
+        return fecha === hoy();
+      }
       function visibles() {
         var q = String(state.q || '').toLowerCase();
         return state.registros.filter(function (r) {
-          if (r.deleted) return false;
+          if (r.deleted || !enPeriodo(r)) return false;
           if (!q) return true;
           return (r.factura + ' ' + r.usuario + ' ' + r.resultado + ' ' + r.motivo).toLowerCase().indexOf(q) >= 0;
         });
       }
       function kpis() {
-        var vivos = state.registros.filter(function (r) { return !r.deleted; });
+        var vivos = state.registros.filter(function (r) { return !r.deleted && enPeriodo(r); });
         return {
           total: vivos.length,
           dup: vivos.filter(function (r) { return r.resultado === 'duplicado'; }).length,
@@ -271,6 +282,11 @@
           '<label>Factura<input id="scan" class="scan" autocomplete="off" value="FT-" placeholder="FT-"></label>' +
           '<p class="msg" id="msg"></p></section>' + motivo +
           '<section class="card"><h2>Facturas escaneadas</h2>' +
+          '<div class="row filtros">' +
+          '<button type="button" class="btn ghost' + ((state.periodo || 'hoy') === 'hoy' ? ' is-on' : '') + '" data-periodo="hoy">Hoy</button>' +
+          '<button type="button" class="btn ghost' + (state.periodo === 'mes' ? ' is-on' : '') + '" data-periodo="mes">Mes</button>' +
+          '<button type="button" class="btn ghost' + (state.periodo === 'todos' ? ' is-on' : '') + '" data-periodo="todos">Todos</button>' +
+          '</div>' +
           '<label>Buscar<input id="buscar" value="' + esc(state.q) + '" placeholder="Factura o usuario"></label>' +
           '<div class="wrap"><table><thead><tr>' + headSel + '<th>Factura</th><th>Usuario</th><th>Fecha</th><th>Hora</th><th>Resultado</th><th>Motivo</th></tr></thead><tbody>' + filas + '</tbody></table></div>' +
           '<div class="row" style="margin-top:12px">' + borrar + '</div></section>';
@@ -363,6 +379,13 @@
             if (esAdmin()) return;
             var motivo = b.getAttribute('data-motivo');
             registrar(motivoPendiente, motivo === 'Retorno' ? 'retorno' : 'duplicado', motivo);
+          };
+        });
+        document.querySelectorAll('[data-periodo]').forEach(function (b) {
+          b.onclick = function () {
+            state.periodo = b.getAttribute('data-periodo');
+            guardar();
+            pintar();
           };
         });
         var buscar = document.getElementById('buscar');

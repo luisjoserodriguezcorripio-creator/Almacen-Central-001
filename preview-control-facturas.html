@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vista previa · Control de Facturas</title>
+  <style>
+    :root {
+      --navy: #0f2744;
+      --ink: #142033;
+      --muted: #5c6b7e;
+      --line: #d7dee8;
+      --bg: #e8eef5;
+      --teal: #0f766e;
+      --red: #b91c1c;
+      --amber: #b45309;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", sans-serif;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 22px;
+      background: var(--navy);
+      color: #fff;
+    }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    header p { margin: 2px 0 0; font-size: 0.82rem; opacity: 0.8; }
+    .logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: #3a4150;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+    }
+    main { max-width: 980px; margin: 0 auto; padding: 22px 16px 48px; }
+    .lead { color: var(--muted); margin: 0 0 16px; }
+    .doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    button, .door {
+      font: inherit;
+      border: 0;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .door {
+      text-align: left;
+      background: #fff;
+      border: 1px solid var(--line);
+      padding: 16px;
+    }
+    .door strong { display: block; font-size: 1.05rem; }
+    .door span { color: var(--muted); font-size: 0.88rem; }
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; }
+    input, select {
+      display: block;
+      width: 100%;
+      margin-top: 4px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font: inherit;
+    }
+    .scan { font-size: 1.15rem; letter-spacing: 0.02em; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn {
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 14px;
+    }
+    .btn.ghost { background: #fff; color: var(--navy); border: 1px solid var(--line); }
+    .btn.danger { background: var(--red); }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+    .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+    .kpi strong { display: block; font-size: 1.6rem; }
+    .kpi span { color: var(--muted); font-size: 0.82rem; }
+    .msg { min-height: 1.2em; font-weight: 650; }
+    .msg.ok { color: var(--teal); }
+    .msg.err { color: var(--red); }
+    .msg.warn { color: var(--amber); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th { color: var(--muted); font-size: 0.78rem; }
+    .wrap { overflow: auto; }
+    .tag { font-weight: 700; }
+    .tag.nueva { color: var(--teal); }
+    .tag.duplicado { color: var(--red); }
+    .tag.retorno { color: var(--amber); }
+    .top-actions { margin-left: auto; }
+    .top-actions button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.35); padding: 6px 10px; border-radius: 8px; }
+    .nota { font-size: 0.85rem; color: var(--muted); }
+    @media (max-width: 640px) {
+      .kpis { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+        <rect x="4" y="6" width="14" height="10" rx="1.5" stroke="#fff" stroke-width="1.6"/>
+        <path d="M7 9h8M7 12h8M7 15h5" stroke="#fff" stroke-width="1.4"/>
+        <circle cx="18.5" cy="17.5" r="4.2" stroke="#fff" stroke-width="1.6"/>
+        <path d="M21.6 20.6L25 24" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Control de Facturas</h1>
+      <p id="sub">Vista previa · todavía no está en el portal</p>
+    </div>
+    <div class="top-actions" id="salirBox" hidden>
+      <button type="button" id="salir">Cerrar acceso</button>
+    </div>
+  </header>
+  <main id="app"></main>
+  <script>
+    (function () {
+      var KEY = 'ac001-preview-facturas-v1';
+      var usuarios = [
+        { nombre: 'Facturador', usuario: 'Jpichardo', clave: '0000', rol: 'facturador' },
+        { nombre: 'LWesley', usuario: 'LWesley', clave: '0000', rol: 'facturador' },
+        { nombre: 'Administrador', usuario: 'admin', clave: '0000', rol: 'administrador' }
+      ];
+      var sesion = null;
+      var puerta = '';
+      var motivoPendiente = '';
+      var state = cargar();
+
+      function cargar() {
+        try {
+          var raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+          if (raw && Array.isArray(raw.registros)) return raw;
+        } catch (e) {}
+        return { registros: semilla(), q: '' };
+      }
+      function guardar() {
+        localStorage.setItem(KEY, JSON.stringify(state));
+      }
+      function hoy() {
+        var d = new Date();
+        var m = d.getMonth() + 1;
+        var dia = d.getDate();
+        return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dia < 10 ? '0' : '') + dia;
+      }
+      function fechaVisible(iso) {
+        var p = String(iso || '').split('-');
+        if (p.length !== 3) return iso;
+        return p[2] + '/' + p[1] + '/' + p[0];
+      }
+      function horaAhora() {
+        var d = new Date();
+        var h = d.getHours();
+        var m = d.getMinutes();
+        return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+      }
+      function semilla() {
+        var dia = hoy();
+        return [
+          { id: 's1', factura: 'FT-100000001', usuario: 'Jpichardo', fecha: dia, hora: '08:12', resultado: 'nueva', motivo: '' },
+          { id: 's2', factura: 'FT-100000002', usuario: 'LWesley', fecha: dia, hora: '08:26', resultado: 'duplicado', motivo: 'Duplicado' },
+          { id: 's3', factura: 'FT-100000003', usuario: 'Jpichardo', fecha: dia, hora: '08:41', resultado: 'retorno', motivo: 'Retorno' }
+        ];
+      }
+      function norm(s) {
+        return String(s || '').replace(/\s+/g, '').toUpperCase();
+      }
+      function previa(factura) {
+        var n = norm(factura);
+        var i;
+        for (i = state.registros.length - 1; i >= 0; i--) {
+          if (!state.registros[i].deleted && norm(state.registros[i].factura) === n) return state.registros[i];
+        }
+        return null;
+      }
+      function esAdmin() {
+        return sesion && sesion.rol === 'administrador';
+      }
+      function visibles() {
+        var q = String(state.q || '').toLowerCase();
+        return state.registros.filter(function (r) {
+          if (r.deleted) return false;
+          if (!q) return true;
+          return (r.factura + ' ' + r.usuario + ' ' + r.resultado + ' ' + r.motivo).toLowerCase().indexOf(q) >= 0;
+        });
+      }
+      function kpis() {
+        var vivos = state.registros.filter(function (r) { return !r.deleted; });
+        return {
+          total: vivos.length,
+          dup: vivos.filter(function (r) { return r.resultado === 'duplicado'; }).length,
+          ret: vivos.filter(function (r) { return r.resultado === 'retorno'; }).length
+        };
+      }
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+      function pintar() {
+        document.getElementById('salirBox').hidden = !sesion;
+        document.getElementById('sub').textContent = sesion
+          ? (sesion.nombre + ' · ' + (esAdmin() ? 'Administrador' : 'Facturador') + ' · solo vista previa')
+          : 'Vista previa · todavía no está en el portal';
+        document.getElementById('app').innerHTML = sesion ? pantallaTrabajo() : (puerta ? pantallaLogin() : pantallaInicio());
+        enganchar();
+      }
+      function pantallaInicio() {
+        return '<p class="lead">Seleccione su usuario. Esta vista sigue el control de facturas: el facturador escanea, la duplicada pide motivo y el despacho de esa factura queda bloqueado. El administrador borra. El facturador solo consulta.</p>' +
+          '<div class="doors">' +
+          '<button class="door" data-go="facturador"><strong>Facturación</strong><span>Jpichardo y LWesley. Escanean y consultan.</span></button>' +
+          '<button class="door" data-go="administrador"><strong>Administración</strong><span>Borrar, buscar y exportar. Clave de prueba admin / 0000.</span></button>' +
+          '</div>';
+      }
+      function pantallaLogin() {
+        var titulo = puerta === 'administrador' ? 'Administración' : 'Facturación';
+        var ayuda = puerta === 'administrador'
+          ? 'Usuario admin, clave 0000. Solo existe en esta vista previa.'
+          : 'Jpichardo o LWesley, clave 0000.';
+        return '<section class="card"><h2>' + titulo + '</h2><p class="lead">' + ayuda + '</p>' +
+          '<form id="login"><label>Usuario<input name="usuario" autocomplete="off" required></label>' +
+          '<label>Clave<input name="clave" type="password" required></label>' +
+          '<p class="msg err" id="msg"></p><div class="row"><button class="btn" type="submit">Entrar</button>' +
+          '<button class="btn ghost" type="button" data-go="home">Volver</button></div></form></section>';
+      }
+      function pantallaTrabajo() {
+        var k = kpis();
+        var filas = visibles().slice().reverse().map(function (r) {
+          var sel = esAdmin() ? '<td><input type="checkbox" data-id="' + esc(r.id) + '"></td>' : '';
+          var clase = r.resultado === 'duplicado' ? 'duplicado' : (r.resultado === 'retorno' ? 'retorno' : 'nueva');
+          var texto = r.resultado === 'duplicado' ? 'Duplicado' : (r.resultado === 'retorno' ? 'Retorno' : 'Nueva');
+          return '<tr>' + sel + '<td>' + esc(r.factura) + '</td><td>' + esc(r.usuario) + '</td><td>' + esc(fechaVisible(r.fecha)) + '</td><td>' + esc(r.hora) + '</td><td class="tag ' + clase + '">' + texto + '</td><td>' + esc(r.motivo || '—') + '</td></tr>';
+        }).join('') || '<tr><td colspan="6">Sin registros.</td></tr>';
+        var headSel = esAdmin() ? '<th></th>' : '';
+        var borrar = esAdmin()
+          ? '<button class="btn danger" type="button" id="borrar">Borrar seleccionadas</button><button class="btn ghost" type="button" id="csv">Exportar CSV</button>'
+          : '<p class="nota">Consulta. Este usuario no puede borrar.</p>';
+        var motivo = motivoPendiente
+          ? '<div class="card"><p class="msg warn">La factura ' + esc(motivoPendiente) + ' ya fue registrada. Seleccione un motivo para continuar. El despacho de esta factura queda bloqueado.</p>' +
+            '<div class="row"><button class="btn" type="button" data-motivo="Duplicado">Duplicado</button><button class="btn ghost" type="button" data-motivo="Retorno">Retorno</button></div></div>'
+          : '';
+        return '<div class="kpis"><div class="kpi"><strong>' + k.total + '</strong><span>Facturas procesadas</span></div>' +
+          '<div class="kpi"><strong>' + k.dup + '</strong><span>Duplicadas</span></div>' +
+          '<div class="kpi"><strong>' + k.ret + '</strong><span>Retornos</span></div></div>' +
+          '<section class="card"><h2>Escaneo</h2><p class="lead">Escanee el código de la factura. Si no está duplicada, no se pide motivo.</p>' +
+          '<label>Factura<input id="scan" class="scan" autocomplete="off" placeholder="Escanee o escriba FT-…"></label>' +
+          '<p class="msg" id="msg"></p></section>' + motivo +
+          '<section class="card"><h2>Facturas escaneadas</h2>' +
+          '<label>Buscar<input id="buscar" value="' + esc(state.q) + '" placeholder="Factura o usuario"></label>' +
+          '<div class="wrap"><table><thead><tr>' + headSel + '<th>Factura</th><th>Usuario</th><th>Fecha</th><th>Hora</th><th>Resultado</th><th>Motivo</th></tr></thead><tbody>' + filas + '</tbody></table></div>' +
+          '<div class="row" style="margin-top:12px">' + borrar + '</div></section>';
+      }
+      function decir(texto, tipo) {
+        var el = document.getElementById('msg');
+        if (!el) return;
+        el.textContent = texto;
+        el.className = 'msg ' + (tipo || '');
+      }
+      function registrar(factura, resultado, motivo) {
+        state.registros.push({
+          id: 'r' + Date.now(),
+          factura: norm(factura),
+          usuario: sesion.usuario,
+          fecha: hoy(),
+          hora: horaAhora(),
+          resultado: resultado,
+          motivo: motivo || ''
+        });
+        guardar();
+        motivoPendiente = '';
+        pintar();
+        decir(resultado === 'nueva'
+          ? 'Factura registrada. No está duplicada.'
+          : (resultado === 'duplicado'
+            ? 'Duplicado real. Despacho bloqueado.'
+            : 'Retorno registrado. Despacho bloqueado.'), resultado === 'nueva' ? 'ok' : 'warn');
+        var scan = document.getElementById('scan');
+        if (scan) scan.focus();
+      }
+      function enganchar() {
+        document.querySelectorAll('[data-go]').forEach(function (b) {
+          b.onclick = function () {
+            var go = b.getAttribute('data-go');
+            if (go === 'home') puerta = '';
+            else puerta = go;
+            pintar();
+          };
+        });
+        var login = document.getElementById('login');
+        if (login) login.onsubmit = function (ev) {
+          ev.preventDefault();
+          var u = login.usuario.value.trim();
+          var c = login.clave.value;
+          var hallado = usuarios.filter(function (x) {
+            return x.usuario.toLowerCase() === u.toLowerCase() && x.clave === c && x.rol === puerta;
+          })[0];
+          if (!hallado) {
+            decir('Usuario o clave no coinciden con este acceso.', 'err');
+            return;
+          }
+          sesion = hallado;
+          pintar();
+        };
+        var scan = document.getElementById('scan');
+        if (scan) {
+          scan.focus();
+          scan.onkeydown = function (ev) {
+            if (ev.key !== 'Enter') return;
+            ev.preventDefault();
+            var factura = norm(scan.value);
+            if (!/^FT-?\d{6,}$/.test(factura)) {
+              decir('La factura debe empezar con FT y sus números.', 'err');
+              return;
+            }
+            if (factura.indexOf('-') < 0) factura = 'FT-' + factura.slice(2);
+            var ya = previa(factura);
+            if (!ya) {
+              if (esAdmin()) {
+                decir('El administrador consulta y borra. El escaneo lo hace el facturador.', 'warn');
+                return;
+              }
+              registrar(factura, 'nueva', '');
+              return;
+            }
+            motivoPendiente = factura;
+            pintar();
+          };
+        }
+        document.querySelectorAll('[data-motivo]').forEach(function (b) {
+          b.onclick = function () {
+            if (esAdmin()) return;
+            var motivo = b.getAttribute('data-motivo');
+            registrar(motivoPendiente, motivo === 'Retorno' ? 'retorno' : 'duplicado', motivo);
+          };
+        });
+        var buscar = document.getElementById('buscar');
+        if (buscar) buscar.oninput = function () {
+          state.q = buscar.value;
+          guardar();
+          pintar();
+          var otra = document.getElementById('buscar');
+          if (otra) {
+            otra.focus();
+            otra.setSelectionRange(otra.value.length, otra.value.length);
+          }
+        };
+        var borrar = document.getElementById('borrar');
+        if (borrar) borrar.onclick = function () {
+          var marcas = [].slice.call(document.querySelectorAll('tbody input:checked'));
+          if (!marcas.length) {
+            decir('Seleccione al menos una factura.', 'err');
+            return;
+          }
+          marcas.forEach(function (box) {
+            state.registros.forEach(function (r) {
+              if (r.id === box.getAttribute('data-id')) r.deleted = true;
+            });
+          });
+          guardar();
+          pintar();
+          decir('Registros borrados.', 'ok');
+        };
+        var csv = document.getElementById('csv');
+        if (csv) csv.onclick = function () {
+          var lineas = ['fecha,Hora,Factura,Usuario,Resultado,Motivo'];
+          visibles().forEach(function (r) {
+            lineas.push([fechaVisible(r.fecha), r.hora, r.factura, r.usuario, r.resultado, r.motivo].join(','));
+          });
+          var blob = new Blob([lineas.join('\n')], { type: 'text/csv' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'registros_facturas.csv';
+          a.click();
+        };
+      }
+      document.getElementById('salir').onclick = function () {
+        sesion = null;
+        puerta = '';
+        motivoPendiente = '';
+        pintar();
+      };
+      pintar();
+    })();
+  </script>
+</body>
+</html>

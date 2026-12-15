@@ -138,17 +138,18 @@
       var PATH = 'platform/control-facturas/registros';
       var PREF = 'ac001-facturas-pref';
       var SESION = 'ac001-facturas-sesion';
+      var CLAVE = '9af15b336e6a9619928537df30b2e6a2376569fcf9d7e773eccede65606529a0';
       var usuarios = [
-        { nombre: 'Facturador', usuario: 'Jpichardo', clave: '0000', rol: 'facturador' },
-        { nombre: 'LWesley', usuario: 'LWesley', clave: '0000', rol: 'facturador' },
-        { nombre: 'Administrador', usuario: 'admin', clave: '0000', rol: 'administrador' }
+        { nombre: 'Facturador', usuario: 'Jpichardo', rol: 'facturador' },
+        { nombre: 'LWesley', usuario: 'LWesley', rol: 'facturador' },
+        { nombre: 'Administrador', usuario: 'admin', rol: 'administrador' }
       ];
       var sesion = leerSesion();
       var puerta = '';
       var state = cargarPref();
       var nubeVista = false;
-      var pendientePintar = false;
       var aviso = null;
+      var pendientes = {};
 
       function leerSesion() {
         try {
@@ -237,18 +238,28 @@
       function esc(s) {
         return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       }
-      function escribiendo() {
+      function campoActivo() {
         var el = document.activeElement;
-        if (!el) return false;
-        return el.id === 'scan' || el.id === 'buscar' || el.name === 'usuario' || el.name === 'clave';
+        if (!el || (el.id !== 'scan' && el.id !== 'buscar')) return null;
+        return { id: el.id, value: el.value, start: el.selectionStart, end: el.selectionEnd };
+      }
+      function restaurarCampo(campo) {
+        if (!campo) return;
+        var el = document.getElementById(campo.id);
+        if (!el) return;
+        el.value = campo.value;
+        el.focus();
+        if (el.setSelectionRange && campo.start != null) el.setSelectionRange(campo.start, campo.end);
       }
       function pintar() {
+        var campo = campoActivo();
         document.getElementById('salirBox').hidden = !sesion;
         document.getElementById('sub').textContent = sesion
-          ? (sesion.nombre + ' · ' + (esAdmin() ? 'Administrador' : 'Facturador'))
+          ? (sesion.nombre + ' · ' + (esAdmin() ? 'Administrador' : 'Facturador') + (nubeVista ? ' · En vivo' : ' · Conectando'))
           : 'Almacén Central';
         document.getElementById('app').innerHTML = sesion ? pantallaTrabajo() : (puerta ? pantallaLogin() : pantallaInicio());
         enganchar();
+        restaurarCampo(campo);
         if (aviso) decir(aviso.texto, aviso.tipo);
       }
       function pantallaInicio() {
@@ -262,7 +273,7 @@
         var titulo = puerta === 'administrador' ? 'Administración' : 'Facturación';
         return '<section class="card"><h2>' + titulo + '</h2><p class="lead">Entre con su usuario.</p>' +
           '<form id="login"><label>Usuario<input name="usuario" autocomplete="off" required></label>' +
-          '<label>Clave<input name="clave" type="password" required></label>' +
+          '<label>Clave<input name="clave" type="password" autocomplete="current-password" required></label>' +
           '<p class="msg err" id="msg"></p><div class="row"><button class="btn" type="submit">Entrar</button>' +
           '<button class="btn ghost" type="button" data-go="home">Volver</button></div></form></section>';
       }
@@ -301,10 +312,21 @@
         el.textContent = texto;
         el.className = 'msg ' + (tipo || '');
       }
+      function hashClave(text) {
+        var data = new TextEncoder().encode(String(text || ''));
+        return crypto.subtle.digest('SHA-256', data).then(function (buf) {
+          return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+            return (b < 16 ? '0' : '') + b.toString(16);
+          }).join('');
+        });
+      }
       function publicar(r) {
         var b = window.PlatformFirebaseBridge;
         if (!b || !b.ensureReady) return;
-        b.ensureReady().then(function () { return b.push(PATH + '/' + r.id, r); });
+        pendientes[r.id] = r;
+        b.ensureReady().then(function () { return b.push(PATH + '/' + r.id, r); }).then(function (ok) {
+          if (ok) delete pendientes[r.id];
+        });
       }
       function listaDe(val) {
         var lista = [];
@@ -318,32 +340,23 @@
         return lista;
       }
       function aplicarNube(val) {
-        if (val == null && nubeVista) {
-          if (pendientePintar && !escribiendo()) {
-            pendientePintar = false;
-            pintar();
-          }
+        if (val == null && !nubeVista) {
+          nubeVista = true;
+          if (sesion) pintar();
           return;
         }
+        if (val == null) return;
         nubeVista = true;
         var lista = listaDe(val);
+        Object.keys(pendientes).forEach(function (id) {
+          if (!lista.some(function (r) { return r.id === id; })) lista.push(pendientes[id]);
+        });
         var firma;
         try { firma = JSON.stringify(lista); } catch (e) { firma = String(lista.length); }
-        if (firma === state.firma) {
-          if (pendientePintar && !escribiendo()) {
-            pendientePintar = false;
-            pintar();
-          }
-          return;
-        }
+        if (firma === state.firma) return;
         state.firma = firma;
         state.registros = lista;
-        if (escribiendo()) {
-          pendientePintar = true;
-          return;
-        }
-        pendientePintar = false;
-        pintar();
+        if (sesion) pintar();
       }
       function traer() {
         var b = window.PlatformFirebaseBridge;
@@ -385,17 +398,19 @@
           ev.preventDefault();
           var u = login.usuario.value.trim();
           var c = login.clave.value;
-          var hallado = usuarios.filter(function (x) {
-            return x.usuario.toLowerCase() === u.toLowerCase() && x.clave === c && x.rol === puerta;
-          })[0];
-          if (!hallado) {
-            decir('Usuario o clave no coinciden con este acceso.', 'err');
-            return;
-          }
-          sesion = { nombre: hallado.nombre, usuario: hallado.usuario, rol: hallado.rol };
-          sessionStorage.setItem(SESION, JSON.stringify(sesion));
-          aviso = null;
-          pintar();
+          hashClave(c).then(function (hash) {
+            var hallado = usuarios.filter(function (x) {
+              return x.usuario.toLowerCase() === u.toLowerCase() && hash === CLAVE && x.rol === puerta;
+            })[0];
+            if (!hallado) {
+              decir('Usuario o clave no coinciden con este acceso.', 'err');
+              return;
+            }
+            sesion = { nombre: hallado.nombre, usuario: hallado.usuario, rol: hallado.rol };
+            sessionStorage.setItem(SESION, JSON.stringify(sesion));
+            aviso = null;
+            pintar();
+          });
         };
         var scan = document.getElementById('scan');
         if (scan) {

@@ -385,6 +385,46 @@
   }
 
   var pullBusy = false;
+  var archivoBusy = false;
+
+  function refrescarTrasNube(first, antes) {
+    cloudReady = true;
+    view.cargaFallo = false;
+    reconstruirChoferes();
+    if (escribiendo()) {
+      if (global.document.getElementById('liqMonitor')) aplicarFiltroMonitor();
+    } else if (first || firmaEstado(state) !== antes) render();
+  }
+
+  function pullHistorial(bridge) {
+    if (view.historialListo || archivoBusy || !bridge || !bridge.pull) return;
+    archivoBusy = true;
+    var antes = firmaEstado(state);
+    Promise.all(['despachos', 'recibos', 'notas'].map(function (tipo) {
+      return bridge.pull(PATH + '/' + tipo, 120000).then(function (data) {
+        var lista = asList(data);
+        if (lista.length) mezclarLista(tipo, lista);
+        return lista.length;
+      });
+    })).then(function (cantidades) {
+      archivoBusy = false;
+      if (cantidades.some(function (n) { return n > 0; })) view.historialListo = true;
+      if (rolActivo() === 'supervisor' && !view.archivoListo) {
+        bridge.pull(PATH + '/facturas', 120000).then(function (data) {
+          var lista = asList(data);
+          if (lista.length) {
+            state.facturas = lista;
+            view.archivoListo = true;
+            view.monitorSucio = true;
+            refrescarTrasNube(false, antes);
+          }
+        });
+      }
+      refrescarTrasNube(false, antes);
+    }, function () {
+      archivoBusy = false;
+    });
+  }
 
   function hoyClave() {
     return ordenFecha(ahoraLocal().fecha);
@@ -466,45 +506,21 @@
       if (next.length) state.motivos = next;
     }));
     if (!indiceListo) {
-      jobs.push(Promise.all(['despacho', 'recibo', 'nota'].map(function (tipo) {
+      indiceListo = true;
+      Promise.all(['despacho', 'recibo', 'nota'].map(function (tipo) {
         return bridge.pull(PATH + '/indice/' + tipo, 30000).then(function (mapa) {
-          if (mapa && typeof mapa === 'object') indice[tipo] = mapa;
+          if (mapa && typeof mapa === 'object' && Object.keys(mapa).length) indice[tipo] = mapa;
         });
-      })).then(function () { indiceListo = true; }));
+      })).then(function () {}, function () { indiceListo = false; });
     }
     clavesRango().forEach(function (dia) {
       jobs.push(pullDia(bridge, dia, dia === hoyClave()));
     });
-    if (!view.historialListo) {
-      jobs.push(Promise.all(['despachos', 'recibos', 'notas'].map(function (tipo) {
-        return bridge.pull(PATH + '/' + tipo, 120000).then(function (data) {
-          var lista = asList(data);
-          if (lista.length) mezclarLista(tipo, lista);
-          return lista.length;
-        });
-      })).then(function (cantidades) {
-        if (cantidades.some(function (n) { return n > 0; })) view.historialListo = true;
-      }));
-    }
-    if (rolActivo() === 'supervisor' && !view.archivoListo) {
-      jobs.push(Promise.all(['facturas', 'despachos', 'recibos', 'notas'].map(function (tipo) {
-        return bridge.pull(PATH + '/' + tipo, 120000).then(function (data) {
-          if (tipo === 'facturas') {
-            var lista = asList(data);
-            if (lista.length) state.facturas = lista;
-          } else mezclarLista(tipo, data);
-        });
-      })).then(function () { view.archivoListo = true; }));
-    }
+    pullHistorial(bridge);
     var antes = firmaEstado(state);
     return Promise.all(jobs).then(function () {
-      cloudReady = true;
       pullBusy = false;
-      view.cargaFallo = false;
-      reconstruirChoferes();
-      if (escribiendo()) {
-        if (global.document.getElementById('liqMonitor')) aplicarFiltroMonitor();
-      } else if (first || firmaEstado(state) !== antes) render();
+      refrescarTrasNube(first, antes);
     }, function () {
       cloudReady = true;
       pullBusy = false;
@@ -684,9 +700,12 @@
     if (view.diaListo) return;
     view.diaListo = true;
     if (!view.desde && !view.hasta) {
-      var hoy = hoyCampo();
-      view.desde = hoy;
-      view.hasta = hoy;
+      var ayer = new Date();
+      ayer.setDate(ayer.getDate() - 1);
+      var mes = ayer.getMonth() + 1;
+      var dia = ayer.getDate();
+      view.desde = ayer.getFullYear() + '-' + (mes < 10 ? '0' : '') + mes + '-' + (dia < 10 ? '0' : '') + dia;
+      view.hasta = hoyCampo();
     }
   }
 
@@ -807,7 +826,7 @@
     var titulo = nota ? 'Notas de Crédito' : (recibo ? 'Facturas recibidas' : 'Facturas despachadas');
     var texto = view.cargaFallo
       ? 'El historial todavía no llegó.'
-      : 'Todos los usuarios. Con fechas ves ese día y lo de hoy. Sin fechas ves todo. Los registros se quedan.';
+      : 'En vivo, de todos los usuarios. Ayer y hoy se ven al entrar. Cambia las fechas para otro día.';
     var excel = '';
     if (view.cargaFallo) {
       excel = '<div class="liq-actions"><button type="button" data-act="reintentar">Reintentar</button></div>';

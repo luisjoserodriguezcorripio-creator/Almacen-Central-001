@@ -223,10 +223,13 @@
       }
       function kpis() {
         var vivos = state.registros.filter(function (r) { return !r.deleted && enPeriodo(r); });
+        var dup = vivos.filter(function (r) { return r.resultado === 'duplicado'; }).length;
+        var facturadas = vivos.filter(function (r) { return r.resultado === 'nueva'; }).length;
+        var alcance = facturadas ? Math.round((dup / facturadas) * 1000) / 10 : 0;
         return {
           total: vivos.length,
-          dup: vivos.filter(function (r) { return r.resultado === 'duplicado'; }).length,
-          ret: vivos.filter(function (r) { return r.resultado === 'retorno'; }).length
+          dup: dup,
+          alcance: alcance.toFixed(1) + '%'
         };
       }
       function esc(s) {
@@ -272,7 +275,7 @@
           : '<p class="nota">Consulta. Este usuario no puede borrar.</p>';
         return '<div class="kpis"><div class="kpi"><strong>' + k.total + '</strong><span>Facturas procesadas</span></div>' +
           '<div class="kpi"><strong>' + k.dup + '</strong><span>Duplicadas</span></div>' +
-          '<div class="kpi"><strong>' + k.ret + '</strong><span>Retornos</span></div></div>' +
+          '<div class="kpi"><strong>' + k.alcance + '</strong><span>% Alcance</span></div></div>' +
           '<section class="card"><h2>Escaneo</h2><p class="lead">Escanee el código de la factura. Si se lee más de una vez, se guarda sola como duplicada.</p>' +
           '<label>Factura<input id="scan" class="scan" autocomplete="off" value="FT-" placeholder="FT-"></label>' +
           '<p class="msg" id="msg"></p></section>' +

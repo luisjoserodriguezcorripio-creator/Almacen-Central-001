@@ -273,7 +273,7 @@
           : '<p class="nota">Consulta. Este usuario no puede borrar.</p>';
         var motivo = motivoPendiente
           ? '<div class="card"><p class="msg warn">La factura ' + esc(motivoPendiente) + ' ya fue registrada. Seleccione un motivo para continuar. El despacho de esta factura queda bloqueado.</p>' +
-            '<div class="row"><button class="btn" type="button" data-motivo="Duplicado">Duplicado</button><button class="btn ghost" type="button" data-motivo="Retorno">Retorno</button></div></div>'
+            '<div class="row"><button class="btn" type="button" data-motivo="Duplicado">Duplicado</button><button class="btn ghost" type="button" data-motivo="Retorno">Retorno</button><button class="btn ghost" type="button" id="cancelarMotivo">Cancelar</button></div></div>'
           : '';
         return '<div class="kpis"><div class="kpi"><strong>' + k.total + '</strong><span>Facturas procesadas</span></div>' +
           '<div class="kpi"><strong>' + k.dup + '</strong><span>Duplicadas</span></div>' +
@@ -374,6 +374,12 @@
             pintar();
           };
         }
+        var cancelar = document.getElementById('cancelarMotivo');
+        if (cancelar) cancelar.onclick = function () {
+          motivoPendiente = '';
+          pintar();
+          decir('Operación cancelada. La factura no se registró.', 'ok');
+        };
         document.querySelectorAll('[data-motivo]').forEach(function (b) {
           b.onclick = function () {
             if (esAdmin()) return;

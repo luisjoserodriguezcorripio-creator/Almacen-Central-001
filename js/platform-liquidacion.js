@@ -684,7 +684,7 @@
     draft.cargas = [];
     draft.idcActivo = '';
     draft.facturas = [];
-    draft.idc = PREFIJO_IDC;
+    draft.idc = esRecibidor() ? '' : PREFIJO_IDC;
     draft.facturaPendiente = '';
     draft.validador = '';
     draft.chofer = '';
@@ -747,8 +747,7 @@
     view.soloDespachadas = false;
     view.soloNotas = false;
     prepararDia();
-    if (!draft.idc) draft.idc = PREFIJO_IDC;
-    draft.idc = conPrefijoIdc(draft.idc);
+    draft.idc = idcListo(draft.idc);
     var chips = draft.facturas.map(function (f) {
       return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
     }).join('');
@@ -1812,7 +1811,7 @@
     var chofer = global.document.getElementById('liqChofer');
     var comp = global.document.getElementById('liqCompania');
     var ced = global.document.getElementById('liqCedula');
-    if (idc) idc.value = draft.idc || '';
+    if (idc) idc.value = idcListo(draft.idc);
     if (chofer) chofer.value = draft.chofer || '';
     if (comp) comp.value = draft.compania || '';
     if (ced) ced.value = draft.cedula || '';
@@ -3492,7 +3491,7 @@
 
   function onKey(ev) {
     var el = ev.target;
-    if (el && el.id === 'liqIdc' && !el.readOnly) {
+    if (el && el.id === 'liqIdc' && !el.readOnly && !esRecibidor()) {
       var start = el.selectionStart || 0;
       var end = el.selectionEnd || 0;
       var tocaPrefijo = start < PREFIJO_IDC.length;
@@ -3609,6 +3608,10 @@
         return;
       }
       if (tomandoNota) return;
+      if (esRecibidor()) {
+        draft.idc = el.value;
+        return;
+      }
       fijarPrefijoIdc(el);
       return;
     }

@@ -224,6 +224,18 @@
           return (r.factura + ' ' + r.usuario + ' ' + r.resultado + ' ' + r.motivo).toLowerCase().indexOf(q) >= 0;
         });
       }
+      function nombrePeriodo() {
+        if (state.periodo === 'mes') return 'Mes';
+        if (state.periodo === 'todos') return 'Todos';
+        return 'Hoy';
+      }
+      function filtrosPeriodo() {
+        return '<div class="row filtros">' +
+          '<button type="button" class="btn ghost' + ((state.periodo || 'hoy') === 'hoy' ? ' is-on' : '') + '" data-periodo="hoy">Hoy</button>' +
+          '<button type="button" class="btn ghost' + (state.periodo === 'mes' ? ' is-on' : '') + '" data-periodo="mes">Mes</button>' +
+          '<button type="button" class="btn ghost' + (state.periodo === 'todos' ? ' is-on' : '') + '" data-periodo="todos">Todos</button>' +
+          '</div>';
+      }
       function kpis() {
         var vivos = state.registros.filter(function (r) { return !r.deleted && enPeriodo(r); });
         var dup = vivos.filter(function (r) { return r.resultado === 'duplicado'; }).length;
@@ -289,18 +301,16 @@
         var borrar = esAdmin()
           ? '<button class="btn ghost" type="button" id="selTodas">Seleccionar todas</button><button class="btn danger" type="button" id="borrar">Borrar seleccionadas</button><button class="btn ghost" type="button" id="csv">Exportar CSV</button>'
           : '<p class="nota">Consulta. Este usuario no puede borrar.</p>';
-        return '<div class="kpis"><div class="kpi"><strong>' + k.total + '</strong><span>Facturas procesadas</span></div>' +
-          '<div class="kpi"><strong>' + k.dup + '</strong><span>Duplicadas</span></div>' +
-          '<div class="kpi"><strong>' + k.alcance + '</strong><span>% Alcance</span></div></div>' +
+        var periodo = nombrePeriodo();
+        return filtrosPeriodo() +
+          '<div class="kpis"><div class="kpi"><strong>' + k.total + '</strong><span>Facturas procesadas · ' + periodo + '</span></div>' +
+          '<div class="kpi"><strong>' + k.dup + '</strong><span>Duplicadas · ' + periodo + '</span></div>' +
+          '<div class="kpi"><strong>' + k.alcance + '</strong><span>% Alcance · ' + periodo + '</span></div></div>' +
           '<section class="card"><h2>Escaneo</h2><p class="lead">Escanee el código de la factura. Si se lee más de una vez, se guarda sola como duplicada.</p>' +
           '<label>Factura<input id="scan" class="scan" autocomplete="off" value="FT-" placeholder="FT-"></label>' +
           '<p class="msg" id="msg"></p></section>' +
           '<section class="card"><h2>Facturas escaneadas</h2>' +
-          '<div class="row filtros">' +
-          '<button type="button" class="btn ghost' + ((state.periodo || 'hoy') === 'hoy' ? ' is-on' : '') + '" data-periodo="hoy">Hoy</button>' +
-          '<button type="button" class="btn ghost' + (state.periodo === 'mes' ? ' is-on' : '') + '" data-periodo="mes">Mes</button>' +
-          '<button type="button" class="btn ghost' + (state.periodo === 'todos' ? ' is-on' : '') + '" data-periodo="todos">Todos</button>' +
-          '</div>' +
+          filtrosPeriodo() +
           '<label>Buscar<input id="buscar" value="' + esc(state.q) + '" placeholder="Factura o usuario"></label>' +
           '<div class="wrap"><table><thead><tr>' + headSel + '<th>Factura</th><th>Usuario</th><th>Fecha</th><th>Hora</th><th>Resultado</th><th>Motivo</th></tr></thead><tbody>' + filas + '</tbody></table></div>' +
           '<div class="row" style="margin-top:12px">' + borrar + '</div></section>';

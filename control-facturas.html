@@ -148,6 +148,7 @@
       var puerta = '';
       var state = cargarPref();
       var nubeVista = false;
+      var limpiarScan = false;
       var aviso = null;
       var pendientes = {};
 
@@ -188,15 +189,13 @@
         var digitos = raw.replace(/^ft[-\s]*/i, '').replace(/\D/g, '');
         return 'FT-' + digitos;
       }
-      function fijarFactura(el) {
+      function limpiarMarca(el) {
         if (!el) return;
-        var next = facturaDe(el.value);
-        if (el.value !== next) {
-          el.value = next;
-          if (el.setSelectionRange) el.setSelectionRange(next.length, next.length);
-        } else if ((el.selectionStart || 0) < 3 && el.setSelectionRange) {
-          el.setSelectionRange(3, 3);
-        }
+        var next = String(el.value || '').replace(/['`´‘’‛′ʼ΄ˊʹ＇]/g, '-');
+        if (next === el.value) return;
+        var pos = el.selectionStart == null ? next.length : el.selectionStart;
+        el.value = next;
+        if (el.setSelectionRange) el.setSelectionRange(pos, pos);
       }
       function previa(factura) {
         var n = facturaDe(factura);
@@ -265,6 +264,10 @@
       }
       function pintar() {
         var campo = campoActivo();
+        if (limpiarScan) {
+          limpiarScan = false;
+          if (campo && campo.id === 'scan') campo = null;
+        }
         document.getElementById('salirBox').hidden = !sesion;
         document.getElementById('sub').textContent = sesion
           ? (sesion.nombre + ' · ' + (esAdmin() ? 'Administrador' : 'Facturador') + (nubeVista ? ' · En vivo' : ' · Conectando'))
@@ -307,7 +310,7 @@
           '<div class="kpi"><strong>' + k.dup + '</strong><span>Duplicadas · ' + periodo + '</span></div>' +
           '<div class="kpi"><strong>' + k.alcance + '</strong><span>% Alcance · ' + periodo + '</span></div></div>' +
           '<section class="card"><h2>Escaneo</h2><p class="lead">Escanee el código de la factura. Si se lee más de una vez, se guarda sola como duplicada.</p>' +
-          '<label>Factura<input id="scan" class="scan" autocomplete="off" value="FT-" placeholder="FT-"></label>' +
+          '<label>Factura<input id="scan" class="scan" autocomplete="off" value="" placeholder="Escanee la factura"></label>' +
           '<p class="msg" id="msg"></p></section>' +
           '<section class="card"><h2>Facturas escaneadas</h2>' +
           filtrosPeriodo() +
@@ -386,6 +389,7 @@
         state.registros.push(row);
         state.firma = '';
         publicar(row);
+        limpiarScan = true;
         pintar();
         decir(resultado === 'nueva'
           ? 'Factura registrada. No está duplicada.'
@@ -424,18 +428,12 @@
         };
         var scan = document.getElementById('scan');
         if (scan) {
-          fijarFactura(scan);
           scan.focus();
-          if (scan.setSelectionRange) scan.setSelectionRange(scan.value.length, scan.value.length);
-          scan.oninput = function () { fijarFactura(scan); };
+          scan.oninput = function () { limpiarMarca(scan); };
           scan.onkeydown = function (ev) {
-            if ((ev.key === 'Backspace' || ev.key === 'Delete') && (scan.selectionStart || 0) <= 3 && (scan.selectionEnd || 0) <= 3) {
-              ev.preventDefault();
-              return;
-            }
             if (ev.key !== 'Enter') return;
             ev.preventDefault();
-            fijarFactura(scan);
+            limpiarMarca(scan);
             var factura = facturaDe(scan.value);
             if (!/^FT-\d{6,}$/.test(factura)) {
               decir('La factura debe empezar con FT- y sus números.', 'err');

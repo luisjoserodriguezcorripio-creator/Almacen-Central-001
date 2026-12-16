@@ -193,16 +193,24 @@
   }
 
   function restPull(path, ms) {
-    if (!fbConfig || !fbConfig.databaseURL) return Promise.resolve(null);
+    return restPullResult(path, ms).then(function (res) { return res.value; });
+  }
+
+  function restPullResult(path, ms) {
+    if (!fbConfig || !fbConfig.databaseURL) return Promise.resolve({ ok: false, value: null });
     return fetchWithTimeout(restUrl(path) + '?t=' + Date.now(), {
       cache: 'no-store',
       mode: 'cors'
     }, ms || 8000).then(function (res) {
-      if (res.status === 404) return null;
-      if (!res.ok) return null;
-      return res.json();
+      if (res.status === 404) return { ok: true, value: null };
+      if (!res.ok) return { ok: false, value: null };
+      return res.json().then(function (value) {
+        return { ok: true, value: value };
+      }, function () {
+        return { ok: false, value: null };
+      });
     }).catch(function () {
-      return null;
+      return { ok: false, value: null };
     });
   }
 
@@ -333,6 +341,7 @@
     patch: restPatch,
     pushCas: restPushCas,
     pull: restPull,
+    pullResult: restPullResult,
     ref: function (path) { return makeRef(path); },
     getPollMs: function () { return pollMs; }
   };

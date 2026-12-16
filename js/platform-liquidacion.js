@@ -31,10 +31,11 @@
   var indice = { despacho: {}, recibo: {}, nota: {} };
   var indiceListo = false;
   var diasListos = {};
-  var diasIntentos = {};
   var diasFijosBusy = false;
   var CORTE_HISTORIAL = '20261201';
   var salida = [];
+  var outbox = [];
+  var OUTBOX = 'ac001-liq-outbox';
   var dirty = {};
 
   function emptyState() {
@@ -320,8 +321,46 @@
     dirty[clave] = true;
   }
 
+  function guardarOutbox() {
+    try { global.localStorage.setItem(OUTBOX, JSON.stringify(outbox.slice(-500))); }
+    catch (e) { /* noop */ }
+  }
+
+  function quitarDeOutbox(item) {
+    var firma = JSON.stringify(item.data);
+    outbox = outbox.filter(function (prev) {
+      return !(prev.path === item.path && !!prev.patch === !!item.patch && JSON.stringify(prev.data) === firma);
+    });
+  }
+
   function encolar(path, data, patch) {
-    salida.push({ path: path, data: data, patch: !!patch });
+    var item = { path: path, data: data, patch: !!patch };
+    salida.push(item);
+    if (!patch) {
+      outbox = outbox.filter(function (prev) { return prev.path !== path || prev.patch; });
+    }
+    outbox.push(item);
+    if (outbox.length > 500) outbox = outbox.slice(-500);
+    guardarOutbox();
+  }
+
+  function aplicarOutbox() {
+    outbox.forEach(function (item) {
+      if (!item || item.patch || !item.data || !item.data.id) return;
+      var partes = String(item.path || '').match(/\/(despachos|recibos|notas)\//);
+      if (!partes) return;
+      mezclarLista(partes[1], [item.data]);
+    });
+  }
+
+  function reanudarOutbox() {
+    try { outbox = JSON.parse(global.localStorage.getItem(OUTBOX) || '[]') || []; }
+    catch (e) { outbox = []; }
+    if (!Array.isArray(outbox)) outbox = [];
+    aplicarOutbox();
+    salida = outbox.map(function (item) {
+      return { path: item.path, data: item.data, patch: !!item.patch };
+    });
   }
 
   function diaDeRegistro(rec) {
@@ -339,6 +378,7 @@
 
   function publicarOperacion(tipo, rec) {
     if (!rec || !rec.id) return;
+    if (!rec.updatedAt) rec.updatedAt = rec.at || nowIso();
     var dia = diaDeRegistro(rec);
     var indiceTipo = tipo === 'despachos' ? 'despacho' : (tipo === 'recibos' ? 'recibo' : 'nota');
     encolar(PATH + '/dias/' + dia + '/' + tipo + '/' + rec.id, rec.deleted ? null : rec);
@@ -363,23 +403,50 @@
   function pushCloud() {
     var bridge = global.PlatformFirebaseBridge;
     if (!bridge || !bridge.push) return Promise.resolve(false);
+    if (pushCloud.ocupado) return Promise.resolve(false);
     var marcas = dirty;
     dirty = {};
     var lote = salida.splice(0, salida.length);
-    var jobs = [];
-    if (marcas.users) jobs.push(bridge.push(PATH + '/users', state.users));
-    if (marcas.choferes) jobs.push(bridge.push(PATH + '/choferes', state.choferes));
-    if (marcas.motivos) jobs.push(bridge.push(PATH + '/motivos', state.motivos));
-    if (marcas.facturas) jobs.push(bridge.push(PATH + '/facturas', state.facturas));
-    if (marcas.auditoria) jobs.push(bridge.push(PATH + '/auditoria', (state.auditoria || []).slice(-400)));
+    var ops = [];
+    function agregar(kind, run) { ops.push({ kind: kind, run: run }); }
+    if (marcas.users) agregar('users', function () { return bridge.push(PATH + '/users', state.users); });
+    if (marcas.choferes) agregar('choferes', function () { return bridge.push(PATH + '/choferes', state.choferes); });
+    if (marcas.motivos) agregar('motivos', function () { return bridge.push(PATH + '/motivos', state.motivos); });
+    if (marcas.facturas) agregar('facturas', function () { return bridge.push(PATH + '/facturas', state.facturas); });
+    if (marcas.auditoria) agregar('auditoria', function () { return bridge.push(PATH + '/auditoria', (state.auditoria || []).slice(-400)); });
     lote.forEach(function (item) {
-      if (item.patch && bridge.patch) jobs.push(bridge.patch(item.path, item.data));
-      else jobs.push(bridge.push(item.path, item.data));
+      ops.push({
+        item: item,
+        run: function () {
+          if (item.patch && bridge.patch) return bridge.patch(item.path, item.data);
+          return bridge.push(item.path, item.data);
+        }
+      });
     });
-    if (!jobs.length) return Promise.resolve(true);
-    return Promise.all(jobs).then(function () {
+    if (!ops.length) return Promise.resolve(true);
+    pushCloud.ocupado = true;
+    return Promise.all(ops.map(function (op) {
+      return Promise.resolve().then(op.run).then(function (r) { return r !== false; }, function () { return false; });
+    })).then(function (oks) {
+      var fallo = false;
+      oks.forEach(function (ok, i) {
+        if (ok) {
+          if (ops[i].item) quitarDeOutbox(ops[i].item);
+          return;
+        }
+        fallo = true;
+        if (ops[i].item) salida.push(ops[i].item);
+        else if (ops[i].kind) ensuciar(ops[i].kind);
+      });
+      guardarOutbox();
       persistLocal();
-      return true;
+      pushCloud.ocupado = false;
+      return !fallo;
+    }, function () {
+      lote.forEach(function (item) { salida.push(item); });
+      Object.keys(marcas).forEach(function (clave) { if (marcas[clave]) ensuciar(clave); });
+      pushCloud.ocupado = false;
+      return false;
     });
   }
 
@@ -488,18 +555,22 @@
   function pullDia(bridge, dia, forzar) {
     if (!forzar && diasListos[dia]) return Promise.resolve(0);
     return Promise.all(['despachos', 'recibos', 'notas'].map(function (tipo) {
-      return bridge.pull(PATH + '/dias/' + dia + '/' + tipo, 20000).then(function (data) {
-        var lista = asList(data);
+      var path = PATH + '/dias/' + dia + '/' + tipo;
+      var pedido = bridge.pullResult
+        ? bridge.pullResult(path, 20000)
+        : bridge.pull(path, 20000).then(function (value) {
+          return value && typeof value === 'object' ? { ok: true, value: value } : { ok: false, value: null };
+        });
+      return pedido.then(function (res) {
+        if (!res || res.ok === false) return -1;
+        var lista = asList(res.value);
         if (lista.length) mezclarLista(tipo, lista);
         return lista.length;
-      });
+      }, function () { return -1; });
     })).then(function (cantidades) {
-      var trajo = cantidades.some(function (n) { return n > 0; });
-      if (trajo || (diasIntentos[dia] || 0) >= 1) diasListos[dia] = true;
-      else diasIntentos[dia] = 1;
-      return trajo ? 1 : 0;
-    }, function () {
-      return 0;
+      if (cantidades.some(function (n) { return n < 0; })) return 0;
+      if (!forzar) diasListos[dia] = true;
+      return 1;
     });
   }
 
@@ -532,6 +603,8 @@
       if (first) render();
       return Promise.resolve();
     }
+    if (salida.length) pushCloud();
+    aplicarOutbox();
     if (pullBusy) return Promise.resolve();
     pullBusy = true;
     var jobs = [];
@@ -604,12 +677,16 @@
   function commit() {
     saving = true;
     persistLocal();
-    return pushCloud().then(function () {
+    return pushCloud().then(function (ok) {
       saving = false;
+      if (ok === false) say('Registro guardado en este equipo. Se reenvía hasta quedar en la nube.', true);
       render();
+      return ok;
     }, function () {
       saving = false;
+      say('Registro guardado en este equipo. Se reenvía hasta quedar en la nube.', true);
       render();
+      return false;
     });
   }
 
@@ -3737,6 +3814,7 @@
     app = global.document.getElementById('monitorLiquidacionApp');
     if (!app) return;
     loadLocal();
+    reanudarOutbox();
     cargarChoferes();
     cargarGestionFacturas();
     app.addEventListener('submit', onSubmit);

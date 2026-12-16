@@ -420,18 +420,18 @@ body.liq-app.is-monitor .liq-monitor-box {
 }
 .liq-historial .liq-desp-cols { width: max(100%, 111.4rem); }
 .liq-historial .liq-desp-cols col:nth-child(1) { width: 2.4rem; }
-.liq-historial .liq-desp-cols col:nth-child(2),
-.liq-historial .liq-desp-cols col:nth-child(3) { width: 11.5rem; }
-.liq-historial .liq-desp-cols col:nth-child(4) { width: 8.5rem; }
-.liq-historial .liq-desp-cols col:nth-child(5) { width: 7.5rem; }
-.liq-historial .liq-desp-cols col:nth-child(6) { width: 12rem; }
-.liq-historial .liq-desp-cols col:nth-child(7) { width: 10rem; }
-.liq-historial .liq-desp-cols col:nth-child(8) { width: 9.2rem; }
-.liq-historial .liq-desp-cols col:nth-child(9) { width: 7.2rem; }
-.liq-historial .liq-desp-cols col:nth-child(10) { width: 8.8rem; }
-.liq-historial .liq-desp-cols col:nth-child(11) { width: 9rem; }
-.liq-historial .liq-desp-cols col:nth-child(12) { width: 7rem; }
-.liq-historial .liq-desp-cols col:nth-child(13) { width: 6.8rem; }
+.liq-historial .liq-desp-cols col:nth-child(2) { width: 7rem; }
+.liq-historial .liq-desp-cols col:nth-child(3) { width: 6.8rem; }
+.liq-historial .liq-desp-cols col:nth-child(4),
+.liq-historial .liq-desp-cols col:nth-child(5) { width: 11.5rem; }
+.liq-historial .liq-desp-cols col:nth-child(6) { width: 8.5rem; }
+.liq-historial .liq-desp-cols col:nth-child(7) { width: 7.5rem; }
+.liq-historial .liq-desp-cols col:nth-child(8) { width: 12rem; }
+.liq-historial .liq-desp-cols col:nth-child(9) { width: 10rem; }
+.liq-historial .liq-desp-cols col:nth-child(10) { width: 9.2rem; }
+.liq-historial .liq-desp-cols col:nth-child(11) { width: 7.2rem; }
+.liq-historial .liq-desp-cols col:nth-child(12) { width: 8.8rem; }
+.liq-historial .liq-desp-cols col:nth-child(13) { width: 9rem; }
 .liq-historial .liq-rec-cols { width: max(100%, 78.9rem); }
 .liq-historial .liq-rec-cols col:nth-child(1) { width: 2.4rem; }
 .liq-historial .liq-rec-cols col:nth-child(2) { width: 11.5rem; }

@@ -31,6 +31,9 @@
   var indice = { despacho: {}, recibo: {}, nota: {} };
   var indiceListo = false;
   var diasListos = {};
+  var diasIntentos = {};
+  var diasFijosBusy = false;
+  var CORTE_HISTORIAL = '20261201';
   var salida = [];
   var dirty = {};
 
@@ -430,11 +433,7 @@
     return ordenFecha(ahoraLocal().fecha);
   }
 
-  function clavesRango() {
-    var hoy = hoyClave();
-    if (!view.desde && !view.hasta) return [hoy];
-    var desde = isoAOrden(view.desde) || hoy;
-    var hasta = isoAOrden(view.hasta) || desde;
+  function listaDias(desde, hasta, tope) {
     if (desde > hasta) {
       var swap = desde;
       desde = hasta;
@@ -444,15 +443,30 @@
     var fin = new Date(+hasta.slice(0, 4), +hasta.slice(4, 6) - 1, +hasta.slice(6, 8));
     var out = [];
     var guard = 0;
-    while (cursor <= fin && guard < 31) {
+    while (cursor <= fin && guard < tope) {
       var mes = cursor.getMonth() + 1;
       var dia = cursor.getDate();
       out.push(String(cursor.getFullYear()) + (mes < 10 ? '0' : '') + mes + (dia < 10 ? '0' : '') + dia);
       cursor.setDate(cursor.getDate() + 1);
       guard += 1;
     }
-    if (out.indexOf(hoy) < 0) out.push(hoy);
     return out;
+  }
+
+  function clavesEnVivo() {
+    var hoy = hoyClave();
+    var ayerDate = new Date();
+    ayerDate.setDate(ayerDate.getDate() - 1);
+    var mes = ayerDate.getMonth() + 1;
+    var dia = ayerDate.getDate();
+    var ayer = String(ayerDate.getFullYear()) + (mes < 10 ? '0' : '') + mes + (dia < 10 ? '0' : '') + dia;
+    return ayer === hoy ? [hoy] : [ayer, hoy];
+  }
+
+  function clavesHistorialFijo() {
+    var hoy = hoyClave();
+    if (hoy < CORTE_HISTORIAL) return [hoy];
+    return listaDias(CORTE_HISTORIAL, hoy, 400);
   }
 
   function mezclarLista(tipo, data) {
@@ -472,14 +486,42 @@
   }
 
   function pullDia(bridge, dia, forzar) {
-    if (!forzar && dia !== hoyClave() && diasListos[dia]) return Promise.resolve();
+    if (!forzar && diasListos[dia]) return Promise.resolve(0);
     return Promise.all(['despachos', 'recibos', 'notas'].map(function (tipo) {
       return bridge.pull(PATH + '/dias/' + dia + '/' + tipo, 20000).then(function (data) {
-        mezclarLista(tipo, data);
+        var lista = asList(data);
+        if (lista.length) mezclarLista(tipo, lista);
+        return lista.length;
       });
-    })).then(function () {
-      diasListos[dia] = true;
+    })).then(function (cantidades) {
+      var trajo = cantidades.some(function (n) { return n > 0; });
+      if (trajo || (diasIntentos[dia] || 0) >= 1) diasListos[dia] = true;
+      else diasIntentos[dia] = 1;
+      return trajo ? 1 : 0;
+    }, function () {
+      return 0;
     });
+  }
+
+  function pullDiasFijos(bridge) {
+    if (diasFijosBusy || !bridge) return;
+    var pendientes = clavesHistorialFijo().filter(function (dia) { return !diasListos[dia]; });
+    if (!pendientes.length) return;
+    diasFijosBusy = true;
+    function lote(i) {
+      if (i >= pendientes.length) {
+        diasFijosBusy = false;
+        return;
+      }
+      Promise.all(pendientes.slice(i, i + 3).map(function (dia) {
+        return pullDia(bridge, dia, false);
+      })).then(function () {
+        lote(i + 3);
+      }, function () {
+        diasFijosBusy = false;
+      });
+    }
+    lote(0);
   }
 
   function pullCloud() {
@@ -513,9 +555,10 @@
         });
       })).then(function () {}, function () { indiceListo = false; });
     }
-    clavesRango().forEach(function (dia) {
-      jobs.push(pullDia(bridge, dia, dia === hoyClave()));
+    clavesEnVivo().forEach(function (dia) {
+      jobs.push(pullDia(bridge, dia, true));
     });
+    pullDiasFijos(bridge);
     pullHistorial(bridge);
     var antes = firmaEstado(state);
     return Promise.all(jobs).then(function () {
@@ -697,16 +740,15 @@
     draft.loadedIdc = '';
   }
   function prepararDia() {
-    if (view.diaListo) return;
-    view.diaListo = true;
-    if (!view.desde && !view.hasta) {
-      var ayer = new Date();
-      ayer.setDate(ayer.getDate() - 1);
-      var mes = ayer.getMonth() + 1;
-      var dia = ayer.getDate();
-      view.desde = ayer.getFullYear() + '-' + (mes < 10 ? '0' : '') + mes + '-' + (dia < 10 ? '0' : '') + dia;
-      view.hasta = hoyCampo();
+    var hoy = hoyCampo();
+    if (view.diaListo) {
+      if (view.rangoFijo && view.hasta !== hoy) view.hasta = hoy;
+      return;
     }
+    view.diaListo = true;
+    view.rangoFijo = true;
+    view.desde = '2026-12-01';
+    view.hasta = hoy;
   }
 
   function renderDespacho() {
@@ -825,7 +867,7 @@
     var titulo = nota ? 'Notas de Crédito' : (recibo ? 'Facturas recibidas' : 'Facturas despachadas');
     var texto = view.cargaFallo
       ? 'El historial todavía no llegó.'
-      : 'En vivo, de todos los usuarios. Ayer y hoy se ven al entrar. Cambia las fechas para otro día.';
+      : 'En vivo, de todos los usuarios. El historial queda fijo desde el 1 de diciembre de 2026. Cambia las fechas para ver un día.';
     var excel = '';
     if (view.cargaFallo) {
       excel = '<div class="liq-actions"><button type="button" data-act="reintentar">Reintentar</button></div>';
@@ -1098,15 +1140,17 @@
     }
     var hoyKey = ordenFecha(ahoraLocal().fecha);
     var sinFecha = !desde && !hasta;
+    var puertaOperacion = view.soloDespachadas || view.soloRecibidas || view.soloNotas;
     var visibles = [];
     filasActivas().forEach(function (f) {
       if (busca && !(view.recienRecibo && view.recienRecibo[f.factura]) && f.busca.indexOf(busca) < 0) return;
       var recien = !!(view.soloRecibidas && view.recienRecibo && view.recienRecibo[f.factura]);
+      if (puertaOperacion && f.fechaKey && f.fechaKey < CORTE_HISTORIAL && f.fechaKey !== hoyKey) return;
       if (!sinFecha) {
         var fuera = false;
         if (desde && (!f.fechaKey || f.fechaKey < desde)) fuera = true;
         if (hasta && (!f.fechaKey || f.fechaKey > hasta)) fuera = true;
-        if (fuera && !recien && !((view.soloDespachadas || view.soloRecibidas || view.soloNotas) && f.fechaKey === hoyKey)) return;
+        if (fuera && !recien && !(puertaOperacion && f.fechaKey === hoyKey)) return;
       }
       if (statusVal && f.estado !== statusVal) return;
       if (filtroDesp === 'si' && !f.despachado) return;
@@ -1128,7 +1172,10 @@
       wrap.addEventListener('scroll', onMonitorScroll);
     }
     pintarMonitor(true);
-    if (rangoCambio) pullCloud();
+    if (rangoCambio) {
+      view.rangoFijo = false;
+      pullCloud();
+    }
   }
 
   function onMonitorScroll() {
@@ -1189,7 +1236,7 @@
       var vacio = view.cargaFallo
         ? 'Cargando el historial de todos los usuarios…'
         : ((view.desde || view.hasta)
-          ? 'Sin registros en esas fechas. Borra Desde y Hasta para ver todos.'
+          ? 'Sin registros en esas fechas. Desde el 1 de diciembre de 2026 queda guardado.'
           : 'Sin registros.');
       body.innerHTML = '<tr><td colspan="' + span + '">' + ((view.soloDespachadas || view.soloRecibidas || view.soloNotas) ? vacio : 'Carga el Excel de facturación para ver el detalle.') + '</td></tr>';
       view.ventana = null;

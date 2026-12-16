@@ -889,6 +889,10 @@ body.desp-display-mode .desp-lista-filter-menu[hidden] {
   display: none !important;
 }
 
+body.desp-display-mode .desp-lista-filter-option input {
+  accent-color: #3b82f6;
+}
+
 body.desp-display-mode .desp-lista-filter-option {
   display: flex;
   align-items: center;

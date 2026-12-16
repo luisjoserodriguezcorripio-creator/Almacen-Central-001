@@ -132,7 +132,7 @@
     return parts[2] + '/' + parts[1];
   }
 
-  var TV_BUILD = 'tv26';
+  var TV_BUILD = 'tv27';
 
   /**
    * Primera fecha real de carga (historial → listo_despacho).
@@ -208,17 +208,15 @@
 
   function applyTvFilters(pedidos) {
     return (pedidos || []).filter(function (p) {
-      if (filterFechas && filterFechas.length) {
+      if (filterFechas) {
         // La fecha solo afecta Cargado. Pendiente/Validado siempre quedan visibles.
         if (p.estado === 'listo_despacho') {
           var dia = dayKeyCargado(cargadoIso(p));
           if (filterFechas.indexOf(dia) < 0) return false;
         }
       }
-      if (filterEstados && filterEstados.length) {
-        if (filterEstados.indexOf(p.estado) < 0) return false;
-      }
-      if (filterJaulas && filterJaulas.length) {
+      if (filterEstados && filterEstados.indexOf(p.estado) < 0) return false;
+      if (filterJaulas) {
         var jaula = jaulaClave(p.jaula) || '—';
         if (filterJaulas.indexOf(jaula) < 0) return false;
       }
@@ -273,10 +271,10 @@
       fechaItems.push({
         value: d,
         label: labelFechaTv(d),
-        checked: !!(filterFechas && filterFechas.indexOf(d) >= 0)
+        checked: !filterFechas || filterFechas.indexOf(d) >= 0
       });
     });
-    var fechaSummary = fechaFilterSummaryLabel(filterFechas);
+    var fechaSummary = !filterFechas ? 'Todos' : (filterFechas.length ? 'Seleccionado' : 'Ninguno');
 
     var store = DS();
     var estadoItems = [{ value: 'all', label: 'Todos', checked: !filterEstados }];
@@ -285,14 +283,16 @@
       estadoItems.push({
         value: id,
         label: (e && (e.short || e.label)) || id,
-        checked: !!(filterEstados && filterEstados.indexOf(id) >= 0)
+        checked: !filterEstados || filterEstados.indexOf(id) >= 0
       });
     });
     var estadoSummaryItems = (filterEstados || []).map(function (id) {
       var e = store && store.ESTADOS[id];
       return { value: id, label: (e && (e.short || e.label)) || id };
     });
-    var estadoSummary = filterSummaryLabel(estadoSummaryItems, 'Todos');
+    var estadoSummary = !filterEstados
+      ? 'Todos'
+      : (filterEstados.length ? filterSummaryLabel(estadoSummaryItems, 'Todos') : 'Ninguno');
 
     var jaulas = collectJaulas(pedidosAlcance);
     var jaulaItems = [{ value: 'all', label: 'Todas', checked: !filterJaulas }];
@@ -300,12 +300,14 @@
       jaulaItems.push({
         value: jaula,
         label: jaula === '—' ? 'Sin jaula' : jaula,
-        checked: !!(filterJaulas && filterJaulas.indexOf(jaula) >= 0)
+        checked: !filterJaulas || filterJaulas.indexOf(jaula) >= 0
       });
     });
-    var jaulaSummary = filterJaulas && filterJaulas.length === 1
-      ? (filterJaulas[0] === '—' ? 'Sin jaula' : filterJaulas[0])
-      : (filterJaulas && filterJaulas.length ? 'Seleccionado' : 'Todas');
+    var jaulaSummary = !filterJaulas
+      ? 'Todas'
+      : (filterJaulas.length === 1
+        ? (filterJaulas[0] === '—' ? 'Sin jaula' : filterJaulas[0])
+        : (filterJaulas.length ? 'Seleccionado' : 'Ninguna'));
 
     return {
       fecha: renderFilterDropdown({
@@ -366,17 +368,18 @@
         var boxes = Array.prototype.slice.call(
           mountEl.querySelectorAll('[data-filter-check="' + id + '"]')
         );
-        if (input.value === 'all' && input.checked) {
-          boxes.forEach(function (b) { if (b.value !== 'all') b.checked = false; });
-        } else if (input.value !== 'all' && input.checked) {
-          boxes.forEach(function (b) { if (b.value === 'all') b.checked = false; });
+        var items = boxes.filter(function (b) { return b.value !== 'all'; });
+        var allBox = boxes.filter(function (b) { return b.value === 'all'; })[0];
+        if (input.value === 'all') {
+          items.forEach(function (b) { b.checked = input.checked; });
+        } else if (allBox) {
+          allBox.checked = items.length > 0 && items.every(function (b) { return b.checked; });
         }
-        var selected = boxes
-          .filter(function (b) { return b.value !== 'all' && b.checked; })
-          .map(function (b) { return b.value; });
-        if (id === 'fecha') filterFechas = selected.length ? selected : null;
-        if (id === 'estado') filterEstados = selected.length ? selected : null;
-        if (id === 'jaula') filterJaulas = selected.length ? selected : null;
+        var selected = items.filter(function (b) { return b.checked; }).map(function (b) { return b.value; });
+        var next = (allBox && allBox.checked) ? null : selected;
+        if (id === 'fecha') filterFechas = next;
+        if (id === 'estado') filterEstados = next;
+        if (id === 'jaula') filterJaulas = next;
         lastSig = '';
         renderMount(share, data);
       });
@@ -398,8 +401,7 @@
       '<span class="desp-lista-present-foot-item">IDC visibles: <strong>' + esc(String(counts.total || 0)) + '</strong></span>' +
       '<span class="desp-lista-present-foot-item">Pendiente: <strong>' + esc(String(counts.pendiente_carga || 0)) + '</strong></span>' +
       '<span class="desp-lista-present-foot-item">Validado: <strong>' + esc(String(counts.en_validacion || 0)) + '</strong></span>' +
-      '<span class="desp-lista-present-foot-item">Cargado: <strong>' + esc(String(counts.cargadoUnidades != null ? counts.cargadoUnidades : counts.listo_despacho || 0)) + ' cam.</strong>' +
-      ' <span class="desp-lista-present-foot-idc">(' + esc(String(counts.listo_despacho || 0)) + ' IDC)</span></span>' +
+      '<span class="desp-lista-present-foot-item">Cargado: <strong>' + esc(String(counts.listo_despacho || 0)) + ' IDC</strong></span>' +
       '<span class="desp-lista-present-foot-item desp-lista-present-foot-sync" title="Última actualización de datos">Actualizado: ' + esc(syncLbl) + '</span>' +
       '</td></tr></tfoot>';
   }
@@ -503,10 +505,9 @@
         var title = id === 'listo_despacho'
           ? 'Camiones cargados del día actual (histórico queda en BD)'
           : (id === 'en_validacion' ? 'IDC validados (histórico)' : 'IDC pendientes por validar (histórico)');
-        if (id === 'listo_despacho' && counts.cargadoUnidades != null) {
-          num = counts.cargadoUnidades;
-          title = (counts.cargadoUnidades || 0) + ' camiones · ' + (counts.listo_despacho || 0) +
-            ' IDC cargados (solo hoy)';
+        if (id === 'listo_despacho') {
+          num = counts.listo_despacho || 0;
+          title = num + ' IDC cargados (solo hoy)';
         }
         return '<div class="desp-lista-present-kpi desp-lista-present-kpi--' + esc(kpiCls) + '">' +
           (icon ? '<span class="desp-lista-present-kpi-iconbox" aria-hidden="true">' + icon + '</span>' : '') +
@@ -527,36 +528,23 @@
       esc(String(c)) + '</span></div>';
   }
 
-  function buildProdFilasCompletas(pedidos) {
+  function nombreAsignadoTv(p) {
     var store = DS();
-    if (!store || !store.resumenPorValidador) return [];
-    var resumen = store.resumenPorValidador(pedidos || []);
+    var raw = p && p.validadorAsignado ? String(p.validadorAsignado).trim() : '';
+    var sin = store && store.VALIDADOR_SIN_ASIGNAR ? store.VALIDADOR_SIN_ASIGNAR : 'No asignado';
+    if (!raw || raw === sin || raw === '—' || /^no asignado$/i.test(raw)) return sin;
+    return raw;
+  }
+
+  function buildProdFilasCompletas(pedidos) {
     var byName = {};
-    (resumen.filas || []).forEach(function (r) {
-      if (r && r.nombre) byName[r.nombre] = r;
+    (pedidos || []).forEach(function (p) {
+      if (!p || p.estado !== 'listo_despacho') return;
+      var nombre = nombreAsignadoTv(p);
+      if (!byName[nombre]) byName[nombre] = { nombre: nombre, pendiente: 0, validado: 0, cargado: 0 };
+      byName[nombre].cargado += 1;
     });
-    var catalog = store.getValidadoresAsignables
-      ? store.getValidadoresAsignables()
-      : [];
-    var seen = {};
-    var filas = [];
-    catalog.forEach(function (name) {
-      if (!name || seen[name]) return;
-      seen[name] = true;
-      filas.push(byName[name] || { nombre: name, pendiente: 0, validado: 0, cargado: 0 });
-    });
-    (resumen.filas || []).forEach(function (r) {
-      if (!r || !r.nombre || seen[r.nombre]) return;
-      seen[r.nombre] = true;
-      filas.push(r);
-    });
-    filas.sort(function (a, b) {
-      var ta = (a.pendiente || 0) + (a.validado || 0) + (a.cargado || 0);
-      var tb = (b.pendiente || 0) + (b.validado || 0) + (b.cargado || 0);
-      if (tb !== ta) return tb - ta;
-      return String(a.nombre).localeCompare(String(b.nombre), 'es');
-    });
-    return filas;
+    return Object.keys(byName).map(function (n) { return byName[n]; });
   }
 
   function renderProdSide(pedidos) {
@@ -582,7 +570,7 @@
         '</div>';
     }).join('');
     if (!cards) {
-      cards = '<p class="desp-lista-prod-empty">Sin camiones cargados.</p>';
+      cards = '<p class="desp-lista-prod-empty">Sin IDC cargados.</p>';
     }
     return '<aside class="desp-lista-prod-side" aria-label="Productividad validadores">' +
       '<h2 class="desp-lista-prod-title">Productividad validadores</h2>' +

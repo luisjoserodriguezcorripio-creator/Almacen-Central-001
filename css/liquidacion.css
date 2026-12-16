@@ -375,6 +375,38 @@ body.liq-app.is-monitor .liq-monitor-box {
   border: 0;
   line-height: 0;
 }
+.liq-desp-usuarios {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 12px 0 8px;
+}
+.liq-desp-user {
+  text-align: left;
+  border: 1px solid var(--liq-line);
+  border-radius: 14px;
+  padding: 10px 14px;
+  background: #f8fafc;
+  cursor: pointer;
+  font: inherit;
+}
+.liq-desp-user.is-on {
+  border-color: var(--liq-navy);
+  background: #eef4fb;
+}
+.liq-desp-user strong {
+  display: block;
+  font-size: 1.5rem;
+  color: var(--liq-navy);
+}
+.liq-desp-user span {
+  display: block;
+  font-weight: 700;
+  color: var(--liq-ink, #142033);
+}
+.liq-desp-user small {
+  color: var(--liq-muted);
+}
 .liq-historial .liq-table-wrap {
   height: 22rem;
   margin-top: 8px;

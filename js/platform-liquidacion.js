@@ -964,6 +964,10 @@
       '<label>Hasta<input id="liqHasta" type="date" value="' + esc(view.hasta) + '"></label>' +
       '</div>' +
       tablaMonitor() +
+      (view.soloDespachadas
+        ? '<div class="liq-desp-usuarios" id="liqDespUsuarios" aria-label="Facturas registradas por usuario"></div>' +
+          '<div class="liq-actions"><button type="button" class="liq-mini" data-act="historial-completo">Ver histórico completo</button><button type="button" class="liq-mini is-muted" data-act="historial-ambos">Ver ambos usuarios</button></div>'
+        : '') +
       excel + '</section>';
   }
 
@@ -1181,6 +1185,40 @@
     poner('liqKpiNoDesp', miles(ind.noDesp));
   }
 
+  function pintarUsuariosDespacho() {
+    var box = global.document.getElementById('liqDespUsuarios');
+    if (!box) return;
+    var cuentas = {};
+    var orden = [];
+    (state.users || []).forEach(function (u) {
+      if (!u || u.activo === false || u.role !== 'despachador') return;
+      var nombre = u.name || u.username;
+      if (!cuentas[nombre]) {
+        cuentas[nombre] = { nombre: nombre, usuario: u.username, total: 0 };
+        orden.push(nombre);
+      }
+    });
+    filasDespacho().forEach(function (f) {
+      var nombre = f.usuario || f.usuarioClave || 'Sin usuario';
+      var clave = f.usuarioClave || '';
+      var hallado = orden.filter(function (n) {
+        return fold(n) === fold(nombre) || fold(cuentas[n].usuario) === fold(clave) || fold(n) === fold(clave);
+      })[0];
+      if (!hallado) {
+        hallado = nombre;
+        cuentas[nombre] = { nombre: nombre, usuario: clave, total: 0 };
+        orden.push(nombre);
+      }
+      cuentas[hallado].total += 1;
+    });
+    box.innerHTML = orden.map(function (nombre) {
+      var item = cuentas[nombre];
+      var on = view.filtroDespUsuario && (fold(view.filtroDespUsuario) === fold(item.nombre) || fold(view.filtroDespUsuario) === fold(item.usuario));
+      return '<button type="button" class="liq-desp-user' + (on ? ' is-on' : '') + '" data-act="filtro-desp-usuario" data-usuario="' + esc(item.usuario || item.nombre) + '">' +
+        '<strong>' + miles(item.total) + '</strong><span>' + esc(item.nombre) + '</span><small>Facturas registradas</small></button>';
+    }).join('') || '<p class="liq-lead">Sin despachadores registrados.</p>';
+  }
+
   function aplicarFiltroMonitor() {
     var wrap = global.document.getElementById('liqMonitorWrap');
     if (!wrap) return;
@@ -1208,6 +1246,7 @@
     view.filtroRec = filtroRec;
     view.filtroNc = filtroNc;
     var busca = fold(view.q || '');
+    var buscaClave = busca.replace(/[^a-z0-9]/g, '');
     var desde = isoAOrden(view.desde);
     var hasta = isoAOrden(view.hasta);
     if (desde && hasta && desde > hasta) {
@@ -1220,10 +1259,15 @@
     var puertaOperacion = view.soloDespachadas || view.soloRecibidas || view.soloNotas;
     var visibles = [];
     filasActivas().forEach(function (f) {
-      if (busca && !(view.recienRecibo && view.recienRecibo[f.factura]) && f.busca.indexOf(busca) < 0) return;
+      if (busca && !(view.recienRecibo && view.recienRecibo[f.factura])) {
+        var clave = String(f.factura || '').replace(/[^A-Za-z0-9]/g, '').toLowerCase();
+        if (f.busca.indexOf(busca) < 0 && (!buscaClave || clave.indexOf(buscaClave) < 0)) return;
+      }
+      if (view.soloDespachadas && view.filtroDespUsuario && fold(f.usuario) !== fold(view.filtroDespUsuario) && fold(f.usuarioClave || '') !== fold(view.filtroDespUsuario)) return;
       var recien = !!(view.soloRecibidas && view.recienRecibo && view.recienRecibo[f.factura]);
-      if (puertaOperacion && f.fechaKey && f.fechaKey < CORTE_HISTORIAL && f.fechaKey !== hoyKey) return;
-      if (!sinFecha) {
+      var buscarDespacho = !!(view.soloDespachadas && busca);
+      if (!buscarDespacho && !view.historialCompleto && puertaOperacion && f.fechaKey && f.fechaKey < CORTE_HISTORIAL && f.fechaKey !== hoyKey) return;
+      if (!sinFecha && !buscarDespacho && !view.historialCompleto) {
         var fuera = false;
         if (desde && (!f.fechaKey || f.fechaKey < desde)) fuera = true;
         if (hasta && (!f.fechaKey || f.fechaKey > hasta)) fuera = true;
@@ -1243,6 +1287,7 @@
     var despCount = global.document.getElementById('liqDespCount');
     if (despCount) despCount.textContent = miles(visibles.length);
     pintarIndicadores(ind);
+    if (view.soloDespachadas) pintarUsuariosDespacho();
     if (cambio) wrap.scrollTop = 0;
     if (wrap.getAttribute('data-listo') !== '1') {
       wrap.setAttribute('data-listo', '1');
@@ -1416,6 +1461,7 @@
           fechaKey: fechaKey,
           hora: hora,
           usuario: nombreUsuario((item && item.usuario) || d.usuario),
+          usuarioClave: String((item && item.usuario) || d.usuario || ''),
           despachado: true
         };
         completarDesdeGestion(factura, porFactura[factura]);
@@ -3155,6 +3201,28 @@
       view.screen = 'home';
       say('');
       render();
+      return;
+    }
+    if (act === 'historial-completo') {
+      view.historialCompleto = true;
+      view.rangoFijo = false;
+      view.desde = '';
+      view.hasta = '';
+      var desdeEl = global.document.getElementById('liqDesde');
+      var hastaEl = global.document.getElementById('liqHasta');
+      if (desdeEl) desdeEl.value = '';
+      if (hastaEl) hastaEl.value = '';
+      aplicarFiltroMonitor();
+      return;
+    }
+    if (act === 'historial-ambos') {
+      view.filtroDespUsuario = '';
+      aplicarFiltroMonitor();
+      return;
+    }
+    if (act === 'filtro-desp-usuario') {
+      view.filtroDespUsuario = btn.getAttribute('data-usuario') || '';
+      aplicarFiltroMonitor();
       return;
     }
     if (act === 'reintentar') {

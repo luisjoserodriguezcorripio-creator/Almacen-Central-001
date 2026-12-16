@@ -149,6 +149,7 @@
       var state = cargarPref();
       var nubeVista = false;
       var limpiarScan = false;
+      var scanLibre = true;
       var aviso = null;
       var pendientes = {};
 
@@ -196,6 +197,20 @@
         var pos = el.selectionStart == null ? next.length : el.selectionStart;
         el.value = next;
         if (el.setSelectionRange) el.setSelectionRange(pos, pos);
+      }
+      function esLWesley() {
+        return !!(sesion && String(sesion.usuario || '').toLowerCase() === 'lwesley');
+      }
+      function soloPrefijo(valor) {
+        var limpio = String(valor || '').replace(/['`´‘’‛′ʼ΄ˊʹ＇\-\s]/g, '');
+        return !limpio || /^ft$/i.test(limpio);
+      }
+      function dejarScanEnBlanco() {
+        if (!esLWesley() || !scanLibre) return;
+        var scan = document.getElementById('scan');
+        if (!scan) return;
+        if (soloPrefijo(scan.value)) scan.value = '';
+        else scanLibre = false;
       }
       function previa(factura) {
         var n = facturaDe(factura);
@@ -252,7 +267,9 @@
       function campoActivo() {
         var el = document.activeElement;
         if (!el || (el.id !== 'scan' && el.id !== 'buscar')) return null;
-        return { id: el.id, value: el.value, start: el.selectionStart, end: el.selectionEnd };
+        var valor = el.value;
+        if (el.id === 'scan' && esLWesley() && scanLibre && soloPrefijo(valor)) valor = '';
+        return { id: el.id, value: valor, start: el.selectionStart, end: el.selectionEnd };
       }
       function restaurarCampo(campo) {
         if (!campo) return;
@@ -275,6 +292,7 @@
         document.getElementById('app').innerHTML = sesion ? pantallaTrabajo() : (puerta ? pantallaLogin() : pantallaInicio());
         enganchar();
         restaurarCampo(campo);
+        dejarScanEnBlanco();
         if (aviso) decir(aviso.texto, aviso.tipo);
       }
       function pantallaInicio() {
@@ -390,12 +408,21 @@
         state.firma = '';
         publicar(row);
         limpiarScan = true;
+        if (esLWesley()) scanLibre = true;
         pintar();
         decir(resultado === 'nueva'
           ? 'Factura registrada. No está duplicada.'
           : 'Duplicado real. Despacho bloqueado.', resultado === 'nueva' ? 'ok' : 'warn');
         var scan = document.getElementById('scan');
-        if (scan) scan.focus();
+        if (scan) {
+          if (esLWesley()) scan.value = '';
+          scan.focus();
+        }
+        if (esLWesley()) {
+          setTimeout(dejarScanEnBlanco, 0);
+          setTimeout(dejarScanEnBlanco, 120);
+          setTimeout(dejarScanEnBlanco, 400);
+        }
       }
       function enganchar() {
         document.querySelectorAll('[data-go]').forEach(function (b) {
@@ -422,6 +449,7 @@
             }
             sesion = { nombre: hallado.nombre, usuario: hallado.usuario, rol: hallado.rol };
             sessionStorage.setItem(SESION, JSON.stringify(sesion));
+            scanLibre = true;
             aviso = null;
             pintar();
           });
@@ -429,7 +457,13 @@
         var scan = document.getElementById('scan');
         if (scan) {
           scan.focus();
-          scan.oninput = function () { limpiarMarca(scan); };
+          scan.oninput = function () {
+            limpiarMarca(scan);
+            if (esLWesley()) {
+              if (scanLibre && soloPrefijo(scan.value)) scan.value = '';
+              else if (!soloPrefijo(scan.value)) scanLibre = false;
+            }
+          };
           scan.onkeydown = function (ev) {
             if (ev.key !== 'Enter') return;
             ev.preventDefault();

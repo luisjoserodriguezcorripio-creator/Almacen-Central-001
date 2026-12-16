@@ -79,7 +79,8 @@ body.desp-display-mode .desp-lista-filters-stack {
 }
 
 body.desp-display-mode .desp-lista-filters-stack .desp-lista-filter-fecha,
-body.desp-display-mode .desp-lista-filters-stack .desp-lista-filter-estado {
+body.desp-display-mode .desp-lista-filters-stack .desp-lista-filter-estado,
+body.desp-display-mode .desp-lista-filters-stack .desp-lista-filter-jaula {
   flex: 1 1 0;
   height: auto;
   min-height: 0;
@@ -833,7 +834,8 @@ body.desp-display-mode .desp-lista-filter {
 }
 
 body.desp-display-mode .desp-lista-filter-fecha,
-body.desp-display-mode .desp-lista-filter-estado {
+body.desp-display-mode .desp-lista-filter-estado,
+body.desp-display-mode .desp-lista-filter-jaula {
   min-width: 0;
   height: 100%;
 }
@@ -971,14 +973,16 @@ body.desp-display-mode .desp-lista-side-col .desp-lista-filters-stack {
 }
 
 body.desp-display-mode .desp-lista-side-col .desp-lista-filter-fecha,
-body.desp-display-mode .desp-lista-side-col .desp-lista-filter-estado {
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter-estado,
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter-jaula {
   flex: 0 0 auto;
   height: auto;
   min-height: 2.6rem;
 }
 
 body.desp-display-mode .desp-lista-side-col .desp-lista-filter-fecha .desp-lista-filter,
-body.desp-display-mode .desp-lista-side-col .desp-lista-filter-estado .desp-lista-filter {
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter-estado .desp-lista-filter,
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter-jaula .desp-lista-filter {
   height: auto;
 }
 

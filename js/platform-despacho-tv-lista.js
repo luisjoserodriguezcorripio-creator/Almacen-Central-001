@@ -17,6 +17,8 @@
   var filterFechas = null;
   /** null = todos; array de ids de estado */
   var filterEstados = null;
+  /** null = todas; array de claves de jaula */
+  var filterJaulas = null;
 
   var ETAPA_LABELS = {
     pendiente_carga: 'Pend. por validar',
@@ -130,7 +132,7 @@
     return parts[2] + '/' + parts[1];
   }
 
-  var TV_BUILD = 'tv25b';
+  var TV_BUILD = 'tv26';
 
   /**
    * Primera fecha real de carga (historial → listo_despacho).
@@ -216,6 +218,10 @@
       if (filterEstados && filterEstados.length) {
         if (filterEstados.indexOf(p.estado) < 0) return false;
       }
+      if (filterJaulas && filterJaulas.length) {
+        var jaula = jaulaClave(p.jaula) || '—';
+        if (filterJaulas.indexOf(jaula) < 0) return false;
+      }
       return true;
     });
   }
@@ -256,7 +262,7 @@
       '</div></div>';
   }
 
-  function renderTvFilters(availableDays) {
+  function renderTvFilters(availableDays, pedidosAlcance) {
     var hoy = todayKeyDespacho();
     var fechaItems = [{
       value: 'all',
@@ -288,6 +294,19 @@
     });
     var estadoSummary = filterSummaryLabel(estadoSummaryItems, 'Todos');
 
+    var jaulas = collectJaulas(pedidosAlcance);
+    var jaulaItems = [{ value: 'all', label: 'Todas', checked: !filterJaulas }];
+    jaulas.forEach(function (jaula) {
+      jaulaItems.push({
+        value: jaula,
+        label: jaula === '—' ? 'Sin jaula' : jaula,
+        checked: !!(filterJaulas && filterJaulas.indexOf(jaula) >= 0)
+      });
+    });
+    var jaulaSummary = filterJaulas && filterJaulas.length === 1
+      ? (filterJaulas[0] === '—' ? 'Sin jaula' : filterJaulas[0])
+      : (filterJaulas && filterJaulas.length ? 'Seleccionado' : 'Todas');
+
     return {
       fecha: renderFilterDropdown({
         id: 'fecha',
@@ -300,8 +319,27 @@
         title: 'Estado',
         summary: estadoSummary,
         items: estadoItems
+      }),
+      jaula: renderFilterDropdown({
+        id: 'jaula',
+        title: 'Jaula',
+        summary: jaulaSummary,
+        items: jaulaItems
       })
     };
+  }
+
+  function collectJaulas(pedidos) {
+    var map = {};
+    (pedidos || []).forEach(function (p) {
+      var key = jaulaClave(p && p.jaula) || '—';
+      map[key] = true;
+    });
+    return Object.keys(map).sort(function (a, b) {
+      if (a === '—') return 1;
+      if (b === '—') return -1;
+      return a.localeCompare(b, 'es', { numeric: true });
+    });
   }
 
   function bindTvFilters(share, data) {
@@ -338,6 +376,7 @@
           .map(function (b) { return b.value; });
         if (id === 'fecha') filterFechas = selected.length ? selected : null;
         if (id === 'estado') filterEstados = selected.length ? selected : null;
+        if (id === 'jaula') filterJaulas = selected.length ? selected : null;
         lastSig = '';
         renderMount(share, data);
       });
@@ -367,7 +406,10 @@
 
   function renderTableRows(pedidos) {
     if (!pedidos.length) {
-      return '<tr><td colspan="8" class="desp-lista-present-empty">Sin IDC registrados todavía.</td></tr>';
+      var vacio = (filterFechas || filterEstados || filterJaulas)
+        ? 'Sin IDC con ese filtro.'
+        : 'Sin IDC registrados todavía.';
+      return '<tr><td colspan="8" class="desp-lista-present-empty">' + vacio + '</td></tr>';
     }
     return pedidos.map(function (p) {
       var store = DS();
@@ -571,7 +613,7 @@
     var pedidos = applyTvFilters(scopedPedidos);
     var counts = DS() && DS().countResumenValidador ? DS().countResumenValidador(pedidos) : null;
     var resumen = DS() && DS().resumenPorValidador ? DS().resumenPorValidador(pedidos) : null;
-    var filters = renderTvFilters(availableDays);
+    var filters = renderTvFilters(availableDays, scopedPedidos);
 
     mountEl.hidden = false;
     mountEl.setAttribute('aria-hidden', 'false');
@@ -601,6 +643,7 @@
       '<div class="desp-lista-filters-stack">' +
       '<div class="desp-lista-filter-fecha">' + filters.fecha + '</div>' +
       '<div class="desp-lista-filter-estado">' + filters.estado + '</div>' +
+      '<div class="desp-lista-filter-jaula">' + filters.jaula + '</div>' +
       '</div>' +
       renderProdSide(pedidos) +
       '</div></div></div>';
@@ -609,6 +652,7 @@
     lastSig = listaSignature(share, scopedPedidos, counts, resumen, data.updatedAt) +
       '::f=' + (filterFechas ? filterFechas.join(',') : 'all') +
       '::e=' + (filterEstados ? filterEstados.join(',') : 'all') +
+      '::j=' + (filterJaulas ? filterJaulas.join(',') : 'all') +
       '::hoy=' + todayKeyDespacho() +
       '::age=' + String(Math.floor(Date.now() / 3600000));
   }
@@ -634,6 +678,7 @@
     var sig = listaSignature(share, scopedPedidos, counts, resumen, data.updatedAt) +
       '::f=' + (filterFechas ? filterFechas.join(',') : 'all') +
       '::e=' + (filterEstados ? filterEstados.join(',') : 'all') +
+      '::j=' + (filterJaulas ? filterJaulas.join(',') : 'all') +
       '::hoy=' + todayKeyDespacho() +
       '::age=' + String(Math.floor(Date.now() / 3600000));
     if (sig === lastSig) return;

@@ -587,6 +587,7 @@
       Promise.all(pendientes.slice(i, i + 3).map(function (dia) {
         return pullDia(bridge, dia, false);
       })).then(function () {
+        if (global.document.getElementById('liqMonitor')) aplicarFiltroMonitor();
         lote(i + 3);
       }, function () {
         diasFijosBusy = false;
@@ -944,7 +945,7 @@
     var titulo = nota ? 'Notas de Crédito' : (recibo ? 'Facturas recibidas' : 'Facturas despachadas');
     var texto = view.cargaFallo
       ? 'El historial todavía no llegó.'
-      : 'En vivo, de todos los usuarios. El historial queda fijo desde el 1 de diciembre de 2026. Cambia las fechas para ver un día.';
+      : 'En vivo, de todos los usuarios. El historial queda fijo desde el 1 de diciembre de 2026. El filtro de fechas muestra todos los registros de ese rango.';
     var excel = '';
     if (view.cargaFallo) {
       excel = '<div class="liq-actions"><button type="button" data-act="reintentar">Reintentar</button></div>';
@@ -1309,6 +1310,10 @@
       wrap.setAttribute('data-listo', '1');
       wrap.addEventListener('scroll', onMonitorScroll);
     }
+    if (!view.scrollPagina) {
+      view.scrollPagina = true;
+      global.addEventListener('scroll', onMonitorScroll, true);
+    }
     pintarMonitor(true);
     if (rangoCambio) {
       view.rangoFijo = false;
@@ -1382,9 +1387,13 @@
       return;
     }
     var alto = 28;
-    var vista = wrap.clientHeight || 560;
-    var start = Math.max(0, Math.floor(wrap.scrollTop / alto) - 6);
-    var end = Math.min(total, start + Math.ceil(vista / alto) + 12);
+    var historial = wrap.closest && wrap.closest('.liq-historial');
+    var vista = historial ? (global.innerHeight || 800) : (wrap.clientHeight || 560);
+    var desplazamiento = historial
+      ? Math.max(0, -(wrap.getBoundingClientRect().top))
+      : wrap.scrollTop;
+    var start = Math.max(0, Math.floor(desplazamiento / alto) - 8);
+    var end = Math.min(total, start + Math.ceil(vista / alto) + 16);
     if (!forzar && view.ventana && view.ventana.start === start && view.ventana.end === end && view.ventana.total === total) return;
     view.ventana = { start: start, end: end, total: total };
     var html = '';

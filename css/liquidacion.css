@@ -408,9 +408,10 @@ body.liq-app.is-monitor .liq-monitor-box {
   color: var(--liq-muted);
 }
 .liq-historial .liq-table-wrap {
-  height: 22rem;
+  height: auto;
+  max-height: none;
   margin-top: 8px;
-  overflow: auto;
+  overflow: visible;
 }
 .liq-historial .liq-monitor td,
 .liq-historial .liq-monitor th {

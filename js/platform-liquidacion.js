@@ -1198,7 +1198,23 @@
         orden.push(nombre);
       }
     });
+    var desde = isoAOrden(view.desde);
+    var hasta = isoAOrden(view.hasta);
+    if (desde && hasta && desde > hasta) {
+      var swap = desde;
+      desde = hasta;
+      hasta = swap;
+    }
+    var hoyKey = ordenFecha(ahoraLocal().fecha);
+    var sinFecha = !desde && !hasta;
     filasDespacho().forEach(function (f) {
+      if (!view.historialCompleto && f.fechaKey && f.fechaKey < CORTE_HISTORIAL && f.fechaKey !== hoyKey) return;
+      if (!sinFecha && !view.historialCompleto) {
+        var fuera = false;
+        if (desde && (!f.fechaKey || f.fechaKey < desde)) fuera = true;
+        if (hasta && (!f.fechaKey || f.fechaKey > hasta)) fuera = true;
+        if (fuera && f.fechaKey !== hoyKey) return;
+      }
       var nombre = f.usuario || f.usuarioClave || 'Sin usuario';
       var clave = f.usuarioClave || '';
       var hallado = orden.filter(function (n) {

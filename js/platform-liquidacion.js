@@ -22,6 +22,9 @@
   var CAMIONES = ['T1', 'T2', 'T4', 'Frío'];
   var draft = { idc: '', idcActivo: '', cargas: [], facturas: [], validador: '', chofer: '', compania: '', cedula: '', conduce: '', tipoCamion: '', comentarios: '', facturaPendiente: '' };
   var tomandoNota = false;
+  var scanPendiente = '';
+  var mapaDespachoFactura = null;
+  var mapaDespachoSrc = null;
   var validadores = [];
   var choferes = [];
   var gestionPorFactura = {};
@@ -469,6 +472,52 @@
     mapaChoferSrcNot = null;
   }
 
+  function invalidarMapaDespacho() {
+    mapaDespachoFactura = null;
+    mapaDespachoSrc = null;
+  }
+
+  function asegurarMapaDespacho() {
+    if (mapaDespachoFactura && mapaDespachoSrc === state.despachos) return;
+    mapaDespachoFactura = {};
+    (state.despachos || []).forEach(function (d) {
+      if (!d || d.deleted) return;
+      facturasDe(d).forEach(function (fac) {
+        if (!fac) return;
+        var prev = mapaDespachoFactura[fac];
+        if (!prev || String(d.updatedAt || '') >= String(prev.updatedAt || '')) mapaDespachoFactura[fac] = d;
+      });
+    });
+    mapaDespachoSrc = state.despachos;
+  }
+
+  function escaneando() {
+    var el = global.document.activeElement;
+    return !!(el && el.id === 'liqScan');
+  }
+
+  function liberarEscaneo() {
+    tomandoNota = false;
+    var vivo = global.document.getElementById('liqScan');
+    var cola = scanPendiente;
+    scanPendiente = '';
+    if (vivo && cola) {
+      var actual = String(vivo.value || '');
+      if (!actual) vivo.value = cola;
+      else if (actual.indexOf(cola) < 0 && cola.indexOf(actual) < 0) vivo.value = actual + cola;
+      else if (cola.length > actual.length) vivo.value = cola;
+    }
+    if (view.monitorPendiente && !escaneando()) {
+      view.monitorPendiente = false;
+      if (global.document.getElementById('liqMonitor')) aplicarFiltroMonitor();
+    }
+    if (vivo && facturasListas(vivo.value).facturas.length) {
+      if (esNotas()) tomarEscaneoNota(vivo);
+      else if (esRecibidor()) tomarEscaneoRecibo(vivo);
+      else if (rolActivo() === 'despachador') tomarEscaneoDespacho(vivo);
+    }
+  }
+
   function asegurarMapasChofer() {
     if (!mapaChoferRecibo || mapaChoferSrcRec !== state.recibos) {
       mapaChoferRecibo = {};
@@ -512,10 +561,19 @@
     cloudReady = true;
     view.cargaFallo = false;
     invalidarMapasChofer();
+    invalidarMapaDespacho();
     reconstruirChoferes();
+    if (tomandoNota || escaneando()) {
+      view.monitorPendiente = true;
+      return;
+    }
     if (escribiendo()) {
       if (global.document.getElementById('liqMonitor')) aplicarFiltroMonitor();
     } else if (first || firmaEstado(state) !== antes) render();
+    else if (view.monitorPendiente) {
+      view.monitorPendiente = false;
+      if (global.document.getElementById('liqMonitor')) aplicarFiltroMonitor();
+    }
   }
 
   function pullFacturasSupervisor(bridge) {
@@ -605,6 +663,7 @@
       if (!prev || String(item.updatedAt || item.at || '') >= String(prev.updatedAt || prev.at || '')) map[item.id] = item;
     });
     state[tipo] = Object.keys(map).map(function (id) { return map[id]; });
+    if (tipo === 'despachos') invalidarMapaDespacho();
     view.despSucio = true;
     view.recSucio = true;
     view.notSucio = true;
@@ -2185,9 +2244,12 @@
   }
 
   function despachoDeFactura(factura) {
-    return (state.despachos || []).filter(function (d) {
-      return !d.deleted && d.estado === 'despachado' && facturasDe(d).indexOf(factura) >= 0;
-    })[0];
+    factura = normFactura(factura);
+    if (!factura) return null;
+    asegurarMapaDespacho();
+    var d = mapaDespachoFactura[factura];
+    if (d && !d.deleted && d.estado === 'despachado') return d;
+    return null;
   }
 
   function despachoDelIdc(idc) {
@@ -2285,6 +2347,7 @@
   function agruparRecibo(valor) {
     var partes = partirFacturas(valor);
     if (!partes.length) return;
+    scanPendiente = '';
     agregarFacturas(partes.join('\n'));
     var input = global.document.getElementById('liqScan');
     draft.facturaPendiente = '';
@@ -2451,13 +2514,11 @@
   }
 
   function despachoConFactura(factura) {
-    var hits = (state.despachos || []).filter(function (d) {
-      return d && !d.deleted && facturasDe(d).indexOf(factura) >= 0;
-    });
-    hits.sort(function (a, b) {
-      return String(a.updatedAt || '') < String(b.updatedAt || '') ? 1 : -1;
-    });
-    return hits[0];
+    factura = normFactura(factura);
+    if (!factura) return null;
+    asegurarMapaDespacho();
+    var d = mapaDespachoFactura[factura];
+    return d && !d.deleted ? d : null;
   }
 
   function pintarRetorno() {
@@ -4142,6 +4203,9 @@
     var agrupaEscaneo = esNotas() || esRecibidor() || rolActivo() === 'despachador';
     if (!esEnter && !(agrupaEscaneo && esTab && normFactura(el.value))) return;
     ev.preventDefault();
+    // Enter/Tab must always accept the invoice even if a cloud pull is in flight.
+    tomandoNota = false;
+    scanPendiente = '';
     if (esRecibidor()) {
       agruparRecibo(el.value);
       return;
@@ -4163,37 +4227,58 @@
   }
 
   function tomarEscaneoNota(el) {
-    if (!el || tomandoNota) return;
+    if (!el) return;
+    if (tomandoNota) {
+      scanPendiente = el.value;
+      return;
+    }
     var tomado = facturasListas(el.value);
     if (!tomado.facturas.length) return;
     tomandoNota = true;
-    var cola = tomado.resto;
-    asegurarDespachos(tomado.facturas).then(function () {
-      sumarNotas(tomado.facturas);
-      el.value = cola;
-      el.focus();
-      tomandoNota = false;
-    });
+    scanPendiente = '';
+    var capturadas = tomado.facturas.slice();
+    asegurarDespachos(capturadas).then(function () {
+      sumarNotas(capturadas);
+      var vivo = global.document.getElementById('liqScan') || el;
+      var ahora = facturasListas(vivo.value || '');
+      var extras = ahora.facturas.filter(function (f) { return capturadas.indexOf(f) < 0; });
+      if (extras.length) sumarNotas(extras);
+      vivo.value = ahora.resto || '';
+      draft.facturaPendiente = '';
+      focoSinMover(vivo);
+    }, function () { /* el lock se libera igual */ }).then(liberarEscaneo);
   }
 
   function tomarEscaneoRecibo(el) {
-    if (!el || tomandoNota) return;
+    if (!el) return;
+    if (tomandoNota) {
+      scanPendiente = el.value;
+      return;
+    }
     var tomado = facturasListas(el.value);
     if (!tomado.facturas.length) return;
     tomandoNota = true;
-    var cola = tomado.resto;
-    asegurarDespachos(tomado.facturas).then(function () {
-      agregarFacturas(tomado.facturas.join('\n'));
-      el.value = cola;
+    scanPendiente = '';
+    var capturadas = tomado.facturas.slice();
+    asegurarDespachos(capturadas).then(function () {
+      agregarFacturas(capturadas.join('\n'));
+      var vivo = global.document.getElementById('liqScan') || el;
+      var ahora = facturasListas(vivo.value || '');
+      var extras = ahora.facturas.filter(function (f) { return capturadas.indexOf(f) < 0; });
+      if (extras.length) agregarFacturas(extras.join('\n'));
+      vivo.value = ahora.resto || '';
       draft.facturaPendiente = '';
       pintarFacturas();
-      el.focus();
-      tomandoNota = false;
-    });
+      focoSinMover(vivo);
+    }, function () { /* el lock se libera igual */ }).then(liberarEscaneo);
   }
 
   function tomarEscaneoDespacho(el) {
-    if (!el || tomandoNota) return;
+    if (!el) return;
+    if (tomandoNota) {
+      scanPendiente = el.value;
+      return;
+    }
     var tomado = facturasListas(el.value);
     if (!tomado.facturas.length) return;
     if (!draft.idcActivo) {
@@ -4202,12 +4287,17 @@
       return;
     }
     tomandoNota = true;
-    var cola = tomado.resto;
-    sumarDespacho(tomado.facturas);
-    el.value = cola;
+    scanPendiente = '';
+    var capturadas = tomado.facturas.slice();
+    sumarDespacho(capturadas);
+    var vivo = global.document.getElementById('liqScan') || el;
+    var ahora = facturasListas(vivo.value || '');
+    var extras = ahora.facturas.filter(function (f) { return capturadas.indexOf(f) < 0; });
+    if (extras.length) sumarDespacho(extras);
+    vivo.value = ahora.resto || '';
     draft.facturaPendiente = '';
-    el.focus();
-    tomandoNota = false;
+    focoSinMover(vivo);
+    liberarEscaneo();
   }
 
   function onInput(ev) {

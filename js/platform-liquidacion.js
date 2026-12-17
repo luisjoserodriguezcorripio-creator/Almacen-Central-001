@@ -456,11 +456,13 @@
 
   var pullBusy = false;
   var archivoBusy = false;
+  var choferRepairBusy = false;
 
   function refrescarTrasNube(first, antes) {
     cloudReady = true;
     view.cargaFallo = false;
     reconstruirChoferes();
+    repararChoferesCruzados();
     if (escribiendo()) {
       if (global.document.getElementById('liqMonitor')) aplicarFiltroMonitor();
     } else if (first || firmaEstado(state) !== antes) render();
@@ -713,16 +715,77 @@
     return hallado;
   }
 
+  function mismoChofer(a, b) {
+    var fa = fold(a);
+    var fb = fold(b);
+    if (!fa || !fb) return false;
+    if (fa === fb) return true;
+    return fa.indexOf(fb) >= 0 || fb.indexOf(fa) >= 0;
+  }
+
+  function respaldoChoferFactura(factura) {
+    factura = normFactura(factura);
+    if (!factura) return null;
+    var recibos = (state.recibos || []).filter(function (r) {
+      return r && !r.deleted && normFactura(r.factura) === factura && r.chofer;
+    });
+    recibos.sort(function (a, b) {
+      return String(a.updatedAt || '') < String(b.updatedAt || '') ? 1 : -1;
+    });
+    if (recibos[0]) {
+      return {
+        chofer: recibos[0].chofer,
+        compania: recibos[0].compania || '',
+        cedula: recibos[0].cedula || '',
+        source: 'recibo'
+      };
+    }
+    var notas = (state.notas || []).filter(function (n) {
+      return n && !n.deleted && normFactura(n.factura) === factura && n.chofer;
+    });
+    notas.sort(function (a, b) {
+      return String(a.updatedAt || '') < String(b.updatedAt || '') ? 1 : -1;
+    });
+    if (notas[0]) {
+      return {
+        chofer: notas[0].chofer,
+        compania: notas[0].compania || '',
+        cedula: notas[0].cedula || '',
+        source: 'nota'
+      };
+    }
+    var gestion = gestionPorFactura[factura];
+    if (gestion && gestion.chofer) {
+      return { chofer: gestion.chofer, compania: '', cedula: '', source: 'gestion' };
+    }
+    return null;
+  }
+
+  function choferElegido(factura, item, desp) {
+    if (item && item.chofer) return nombrePropio(item.chofer);
+    var back = respaldoChoferFactura(factura);
+    if (back && (back.source === 'recibo' || back.source === 'nota')) {
+      if (desp && desp.chofer && mismoChofer(back.chofer, desp.chofer) && fold(desp.chofer).length > fold(back.chofer).length) {
+        return nombrePropio(desp.chofer);
+      }
+      return nombrePropio(back.chofer);
+    }
+    if (desp && desp.chofer) return nombrePropio(desp.chofer);
+    if (back && back.chofer) return nombrePropio(back.chofer);
+    return '';
+  }
+
   function rutaDeFactura(factura) {
     factura = normFactura(factura);
     var desp = despachoDeFactura(factura) || despachoConFactura(factura);
     var item = itemFacturaDespacho(desp, factura);
+    var back = respaldoChoferFactura(factura);
     var gestion = gestionPorFactura[factura];
     return {
       idc: (desp && desp.idc) || (gestion && gestion.idc) || '',
-      chofer: nombrePropio((item && item.chofer) || (desp && desp.chofer) || (gestion && gestion.chofer) || ''),
-      compania: (item && item.compania) || (desp && desp.compania) || '',
-      cedula: (item && item.cedula) || (desp && desp.cedula) || '',
+      chofer: choferElegido(factura, item, desp),
+      compania: (item && item.compania) || (back && back.compania) || (desp && desp.compania) || '',
+      cedula: (item && item.cedula) || (back && back.cedula) || (desp && desp.cedula) || '',
       validador: (item && item.validador) || (desp && desp.validador) || '',
       conduce: (item && item.conduce) || (desp && desp.conduce) || '',
       tipoCamion: (item && item.tipoCamion) || (desp && desp.tipoCamion) || '',
@@ -736,14 +799,82 @@
     desp.facturas = (desp.facturas || []).map(function (item) {
       var obj = typeof item === 'string' ? { numero: normFactura(item) } : Object.assign({}, item);
       if (!obj.numero) return obj;
-      if (!obj.chofer && desp.chofer) obj.chofer = desp.chofer;
-      if (!obj.compania && desp.compania) obj.compania = desp.compania;
-      if (!obj.cedula && desp.cedula) obj.cedula = desp.cedula;
+      if (!obj.chofer) {
+        var back = respaldoChoferFactura(obj.numero);
+        if (back && (back.source === 'recibo' || back.source === 'nota')) {
+          obj.chofer = (desp.chofer && mismoChofer(back.chofer, desp.chofer) && fold(desp.chofer).length > fold(back.chofer).length)
+            ? desp.chofer
+            : nombrePropio(back.chofer);
+          if (!obj.compania) obj.compania = back.compania || desp.compania || '';
+          if (!obj.cedula) obj.cedula = back.cedula || desp.cedula || '';
+        } else if (desp.chofer) {
+          obj.chofer = desp.chofer;
+          if (!obj.compania) obj.compania = desp.compania || '';
+          if (!obj.cedula) obj.cedula = desp.cedula || '';
+        }
+      }
       if (!obj.validador && desp.validador) obj.validador = desp.validador;
       if (!obj.conduce && desp.conduce) obj.conduce = desp.conduce;
       if (!obj.tipoCamion && desp.tipoCamion) obj.tipoCamion = desp.tipoCamion;
       return obj;
     });
+  }
+
+  function repararChoferesCruzados() {
+    if (choferRepairBusy || !cloudReady) return 0;
+    var cambiados = 0;
+    (state.despachos || []).forEach(function (d) {
+      if (!d || d.deleted || !(d.facturas || []).length) return;
+      var batches = {};
+      (d.facturas || []).forEach(function (item) {
+        if (!item || typeof item === 'string' || !item.numero) return;
+        var key = [item.fecha || '', item.hora || '', item.usuario || ''].join('|');
+        if (!batches[key]) batches[key] = [];
+        batches[key].push(item);
+      });
+      var batchBack = {};
+      Object.keys(batches).forEach(function (key) {
+        batches[key].forEach(function (item) {
+          if (batchBack[key]) return;
+          var back = respaldoChoferFactura(normFactura(item.numero));
+          if (back && (back.source === 'recibo' || back.source === 'nota')) batchBack[key] = back;
+        });
+      });
+      var changed = false;
+      d.facturas = (d.facturas || []).map(function (item) {
+        if (!item || typeof item === 'string') return item;
+        if (item.chofer) return item;
+        var key = [item.fecha || '', item.hora || '', item.usuario || ''].join('|');
+        var back = respaldoChoferFactura(normFactura(item.numero)) || batchBack[key];
+        var next = Object.assign({}, item);
+        if (back && (back.source === 'recibo' || back.source === 'nota')) {
+          next.chofer = (d.chofer && mismoChofer(back.chofer, d.chofer) && fold(d.chofer).length > fold(back.chofer).length)
+            ? d.chofer
+            : nombrePropio(back.chofer);
+          if (!next.compania) next.compania = back.compania || d.compania || '';
+          if (!next.cedula) next.cedula = back.cedula || d.cedula || '';
+          changed = true;
+          cambiados += 1;
+        } else if (d.chofer && Object.keys(batches).length <= 1) {
+          next.chofer = d.chofer;
+          if (!next.compania) next.compania = d.compania || '';
+          if (!next.cedula) next.cedula = d.cedula || '';
+          changed = true;
+        }
+        return next;
+      });
+      if (changed) {
+        d.updatedAt = nowIso();
+        publicarOperacion('despachos', d);
+        view.despSucio = true;
+        view.monitorSucio = true;
+      }
+    });
+    if (cambiados) {
+      choferRepairBusy = true;
+      commit();
+    }
+    return cambiados;
   }
 
   function estadoRuta(idc) {
@@ -1117,13 +1248,20 @@
         estado: textoEstado(status),
         idc: desp ? (desp.idc || '') : '',
         validador: (itemDesp && itemDesp.validador) || (desp && desp.validador) || '',
-        chofer: (itemDesp && itemDesp.chofer) || (desp && desp.chofer) || '',
+        chofer: choferElegido(factura, itemDesp, desp),
         compania: (itemDesp && itemDesp.compania) || (desp && desp.compania) || '',
         cedula: (itemDesp && itemDesp.cedula) || (desp && desp.cedula) || '',
         conduce: (itemDesp && itemDesp.conduce) || (desp && desp.conduce) || '',
         tipoCamion: (itemDesp && itemDesp.tipoCamion) || (desp && desp.tipoCamion) || '',
         comentarios: (itemDesp && itemDesp.comentarios) || (desp && desp.comentarios) || ''
       };
+      if (!row.compania || !row.cedula) {
+        var backMon = respaldoChoferFactura(factura);
+        if (backMon) {
+          if (!row.compania) row.compania = backMon.compania || '';
+          if (!row.cedula) row.cedula = backMon.cedula || '';
+        }
+      }
       completarDesdeGestion(factura, row);
       row.busca = fold([row.almacen, row.creadoPor, row.fecha, row.factura, row.ordenVenta, row.estado, row.idc, row.validador, row.chofer, row.compania, row.cedula, row.conduce, row.tipoCamion, row.comentarios, row.observacion].join(' '));
       filas.push(row);
@@ -1534,7 +1672,7 @@
           factura: factura,
           idc: d.idc || '',
           validador: (item && item.validador) || d.validador || '',
-          chofer: (item && item.chofer) || d.chofer || '',
+          chofer: choferElegido(factura, item, d),
           compania: (item && item.compania) || d.compania || '',
           cedula: (item && item.cedula) || d.cedula || '',
           conduce: (item && item.conduce) || d.conduce || '',
@@ -1547,6 +1685,13 @@
           usuarioClave: String((item && item.usuario) || d.usuario || ''),
           despachado: true
         };
+        if (!porFactura[factura].compania || !porFactura[factura].cedula) {
+          var backDesp = respaldoChoferFactura(factura);
+          if (backDesp) {
+            if (!porFactura[factura].compania) porFactura[factura].compania = backDesp.compania || '';
+            if (!porFactura[factura].cedula) porFactura[factura].cedula = backDesp.cedula || '';
+          }
+        }
         completarDesdeGestion(factura, porFactura[factura]);
       });
     });

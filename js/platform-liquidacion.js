@@ -456,6 +456,7 @@
 
   var pullBusy = false;
   var archivoBusy = false;
+  var facturasBusy = false;
   var mapaChoferRecibo = null;
   var mapaChoferNota = null;
   var mapaChoferSrcRec = null;
@@ -517,6 +518,24 @@
     } else if (first || firmaEstado(state) !== antes) render();
   }
 
+  function pullFacturasSupervisor(bridge) {
+    if (view.archivoListo || facturasBusy || !bridge || !bridge.pull) return;
+    if (rolActivo() !== 'supervisor') return;
+    facturasBusy = true;
+    var antes = firmaEstado(state);
+    bridge.pull(PATH + '/facturas', 120000).then(function (data) {
+      facturasBusy = false;
+      var lista = asList(data);
+      if (!lista.length) return;
+      state.facturas = lista;
+      view.archivoListo = true;
+      view.monitorSucio = true;
+      refrescarTrasNube(false, antes);
+    }, function () {
+      facturasBusy = false;
+    });
+  }
+
   function pullHistorial(bridge) {
     if (view.historialListo || archivoBusy || !bridge || !bridge.pull) return;
     archivoBusy = true;
@@ -530,17 +549,6 @@
     })).then(function (cantidades) {
       archivoBusy = false;
       if (cantidades.some(function (n) { return n > 0; })) view.historialListo = true;
-      if (rolActivo() === 'supervisor' && !view.archivoListo) {
-        bridge.pull(PATH + '/facturas', 120000).then(function (data) {
-          var lista = asList(data);
-          if (lista.length) {
-            state.facturas = lista;
-            view.archivoListo = true;
-            view.monitorSucio = true;
-            refrescarTrasNube(false, antes);
-          }
-        });
-      }
       refrescarTrasNube(false, antes);
     }, function () {
       archivoBusy = false;
@@ -685,6 +693,7 @@
     });
     pullDiasFijos(bridge);
     pullHistorial(bridge);
+    pullFacturasSupervisor(bridge);
     var antes = firmaEstado(state);
     return Promise.all(jobs).then(function () {
       pullBusy = false;

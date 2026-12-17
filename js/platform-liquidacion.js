@@ -961,7 +961,7 @@
       '<p class="liq-lead">' + texto + ' Cantidad: <strong id="liqDespCount">0</strong>.</p>' +
       (view.soloDespachadas
         ? '<div class="liq-desp-usuarios" id="liqDespUsuarios" aria-label="Facturas registradas por usuario"></div>' +
-          '<div class="liq-actions"><button type="button" class="liq-mini" data-act="historial-completo">Ver histórico completo</button><button type="button" class="liq-mini is-muted" data-act="historial-ambos">Ver ambos usuarios</button></div>'
+          '<div class="liq-actions"><button type="button" class="liq-mini" data-act="historial-completo">Ver histórico completo</button><button type="button" class="liq-mini is-muted" data-act="historial-ambos">Ver ambos usuarios</button><button type="button" class="liq-mini" data-act="imprimir-registro">Imprimir constancia</button></div>'
         : '') +
       '<div class="liq-filtros">' +
       '<label class="liq-buscar">Buscar<input id="liqMonitorBuscar" type="search" autocomplete="off" placeholder="Factura, IDC, chofer, usuario…" value="' + esc(view.q) + '"></label>' +
@@ -1386,14 +1386,24 @@
       syncSelTodos();
       return;
     }
-    var alto = 28;
     var historial = wrap.closest && wrap.closest('.liq-historial');
-    var vista = historial ? (global.innerHeight || 800) : (wrap.clientHeight || 560);
-    var desplazamiento = historial
-      ? Math.max(0, -(wrap.getBoundingClientRect().top))
-      : wrap.scrollTop;
-    var start = Math.max(0, Math.floor(desplazamiento / alto) - 8);
-    var end = Math.min(total, start + Math.ceil(vista / alto) + 16);
+    if (historial) {
+      if (!forzar && view.ventana && view.ventana.total === total && body.rows.length === total) {
+        syncSelTodos();
+        return;
+      }
+      var htmlHist = '';
+      var n;
+      for (n = 0; n < total; n++) htmlHist += filaMonitorHtml(filas[n]);
+      body.innerHTML = htmlHist;
+      view.ventana = { start: 0, end: total, total: total };
+      syncSelTodos();
+      return;
+    }
+    var alto = 28;
+    var vista = wrap.clientHeight || 560;
+    var start = Math.max(0, Math.floor(wrap.scrollTop / alto) - 6);
+    var end = Math.min(total, start + Math.ceil(vista / alto) + 12);
     if (!forzar && view.ventana && view.ventana.start === start && view.ventana.end === end && view.ventana.total === total) return;
     view.ventana = { start: start, end: end, total: total };
     var html = '';
@@ -3192,12 +3202,87 @@
     global.setTimeout(function () { ventana.print(); }, 250);
   }
 
+  function imprimirRegistroHistorial() {
+    var filas = (view.visibles || []).slice();
+    if (!filas.length) {
+      say('No hay facturas visibles para imprimir la constancia.');
+      pintarFacturas();
+      return;
+    }
+    var desde = view.desde || '';
+    var hasta = view.hasta || '';
+    var quien = 'Ambos usuarios';
+    if (view.filtroDespUsuario) {
+      var hallado = filas.filter(function (f) {
+        return fold(f.usuario) === fold(view.filtroDespUsuario) || fold(f.usuarioClave || '') === fold(view.filtroDespUsuario);
+      })[0];
+      quien = (hallado && hallado.usuario) || view.filtroDespUsuario;
+    }
+    var rango = '';
+    if (desde && hasta) rango = fechaVisible(desde) + ' al ' + fechaVisible(hasta);
+    else if (desde) rango = 'Desde ' + fechaVisible(desde);
+    else if (hasta) rango = 'Hasta ' + fechaVisible(hasta);
+    else if (view.historialCompleto) rango = 'Histórico completo';
+    else rango = 'Historial vigente';
+    var hayComentarios = filas.some(function (f) { return String(f.comentarios || '').trim(); });
+    var momento = ahoraLocal();
+    var actor = currentUser();
+    var filasHtml = filas.map(function (f) {
+      return '<tr>' +
+        '<td class="liq-print-nowrap">' + esc(f.fecha) + '</td>' +
+        '<td class="liq-print-nowrap">' + esc(f.hora) + '</td>' +
+        '<td class="liq-print-nowrap">' + esc(f.idc) + '</td>' +
+        '<td class="liq-print-nowrap">' + esc(f.factura) + '</td>' +
+        '<td>' + esc(f.usuario) + '</td>' +
+        '<td>' + esc(f.validador) + '</td>' +
+        '<td>' + esc(f.chofer) + '</td>' +
+        '<td>' + esc(f.compania) + '</td>' +
+        '<td class="liq-print-nowrap">' + esc(f.cedula) + '</td>' +
+        '<td class="liq-print-nowrap">' + esc(f.conduce) + '</td>' +
+        '<td class="liq-print-nowrap">' + esc(f.tipoCamion) + '</td>' +
+        (hayComentarios ? '<td>' + esc(f.comentarios) + '</td>' : '') +
+        '</tr>';
+    }).join('');
+    var base = String(global.location.href || '').replace(/[^/]*$/, '');
+    var html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Constancia de facturas despachadas</title>' +
+      '<link rel="stylesheet" href="' + esc(base) + 'css/liquidacion-print.css?v=1"></head><body>' +
+      '<p>Almacén Central 001</p><h1>Constancia de facturas despachadas</h1>' +
+      '<p>Registro de las facturas listadas según el filtro y el usuario seleccionado.</p>' +
+      '<div class="caja"><p><strong>Usuario de la lista:</strong> ' + esc(quien) + '</p>' +
+      '<p><strong>Rango:</strong> ' + esc(rango) + '</p>' +
+      (view.q ? '<p><strong>Búsqueda:</strong> ' + esc(view.q) + '</p>' : '') +
+      '<p><strong>Cantidad:</strong> ' + filas.length + ' facturas</p>' +
+      '<p><strong>Impreso:</strong> ' + esc(momento.fecha) + ' ' + esc(momento.hora) + (actor ? ' · ' + esc(actor.name || actor.username) : '') + '</p></div>' +
+      '<table><colgroup><col style="width:8%"><col style="width:5%"><col style="width:11%"><col style="width:10%"><col style="width:11%"><col style="width:8%"><col style="width:12%"><col style="width:11%"><col style="width:9%"><col style="width:6%"><col style="width:5%">' +
+      (hayComentarios ? '<col style="width:4%">' : '') +
+      '</colgroup><thead><tr><th>Fecha</th><th>Hora</th><th>IDC</th><th>Factura</th><th>Usuario</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th>' +
+      (hayComentarios ? '<th>Comentarios</th>' : '') +
+      '</tr></thead><tbody>' + filasHtml + '</tbody></table>' +
+      '<div class="firmas"><div>Despachador' + (actor ? ' · ' + esc(actor.name || actor.username) : '') + '</div><div>Recibido / supervisión</div></div>' +
+      '<p>Conserve este registro como constancia de las facturas impresas.</p></body></html>';
+    var ventana = global.open('', 'constancia-registro');
+    if (!ventana) {
+      say('Permite las ventanas emergentes para imprimir la constancia.');
+      pintarFacturas();
+      return;
+    }
+    ventana.document.open();
+    ventana.document.write(html);
+    ventana.document.close();
+    ventana.focus();
+    global.setTimeout(function () { ventana.print(); }, 250);
+  }
+
   function onClick(ev) {
     var btn = ev.target.closest ? ev.target.closest('[data-act]') : null;
     if (!btn || !app.contains(btn)) return;
     var act = btn.getAttribute('data-act');
     if (act === 'imprimir-constancia') {
       imprimirConstancia();
+      return;
+    }
+    if (act === 'imprimir-registro') {
+      imprimirRegistroHistorial();
       return;
     }
     if (act === 'retorno-si') {

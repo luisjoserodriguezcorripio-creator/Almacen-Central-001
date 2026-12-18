@@ -2074,7 +2074,7 @@
       return '<option value="' + id + '">' + esc(ROLES[id]) + '</option>';
     }).join('');
     return topbar('Administrador') +
-      '<p class="liq-lead">Crea los accesos, cambia la contraseña o desactiva un usuario. La contraseña queda al lado del usuario. Las que ya existían dicen No registrada hasta que uses Nueva clave. También puedes retirar un despacho o una nota con una justificación.</p>' +
+      '<p class="liq-lead">Crea los accesos, cambia la contraseña o desactiva un usuario. El mismo usuario puede tener otro acceso, por ejemplo Despachador y Recibidor. La contraseña queda al lado del usuario. Las que ya existían dicen No registrada hasta que uses Nueva clave. También puedes retirar un despacho o una nota con una justificación.</p>' +
       '<form class="liq-form" data-form="usuario">' +
       '<label>Nombre<input name="name" required></label>' +
       '<label>Usuario<input name="username" required autocomplete="off"></label>' +
@@ -3426,11 +3426,12 @@
     }
     if (kind === 'usuario') {
       var nuevo = form.username.value.trim();
+      var rolNuevo = form.role.value;
       var existe = (state.users || []).some(function (u) {
-        return String(u.username || '').toLowerCase() === nuevo.toLowerCase();
+        return String(u.username || '').toLowerCase() === nuevo.toLowerCase() && u.role === rolNuevo;
       });
       if (existe) {
-        say('Ese usuario ya existe. Usa Nueva clave si vas a cambiar la contraseña.');
+        say('Ese usuario ya tiene el acceso de ' + (ROLES[rolNuevo] || rolNuevo) + '. Usa Nueva clave si vas a cambiar la contraseña.');
         render();
         return;
       }
@@ -3446,7 +3447,7 @@
         at: nowIso(),
         updatedAt: nowIso()
       });
-      audit('usuario', 'Alta ' + nuevo + ' ' + form.role.value);
+      audit('usuario', 'Alta ' + nuevo + ' ' + rolNuevo);
       say('Usuario ' + nuevo + ' creado.', true);
       commit();
     }

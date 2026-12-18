@@ -410,6 +410,7 @@
           menu.hidden = false;
           btn.setAttribute('aria-expanded', 'true');
         }
+        reservarEspacioMenu();
       });
     });
     mountEl.querySelectorAll('[data-filter-check]').forEach(function (input) {
@@ -448,6 +449,19 @@
       });
       input.addEventListener('click', function (ev) { ev.stopPropagation(); });
     });
+    reservarEspacioMenu();
+  }
+
+  function reservarEspacioMenu() {
+    if (!mountEl) return;
+    var prod = mountEl.querySelector('.desp-lista-prod-side');
+    var abierto = mountEl.querySelector('[data-filter-menu]:not([hidden])');
+    if (!prod) return;
+    if (!abierto) {
+      prod.style.marginTop = '';
+      return;
+    }
+    prod.style.marginTop = Math.ceil(abierto.getBoundingClientRect().height + 8) + 'px';
   }
 
   function horasEnJaula(iso) {

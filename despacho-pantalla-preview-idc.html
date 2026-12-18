@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Vista previa — filtro IDC junto a jaula en la pantalla de validador">
+  <meta name="theme-color" content="#050810">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>Vista previa — Filtro IDC junto a jaula</title>
+  <link rel="icon" type="image/png" href="assets/img/ac001-logo.svg?v=1">
+  <link rel="stylesheet" href="css/dc-brand.css?v=11">
+  <link rel="stylesheet" href="css/ac001-brand.css?v=1">
+  <link rel="stylesheet" href="css/despacho-dashboard.css?v=70">
+  <link rel="stylesheet" href="css/despacho-display.css?v=38">
+  <link rel="stylesheet" href="css/despacho-display-lista.css?v=tv28-preview">
+  <link rel="stylesheet" href="css/despacho-display-lista-bar-n.css?v=tv24j">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .desp-preview-banner {
+      position: fixed;
+      left: 50%;
+      top: 0.45rem;
+      transform: translateX(-50%);
+      z-index: 80;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(147, 197, 253, 0.45);
+      color: #dbeafe;
+      font: 700 0.72rem/1.2 "DM Sans", system-ui, sans-serif;
+      letter-spacing: 0.04em;
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+  </style>
+  <script>
+    (function () {
+      var base = Date.now();
+      function ago(min) { return new Date(base - min * 60000).toISOString(); }
+      function ped(id, idc, cliente, jaula, estado, validador, minsAgo, agingH) {
+        var ts = ago(minsAgo);
+        var created = ago(minsAgo + (agingH || 10) * 60);
+        return {
+          id: id, idc: idc, cliente: cliente, jaula: jaula, estado: estado,
+          seguimientoValidador: true, visibleValidador: true, validadorAsignado: validador,
+          createdAt: created, updatedAt: ts, updatedBy: validador,
+          historial: [
+            { at: created, usuario: 'Preparador', panel: 'preparador', desde: null, hacia: 'pendiente_carga', nota: 'Registro demo' },
+            { at: ts, usuario: validador, panel: 'validador', desde: 'pendiente_carga', hacia: estado, nota: 'Cambio demo' }
+          ]
+        };
+      }
+      var now = new Date().toISOString();
+      var demo = {
+        module: 'despacho',
+        version: 1,
+        updatedAt: now,
+        liveShare: null,
+        liveShareLista: { active: true, updatedAt: now, sharedBy: 'Vista previa filtro IDC' },
+        pedidos: [
+          ped('p1', 'IDC-002812364', 'BANCO DE ALIMENTOS ARQUIDIOCESIS', 'j08', 'en_validacion', 'Eduardo L.', 8, 10),
+          ped('p2', 'IDC-002744406', 'DESIDERIO ANTONIO ESPINAL CRESPO', 'j13a', 'pendiente_carga', 'No asignado', 16, 10),
+          ped('p3', 'IDC-002744396', 'DISTRIBUIDORA COMERCIAL LA FAMILIA', 'j4b', 'pendiente_carga', 'No asignado', 18, 10),
+          ped('p4', 'IDC-002744398', 'MANUEL CORPUS S A S', 'j2b y j5B', 'pendiente_carga', 'No asignado', 19, 11),
+          ped('p5', 'IDC-002780358', 'BRAVO', 'J02', 'en_validacion', 'Eduardo L.', 20, 12),
+          ped('p6', 'IDC-002744453', 'CCN', 'J08 Y J08I', 'pendiente_carga', 'Modesto M.', 26, 11),
+          ped('p7', 'IDC-002744379', 'ZAGLUL AQUIRREURRETA S.R.L.', 'mo-35', 'pendiente_carga', 'No asignado', 28, 11),
+          ped('p8', 'IDC-002744407', 'SUMINISTROS EXPRESO HOTELERO', 'j1b y j4B', 'pendiente_carga', 'Franklin M.', 32, 11),
+          ped('p9', 'IDC-002744409', 'GRUPO ALTERRA SRL', 'j1b', 'pendiente_carga', 'No asignado', 36, 12),
+          ped('p10', 'IDC-002744362', 'ALMACENES SAMUEL ABREU', 'mo-40', 'pendiente_carga', 'No asignado', 40, 12),
+          ped('p11', 'IDC-002744413', 'COMERCIAL LA CLAVE', 'j01 yjb', 'pendiente_carga', 'No asignado', 44, 13),
+          ped('p12', 'IDC-002744459', 'PLAZA LAMA', 'j4b', 'pendiente_carga', 'Eduardo L.', 48, 13),
+          ped('p13', 'IDC-002744375', 'ALMACENES BIERA', 'J038-j2b', 'pendiente_carga', 'No asignado', 50, 13),
+          ped('p14', 'IDC-002744391', 'SURTIDORA DONA MIREYA', 'J07 j 5b', 'pendiente_carga', 'No asignado', 52, 14),
+          ped('p15', 'IDC-002744433', 'GRANOS', 'FRIO', 'en_validacion', 'Luis V.', 56, 16),
+          ped('p16', 'IDC-002740404', 'SURTIDORA HERMANOS GARCIA S R L', 'j6b', 'pendiente_carga', 'Ramon M.', 60, 16),
+          ped('p17', 'IDC-002712422', 'OMAR ENRIQUE DILOMART S R L', 'J6B', 'en_validacion', 'No asignado', 64, 60),
+          ped('p18', 'IDC-002712389', 'COMERCIAL HNOS. TORIBIO', 'j1b', 'en_validacion', 'No asignado', 80, 84),
+          ped('p19', 'IDC-002688377', 'GONZALO COMERCIAL SRL', 'MO-16', 'en_validacion', 'No asignado', 90, 84),
+          ped('p20', 'OVO0491834', 'PEPSI', 'VALOR O', 'en_validacion', 'No asignado', 95, 87),
+          ped('p21', 'OVO05024239', 'PEPSI', 'VALOR O', 'en_validacion', 'No asignado', 98, 87),
+          ped('p22', 'OVO05024232', 'ANGELO VERAS', 'VALOR O', 'en_validacion', 'No asignado', 100, 87),
+          ped('p23', 'OVO04997643', 'PEPSI', 'VALOR O', 'en_validacion', 'No asignado', 104, 87),
+          ped('p24', 'IDC-002744420', 'COMERCIAL DEL ESTE', 'J03', 'en_validacion', 'Kelvin P.', 12, 9),
+          ped('p25', 'IDC-002744430', 'SUPERMERCADO NACIONAL', 'J09', 'en_validacion', 'José P.', 14, 8)
+        ]
+      };
+      try { localStorage.setItem('almacen_platform_data_despacho', JSON.stringify(demo)); } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="desp-display-mode">
+  <p class="desp-preview-banner">Vista previa · filtro IDC junto a jaula · no publicado</p>
+  <noscript><p class="desp-display-noscript">Activa JavaScript para la vista previa.</p></noscript>
+  <div class="desp-display-waiting" id="despDisplayWaiting" aria-live="polite" hidden>
+    <div class="desp-display-wait-inner">
+      <h1 class="desp-display-wait-title">Cargando vista previa…</h1>
+    </div>
+  </div>
+  <script src="js/panel-core.js"></script>
+  <script src="js/platform-despacho-store.js?v=tv24q"></script>
+  <script src="js/platform-despacho-display.js?v=1"></script>
+  <script src="js/platform-despacho-tv-lista.js?v=tv28-preview"></script>
+  <script src="js/platform-despacho-display-app.js?v=4"></script>
+  <script>
+    (function () {
+      var q = '?v=lista';
+      if (location.search !== q) location.replace(location.pathname + q);
+    })();
+  </script>
+</body>
+</html>

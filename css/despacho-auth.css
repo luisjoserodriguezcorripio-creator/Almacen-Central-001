@@ -208,6 +208,41 @@ html[data-theme="light"] .auth-portal-body span {
   color: rgba(255, 255, 255, 0.8);
 }
 
+.desp-auth-monitor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  margin: 0.15rem 0 0.4rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid rgba(29, 78, 216, 0.28);
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+.desp-auth-monitor:hover,
+.desp-auth-monitor:focus-visible {
+  background: #dbeafe;
+  color: #1e40af;
+  outline: none;
+}
+
+.desp-auth-monitor-note {
+  margin: 0 0 0.7rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: #475569;
+}
+
 .desp-auth-back {
   display: inline-flex;
   align-items: center;
@@ -642,6 +677,17 @@ body.executive-ui .desp-auth-overlay .auth-field-input:focus {
 .desp-auth-overlay .auth-pass-toggle,
 .desp-auth-overlay .desp-auth-back {
   color: #1d4ed8 !important;
+}
+
+.desp-auth-overlay .desp-auth-monitor {
+  color: #1d4ed8 !important;
+  -webkit-text-fill-color: #1d4ed8 !important;
+  background: #eff6ff !important;
+  border-color: rgba(29, 78, 216, 0.28) !important;
+}
+
+.desp-auth-overlay .desp-auth-monitor-note {
+  color: #475569 !important;
 }
 
 .desp-auth-overlay #despAuthSubmit,

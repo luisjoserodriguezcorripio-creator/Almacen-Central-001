@@ -1021,11 +1021,16 @@ body.desp-display-mode .desp-lista-filter-pair .desp-lista-filter-summary {
   white-space: nowrap;
 }
 
+body.desp-display-mode .desp-lista-filter-menu {
+  z-index: 40;
+  background: #0f172a;
+}
+
 body.desp-display-mode .desp-lista-filter-idc .desp-lista-filter-menu {
-  left: auto;
-  right: 0.4rem;
-  min-width: 13.5rem;
-  width: max(100%, 13.5rem);
+  left: 0.35rem;
+  right: 0.35rem;
+  min-width: 0;
+  width: auto;
 }
 
 body.desp-display-mode .desp-lista-filter-idc .desp-lista-filter-option {

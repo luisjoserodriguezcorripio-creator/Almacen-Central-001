@@ -283,6 +283,17 @@ html[data-theme="light"] .desp-dashboard .btn.desp-btn-hist {
   -webkit-text-fill-color: #0f172a !important;
 }
 
+html[data-theme="light"] .desp-auth-overlay .desp-auth-monitor {
+  color: #1d4ed8 !important;
+  -webkit-text-fill-color: #1d4ed8 !important;
+  background: #eff6ff !important;
+  border: 1px solid rgba(29, 78, 216, 0.28) !important;
+}
+
+html[data-theme="light"] .desp-auth-overlay .desp-auth-monitor-note {
+  color: #475569 !important;
+}
+
 /* Portada login: botón Entrar siempre legible */
 html[data-theme="light"] .desp-auth-overlay #despAuthSubmit,
 html[data-theme="light"] .desp-auth-overlay .btn-primary,

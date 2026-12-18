@@ -294,6 +294,44 @@ html[data-theme="light"] .desp-auth-overlay .desp-auth-monitor-note {
   color: #475569 !important;
 }
 
+/* Portada compacta: gana a las hojas que cargan después */
+.desp-auth-overlay .auth-field-input,
+.desp-auth-overlay input.auth-field-input,
+.desp-auth-overlay input[type="text"],
+.desp-auth-overlay input[type="password"],
+.desp-auth-overlay input[type="number"],
+body.executive-ui .desp-auth-overlay .auth-field-input {
+  min-height: 40px !important;
+  font-size: 0.95rem !important;
+}
+
+@media (max-width: 520px) {
+  .desp-auth-overlay .auth-field-input,
+  .desp-auth-overlay input.auth-field-input,
+  .desp-auth-overlay input[type="text"],
+  .desp-auth-overlay input[type="password"],
+  .desp-auth-overlay input[type="number"],
+  body.executive-ui .desp-auth-overlay .auth-field-input {
+    min-height: 36px !important;
+  }
+}
+
+.desp-auth-overlay #despAuthSubmit,
+.desp-auth-overlay .btn-primary {
+  min-height: 42px !important;
+}
+
+.desp-auth-overlay .auth-glass-card:has(.auth-human-verify),
+body.executive-ui .desp-auth-overlay .auth-glass-card:has(.auth-human-verify) {
+  padding: 0.7rem 0.85rem !important;
+}
+
+.desp-auth-overlay .auth-glass-card:has(.auth-human-verify) .auth-role-card,
+body.executive-ui .desp-auth-overlay .auth-glass-card:has(.auth-human-verify) .auth-role-card {
+  min-height: 0 !important;
+  padding: 0.38rem 0.4rem !important;
+}
+
 /* Portada login: botón Entrar siempre legible */
 html[data-theme="light"] .desp-auth-overlay #despAuthSubmit,
 html[data-theme="light"] .desp-auth-overlay .btn-primary,

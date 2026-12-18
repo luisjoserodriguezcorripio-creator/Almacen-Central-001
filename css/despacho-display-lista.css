@@ -81,11 +81,16 @@ body.desp-display-mode .desp-lista-filters-stack {
 body.desp-display-mode .desp-lista-filters-stack .desp-lista-filter-fecha,
 body.desp-display-mode .desp-lista-filters-stack .desp-lista-filter-estado,
 body.desp-display-mode .desp-lista-filters-stack .desp-lista-filter-jaula,
-body.desp-display-mode .desp-lista-filters-stack .desp-lista-filter-idc,
-body.desp-display-mode .desp-lista-filters-stack .desp-lista-filter-pair {
+body.desp-display-mode .desp-lista-filters-stack .desp-lista-filter-idc {
   flex: 1 1 0;
   height: auto;
   min-height: 0;
+}
+
+body.desp-display-mode .desp-lista-filters-stack .desp-lista-filter-pair {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 2.6rem;
 }
 
 body.desp-display-mode .desp-lista-body-band {
@@ -977,6 +982,14 @@ body.desp-display-mode .desp-lista-side-col .desp-lista-prod-side {
 body.desp-display-mode .desp-lista-side-col .desp-lista-filters-stack {
   height: auto;
   flex: 0 0 auto;
+  position: relative;
+  z-index: 3;
+}
+
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter-pair {
+  flex: 0 0 auto;
+  min-height: 2.6rem;
+  height: auto;
 }
 
 body.desp-display-mode .desp-lista-side-col .desp-lista-filter-fecha,

@@ -7,7 +7,7 @@ body.desp-display-mode .desp-lista-present-inner {
   --desp-badge-h: calc(var(--desp-table-fs) * 1.35);
   --desp-etapa-h: calc(var(--desp-table-fs) * 0.9);
   --desp-row-gap: 0;
-  --desp-side-w: clamp(240px, 22vw, 300px);
+  --desp-side-w: clamp(300px, 26vw, 380px);
   --desp-fecha-w: clamp(140px, 12vw, 168px);
   padding: clamp(0.35rem, 0.7vh, 0.65rem) clamp(0.55rem, 1vw, 1rem);
   height: 100vh;
@@ -80,10 +80,17 @@ body.desp-display-mode .desp-lista-filters-stack {
 
 body.desp-display-mode .desp-lista-filters-stack .desp-lista-filter-fecha,
 body.desp-display-mode .desp-lista-filters-stack .desp-lista-filter-estado,
-body.desp-display-mode .desp-lista-filters-stack .desp-lista-filter-jaula {
+body.desp-display-mode .desp-lista-filters-stack .desp-lista-filter-jaula,
+body.desp-display-mode .desp-lista-filters-stack .desp-lista-filter-idc {
   flex: 1 1 0;
   height: auto;
   min-height: 0;
+}
+
+body.desp-display-mode .desp-lista-filters-stack .desp-lista-filter-pair {
+  flex: 0 0 auto;
+  height: auto;
+  min-height: 2.6rem;
 }
 
 body.desp-display-mode .desp-lista-body-band {
@@ -835,7 +842,8 @@ body.desp-display-mode .desp-lista-filter {
 
 body.desp-display-mode .desp-lista-filter-fecha,
 body.desp-display-mode .desp-lista-filter-estado,
-body.desp-display-mode .desp-lista-filter-jaula {
+body.desp-display-mode .desp-lista-filter-jaula,
+body.desp-display-mode .desp-lista-filter-idc {
   min-width: 0;
   height: 100%;
 }
@@ -974,11 +982,20 @@ body.desp-display-mode .desp-lista-side-col .desp-lista-prod-side {
 body.desp-display-mode .desp-lista-side-col .desp-lista-filters-stack {
   height: auto;
   flex: 0 0 auto;
+  position: relative;
+  z-index: 3;
+}
+
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter-pair {
+  flex: 0 0 auto;
+  min-height: 2.6rem;
+  height: auto;
 }
 
 body.desp-display-mode .desp-lista-side-col .desp-lista-filter-fecha,
 body.desp-display-mode .desp-lista-side-col .desp-lista-filter-estado,
-body.desp-display-mode .desp-lista-side-col .desp-lista-filter-jaula {
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter-jaula,
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter-idc {
   flex: 0 0 auto;
   height: auto;
   min-height: 2.6rem;
@@ -986,8 +1003,54 @@ body.desp-display-mode .desp-lista-side-col .desp-lista-filter-jaula {
 
 body.desp-display-mode .desp-lista-side-col .desp-lista-filter-fecha .desp-lista-filter,
 body.desp-display-mode .desp-lista-side-col .desp-lista-filter-estado .desp-lista-filter,
-body.desp-display-mode .desp-lista-side-col .desp-lista-filter-jaula .desp-lista-filter {
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter-jaula .desp-lista-filter,
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter-idc .desp-lista-filter {
   height: auto;
+}
+
+body.desp-display-mode .desp-lista-filter-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+body.desp-display-mode .desp-lista-filter-pair .desp-lista-filter-summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.desp-display-mode .desp-lista-filter-menu {
+  z-index: 40;
+  background: #0f172a;
+}
+
+body.desp-display-mode .desp-lista-filter-idc .desp-lista-filter-menu {
+  left: 0.35rem;
+  right: 0.35rem;
+  min-width: 0;
+  width: auto;
+}
+
+body.desp-display-mode .desp-lista-filter-idc .desp-lista-filter-option {
+  white-space: nowrap;
+}
+
+body.desp-display-mode .desp-lista-filter-search {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 0.3rem;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(2, 8, 20, 0.85);
+  color: #f8fafc;
+  padding: 0.32rem 0.42rem;
+  font-size: 0.74rem;
+}
+
+body.desp-display-mode .desp-lista-filter-option[hidden] {
+  display: none !important;
 }
 
 body.desp-display-mode .desp-lista-side-col .desp-lista-filter {
@@ -1004,6 +1067,10 @@ body.desp-display-mode .desp-lista-side-col .desp-lista-filter-label {
 body.desp-display-mode .desp-lista-side-col .desp-lista-filter-btn {
   padding: 0.26rem 0.42rem;
   font-size: 0.74rem;
+}
+
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter-pair .desp-lista-filter-btn {
+  font-size: 0.68rem;
 }
 
 body.desp-display-mode .desp-lista-prod-person {

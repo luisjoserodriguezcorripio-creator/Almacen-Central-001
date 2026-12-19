@@ -19,6 +19,8 @@
   var filterEstados = null;
   /** null = todas; array de claves de jaula */
   var filterJaulas = null;
+  /** null = todos; array de IDC formateados */
+  var filterIdcs = null;
 
   var ETAPA_LABELS = {
     pendiente_carga: 'Pend. por validar',
@@ -220,6 +222,10 @@
         var jaula = jaulaClave(p.jaula) || '—';
         if (filterJaulas.indexOf(jaula) < 0) return false;
       }
+      if (filterIdcs) {
+        var idc = idcClave(p);
+        if (filterIdcs.indexOf(idc) < 0) return false;
+      }
       return true;
     });
   }
@@ -247,13 +253,17 @@
     var title = opts.title;
     var summary = opts.summary;
     var items = opts.items || [];
+    var search = opts.search
+      ? '<input type="search" class="desp-lista-filter-search" data-filter-search="' + esc(id) + '" placeholder="' + esc(opts.searchPlaceholder || 'Buscar…') + '" autocomplete="off">'
+      : '';
     return '<div class="desp-lista-filter" data-filter-id="' + esc(id) + '">' +
       '<div class="desp-lista-filter-label">' + esc(title) + '</div>' +
       '<button type="button" class="desp-lista-filter-btn" data-filter-toggle="' + esc(id) + '" aria-expanded="false">' +
       '<span class="desp-lista-filter-summary">' + esc(summary) + '</span><span aria-hidden="true">▾</span></button>' +
       '<div class="desp-lista-filter-menu" hidden data-filter-menu="' + esc(id) + '">' +
+      search +
       items.map(function (it) {
-        return '<label class="desp-lista-filter-option">' +
+        return '<label class="desp-lista-filter-option" data-filter-text="' + esc(it.label) + '">' +
           '<input type="checkbox" data-filter-check="' + esc(id) + '" value="' + esc(it.value) + '"' +
           (it.checked ? ' checked' : '') + '> ' + esc(it.label) + '</label>';
       }).join('') +
@@ -309,6 +319,21 @@
         ? (filterJaulas[0] === '—' ? 'Sin jaula' : filterJaulas[0])
         : (filterJaulas.length ? 'Seleccionado' : 'Ninguna'));
 
+    var idcs = collectIdcs(pedidosAlcance);
+    var idcItems = [{ value: 'all', label: 'Todos', checked: !filterIdcs }];
+    idcs.forEach(function (idc) {
+      idcItems.push({
+        value: idc,
+        label: idc,
+        checked: !filterIdcs || filterIdcs.indexOf(idc) >= 0
+      });
+    });
+    var idcSummary = !filterIdcs
+      ? 'Todos'
+      : (filterIdcs.length === 1
+        ? filterIdcs[0]
+        : (filterIdcs.length ? 'Seleccionado' : 'Ninguno'));
+
     return {
       fecha: renderFilterDropdown({
         id: 'fecha',
@@ -327,8 +352,33 @@
         title: 'Jaula',
         summary: jaulaSummary,
         items: jaulaItems
+      }),
+      idc: renderFilterDropdown({
+        id: 'idc',
+        title: 'IDC',
+        summary: idcSummary,
+        items: idcItems,
+        search: true,
+        searchPlaceholder: 'Buscar IDC…'
       })
     };
+  }
+
+  function idcClave(p) {
+    var store = DS();
+    var raw = p && p.idc ? p.idc : '';
+    return store && store.formatIdc ? store.formatIdc(raw) : String(raw || '').trim();
+  }
+
+  function collectIdcs(pedidos) {
+    var map = {};
+    (pedidos || []).forEach(function (p) {
+      var key = idcClave(p);
+      if (key) map[key] = true;
+    });
+    return Object.keys(map).sort(function (a, b) {
+      return a.localeCompare(b, 'es', { numeric: true });
+    });
   }
 
   function collectJaulas(pedidos) {
@@ -360,6 +410,7 @@
           menu.hidden = false;
           btn.setAttribute('aria-expanded', 'true');
         }
+        reservarEspacioMenu();
       });
     });
     mountEl.querySelectorAll('[data-filter-check]').forEach(function (input) {
@@ -380,10 +431,37 @@
         if (id === 'fecha') filterFechas = next;
         if (id === 'estado') filterEstados = next;
         if (id === 'jaula') filterJaulas = next;
+        if (id === 'idc') filterIdcs = next;
         lastSig = '';
         renderMount(share, data);
       });
     });
+    mountEl.querySelectorAll('[data-filter-search]').forEach(function (input) {
+      input.addEventListener('input', function () {
+        var q = String(input.value || '').trim().toLowerCase();
+        var menu = input.closest('[data-filter-menu]');
+        if (!menu) return;
+        menu.querySelectorAll('.desp-lista-filter-option').forEach(function (opt) {
+          var text = String(opt.getAttribute('data-filter-text') || opt.textContent || '').toLowerCase();
+          var isAll = !!(opt.querySelector('input') && opt.querySelector('input').value === 'all');
+          opt.hidden = !!(q && !isAll && text.indexOf(q) < 0);
+        });
+      });
+      input.addEventListener('click', function (ev) { ev.stopPropagation(); });
+    });
+    reservarEspacioMenu();
+  }
+
+  function reservarEspacioMenu() {
+    if (!mountEl) return;
+    var prod = mountEl.querySelector('.desp-lista-prod-side');
+    var abierto = mountEl.querySelector('[data-filter-menu]:not([hidden])');
+    if (!prod) return;
+    if (!abierto) {
+      prod.style.marginTop = '';
+      return;
+    }
+    prod.style.marginTop = Math.ceil(abierto.getBoundingClientRect().height + 8) + 'px';
   }
 
   function horasEnJaula(iso) {
@@ -408,7 +486,7 @@
 
   function renderTableRows(pedidos) {
     if (!pedidos.length) {
-      var vacio = (filterFechas || filterEstados || filterJaulas)
+      var vacio = (filterFechas || filterEstados || filterJaulas || filterIdcs)
         ? 'Sin IDC con ese filtro.'
         : 'Sin IDC registrados todavía.';
       return '<tr><td colspan="8" class="desp-lista-present-empty">' + vacio + '</td></tr>';
@@ -631,7 +709,10 @@
       '<div class="desp-lista-filters-stack">' +
       '<div class="desp-lista-filter-fecha">' + filters.fecha + '</div>' +
       '<div class="desp-lista-filter-estado">' + filters.estado + '</div>' +
+      '<div class="desp-lista-filter-pair">' +
       '<div class="desp-lista-filter-jaula">' + filters.jaula + '</div>' +
+      '<div class="desp-lista-filter-idc">' + filters.idc + '</div>' +
+      '</div>' +
       '</div>' +
       renderProdSide(pedidos) +
       '</div></div></div>';
@@ -641,6 +722,7 @@
       '::f=' + (filterFechas ? filterFechas.join(',') : 'all') +
       '::e=' + (filterEstados ? filterEstados.join(',') : 'all') +
       '::j=' + (filterJaulas ? filterJaulas.join(',') : 'all') +
+      '::i=' + (filterIdcs ? filterIdcs.join(',') : 'all') +
       '::hoy=' + todayKeyDespacho() +
       '::age=' + String(Math.floor(Date.now() / 3600000));
   }
@@ -667,6 +749,7 @@
       '::f=' + (filterFechas ? filterFechas.join(',') : 'all') +
       '::e=' + (filterEstados ? filterEstados.join(',') : 'all') +
       '::j=' + (filterJaulas ? filterJaulas.join(',') : 'all') +
+      '::i=' + (filterIdcs ? filterIdcs.join(',') : 'all') +
       '::hoy=' + todayKeyDespacho() +
       '::age=' + String(Math.floor(Date.now() / 3600000));
     if (sig === lastSig) return;

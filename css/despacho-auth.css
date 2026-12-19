@@ -208,6 +208,41 @@ html[data-theme="light"] .auth-portal-body span {
   color: rgba(255, 255, 255, 0.8);
 }
 
+.desp-auth-monitor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  margin: 0.15rem 0 0.4rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid rgba(29, 78, 216, 0.28);
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+.desp-auth-monitor:hover,
+.desp-auth-monitor:focus-visible {
+  background: #dbeafe;
+  color: #1e40af;
+  outline: none;
+}
+
+.desp-auth-monitor-note {
+  margin: 0 0 0.7rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: #475569;
+}
+
 .desp-auth-back {
   display: inline-flex;
   align-items: center;
@@ -644,6 +679,17 @@ body.executive-ui .desp-auth-overlay .auth-field-input:focus {
   color: #1d4ed8 !important;
 }
 
+.desp-auth-overlay .desp-auth-monitor {
+  color: #1d4ed8 !important;
+  -webkit-text-fill-color: #1d4ed8 !important;
+  background: #eff6ff !important;
+  border-color: rgba(29, 78, 216, 0.28) !important;
+}
+
+.desp-auth-overlay .desp-auth-monitor-note {
+  color: #475569 !important;
+}
+
 .desp-auth-overlay #despAuthSubmit,
 .desp-auth-overlay .btn-primary {
   min-height: 52px !important;
@@ -807,3 +853,311 @@ body.despacho-dash-view .desp-auth-overlay {
     gap: 0.85rem !important;
   }
 }
+
+/* Portada de despacho: cabe entera en la pantalla del usuario, sin scroll */
+.desp-auth-overlay.auth-overlay:not(.is-hidden) {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+  align-items: center !important;
+  padding: 0.4rem 0.65rem !important;
+}
+
+.desp-auth-overlay .auth-layout {
+  padding: 0 !important;
+  gap: 0.75rem !important;
+  max-height: calc(100dvh - 0.8rem) !important;
+  align-items: center !important;
+}
+
+.desp-auth-overlay .auth-stack {
+  gap: 0.35rem !important;
+  min-height: 0 !important;
+}
+
+.desp-auth-overlay .auth-hero-panel,
+.desp-auth-overlay .desp-auth-hero-panel,
+.desp-auth-overlay .auth-glass-card,
+.desp-auth-overlay .desp-auth-glass {
+  padding: 0.7rem 0.85rem !important;
+}
+
+.desp-auth-overlay .desp-auth-heading,
+.desp-auth-overlay .auth-heading {
+  margin-bottom: 0.15rem !important;
+  font-size: 1.15rem !important;
+}
+
+.desp-auth-overlay .desp-auth-subheading,
+.desp-auth-overlay .auth-subheading {
+  margin-bottom: 0.35rem !important;
+  font-size: 0.74rem !important;
+  line-height: 1.25 !important;
+}
+
+.desp-auth-overlay .desp-auth-role-picker,
+.desp-auth-overlay .auth-role-picker {
+  margin-bottom: 0.35rem !important;
+  gap: 0.35rem !important;
+}
+
+.desp-auth-overlay .auth-role-card,
+.desp-auth-overlay .desp-auth-role-card {
+  min-height: 0 !important;
+  padding: 0.38rem 0.4rem !important;
+}
+
+.desp-auth-overlay .auth-role-card .role-desc,
+.desp-auth-overlay .desp-auth-role-card .role-desc {
+  font-size: 0.64rem !important;
+  line-height: 1.2 !important;
+}
+
+.desp-auth-overlay .auth-field {
+  margin-bottom: 0.2rem !important;
+}
+
+.desp-auth-overlay .auth-field label {
+  margin-bottom: 0.12rem !important;
+  font-size: 0.78rem !important;
+}
+
+.desp-auth-overlay .auth-field-input,
+.desp-auth-overlay input.auth-field-input,
+.desp-auth-overlay input[type="text"],
+.desp-auth-overlay input[type="password"],
+.desp-auth-overlay input[type="number"] {
+  min-height: 40px !important;
+  font-size: 0.95rem !important;
+  padding-top: 0.3rem !important;
+  padding-bottom: 0.3rem !important;
+}
+
+.desp-auth-overlay .auth-remember {
+  margin: 0.15rem 0 0.3rem !important;
+  padding: 0.35rem 0.5rem !important;
+  min-height: 0 !important;
+}
+
+.desp-auth-overlay .auth-field-password {
+  position: relative !important;
+}
+
+.desp-auth-overlay .auth-field-password .auth-field-input {
+  padding-right: 2.6rem !important;
+}
+
+.desp-auth-overlay .auth-field-password .auth-pwd-toggle,
+.desp-auth-overlay .auth-toggle-pass {
+  position: absolute !important;
+  right: 0.3rem !important;
+  top: 50% !important;
+  bottom: auto !important;
+  transform: translateY(-50%) !important;
+  width: 2.1rem !important;
+  height: 1.7rem !important;
+  margin: 0 !important;
+}
+
+.desp-auth-overlay .auth-human-verify {
+  margin: 0.2rem 0 0.3rem !important;
+}
+
+.desp-auth-overlay .auth-human-math {
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.45rem !important;
+  flex-wrap: nowrap !important;
+}
+
+.desp-auth-overlay .auth-human-math-label {
+  margin: 0 !important;
+  font-size: 0.74rem !important;
+  line-height: 1.2 !important;
+  flex: 1 1 auto !important;
+}
+
+.desp-auth-overlay .auth-human-answer {
+  flex: 0 0 6.2rem !important;
+  max-width: 6.2rem !important;
+  min-height: 36px !important;
+}
+
+.desp-auth-overlay #despAuthSubmit,
+.desp-auth-overlay .btn-primary {
+  min-height: 42px !important;
+  font-size: 0.95rem !important;
+}
+
+.desp-auth-overlay .desp-auth-hint,
+.desp-auth-overlay .auth-hint {
+  margin: 0.2rem 0 0 !important;
+  font-size: 0.7rem !important;
+}
+
+.desp-auth-overlay .auth-hub-links {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 0.28rem !important;
+}
+
+.desp-auth-overlay .auth-hub-link {
+  flex: 1 1 8.5rem !important;
+  min-height: 30px !important;
+  padding: 0.22rem 0.35rem !important;
+  font-size: 0.64rem !important;
+  border-radius: 8px !important;
+}
+
+.desp-auth-overlay .desp-auth-desc {
+  margin-bottom: 0.55rem !important;
+  font-size: 0.84rem !important;
+  line-height: 1.35 !important;
+}
+
+.desp-auth-overlay .desp-auth-monitor {
+  min-height: 40px !important;
+  margin-bottom: 0.25rem !important;
+  padding: 0.45rem 0.7rem !important;
+}
+
+.desp-auth-overlay .desp-auth-monitor-note {
+  margin-bottom: 0.35rem !important;
+}
+
+@media (max-width: 900px) {
+  .desp-auth-overlay .auth-layout {
+    align-items: stretch !important;
+    max-width: 520px !important;
+  }
+
+  .desp-auth-overlay .desp-auth-hero {
+    display: block !important;
+  }
+
+  .desp-auth-overlay .desp-auth-brand-title {
+    font-size: 1.05rem !important;
+  }
+
+  .desp-auth-overlay .desp-auth-desc {
+    margin-bottom: 0.35rem !important;
+    font-size: 0.76rem !important;
+  }
+}
+
+@media (max-width: 520px) {
+  .desp-auth-overlay .desp-auth-role-picker,
+  .desp-auth-overlay .auth-role-picker {
+    grid-template-columns: 1fr 1fr !important;
+  }
+
+  .desp-auth-overlay.auth-overlay:not(.is-hidden) {
+    padding: 0.28rem !important;
+  }
+
+  .desp-auth-overlay .auth-layout {
+    gap: 0.35rem !important;
+  }
+
+  .desp-auth-overlay .auth-hero-panel,
+  .desp-auth-overlay .desp-auth-hero-panel,
+  .desp-auth-overlay .auth-glass-card,
+  .desp-auth-overlay .desp-auth-glass {
+    padding: 0.48rem 0.55rem !important;
+  }
+
+  .desp-auth-overlay .auth-hero-logo-img,
+  .desp-auth-overlay .jc-logo-img--hero {
+    width: 2.1rem !important;
+    height: 2.1rem !important;
+  }
+
+  .desp-auth-overlay .desp-auth-tag {
+    margin: 0.15rem 0 0.2rem !important;
+  }
+
+  .desp-auth-overlay .desp-auth-desc {
+    margin-bottom: 0.28rem !important;
+    font-size: 0.7rem !important;
+    line-height: 1.25 !important;
+  }
+
+  .desp-auth-overlay .role-icon-wrap {
+    display: none !important;
+  }
+
+  .desp-auth-overlay .auth-role-card,
+  .desp-auth-overlay .desp-auth-role-card {
+    padding: 0.28rem 0.3rem !important;
+  }
+
+  .desp-auth-overlay .auth-field-input,
+  .desp-auth-overlay input.auth-field-input,
+  .desp-auth-overlay input[type="text"],
+  .desp-auth-overlay input[type="password"],
+  .desp-auth-overlay input[type="number"] {
+    min-height: 36px !important;
+  }
+
+  .desp-auth-overlay .desp-auth-monitor {
+    min-height: 36px !important;
+  }
+
+  .desp-auth-overlay .auth-hub-link {
+    min-height: 26px !important;
+    font-size: 0.58rem !important;
+  }
+}
+
+@media (max-height: 700px) {
+  .desp-auth-overlay .auth-layout {
+    gap: 0.28rem !important;
+  }
+
+  .desp-auth-overlay .auth-hero-panel,
+  .desp-auth-overlay .desp-auth-hero-panel,
+  .desp-auth-overlay .auth-glass-card,
+  .desp-auth-overlay .desp-auth-glass {
+    padding: 0.38rem 0.5rem !important;
+  }
+
+  .desp-auth-overlay .desp-auth-desc {
+    margin-bottom: 0.18rem !important;
+    font-size: 0.66rem !important;
+  }
+
+  .desp-auth-overlay .desp-auth-monitor-note,
+  .desp-auth-overlay .desp-auth-hint,
+  .desp-auth-overlay .auth-hint,
+  .desp-auth-overlay .auth-subheading {
+    margin-bottom: 0.12rem !important;
+    font-size: 0.64rem !important;
+  }
+
+  .desp-auth-overlay .auth-remember {
+    padding: 0.22rem 0.4rem !important;
+    margin: 0.08rem 0 0.16rem !important;
+  }
+
+  .desp-auth-overlay #despAuthSubmit,
+  .desp-auth-overlay .btn-primary {
+    min-height: 36px !important;
+  }
+
+  .desp-auth-overlay .auth-hub-links {
+    gap: 0.18rem !important;
+  }
+
+  .desp-auth-overlay .auth-hub-link {
+    min-height: 24px !important;
+    padding: 0.12rem 0.25rem !important;
+  }
+}
+
+@media (max-height: 700px) {
+  .desp-auth-overlay.auth-overlay:not(.is-hidden) {
+    overflow-y: auto !important;
+  }
+}
+
+

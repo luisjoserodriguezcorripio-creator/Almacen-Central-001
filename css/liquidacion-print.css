@@ -1,0 +1,43 @@
+body {
+  font-family: "Segoe UI", "Plus Jakarta Sans", sans-serif;
+  color: #142033;
+  margin: 18px;
+}
+h1 { font-size: 18px; margin: 0 0 4px; }
+p { margin: 3px 0; font-size: 12px; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+  font-size: 10px;
+  table-layout: fixed;
+}
+th, td {
+  border: 1px solid #c5d0dc;
+  padding: 4px 5px;
+  text-align: left;
+  vertical-align: top;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+td.liq-print-nowrap { white-space: nowrap; }
+th { background: #eef3f8; font-size: 9px; }
+thead { display: table-header-group; }
+.caja {
+  border: 1px solid #d7dee8;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-top: 10px;
+}
+.firmas { display: flex; gap: 24px; margin-top: 28px; }
+.firmas div {
+  flex: 1;
+  border-top: 1px solid #142033;
+  padding-top: 6px;
+  font-size: 12px;
+}
+@page { size: landscape; margin: 10mm; }
+@media print {
+  body { margin: 0; }
+  tr { break-inside: avoid; }
+}

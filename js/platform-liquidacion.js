@@ -479,7 +479,7 @@
     })).then(function (cantidades) {
       archivoBusy = false;
       if (cantidades.some(function (n) { return n > 0; })) view.historialListo = true;
-      if (rolActivo() === 'supervisor' && !view.archivoListo) {
+      if ((rolActivo() === 'supervisor' || rolActivo() === 'administrador') && !view.archivoListo) {
         bridge.pull(PATH + '/facturas', 120000).then(function (data) {
           var lista = asList(data);
           if (lista.length) {
@@ -632,6 +632,16 @@
     clavesEnVivo().forEach(function (dia) {
       jobs.push(pullDia(bridge, dia, true));
     });
+    if ((rolActivo() === 'supervisor' || rolActivo() === 'administrador') && !view.archivoListo) {
+      jobs.push(bridge.pull(PATH + '/facturas', 120000).then(function (data) {
+        if (view.archivoListo) return;
+        var lista = asList(data);
+        if (!lista.length) return;
+        state.facturas = lista;
+        view.archivoListo = true;
+        view.monitorSucio = true;
+      }));
+    }
     pullDiasFijos(bridge);
     pullHistorial(bridge);
     var antes = firmaEstado(state);
@@ -1300,6 +1310,13 @@
       visibles.push(f);
     });
     view.visibles = visibles;
+    if (view.marcadas) {
+      var enFiltro = {};
+      visibles.forEach(function (f) { enFiltro[f.factura] = true; });
+      Object.keys(view.marcadas).forEach(function (fac) {
+        if (!enFiltro[fac]) delete view.marcadas[fac];
+      });
+    }
     var ind = indicadoresDe(visibles);
     var despCount = global.document.getElementById('liqDespCount');
     if (despCount) despCount.textContent = miles(visibles.length);
@@ -1615,9 +1632,19 @@
     return filasMonitor();
   }
 
+  function filasDelFiltro() {
+    return view.visibles || [];
+  }
+
+  function facturasMarcadasVisibles() {
+    return filasDelFiltro().filter(function (f) {
+      return view.marcadas && view.marcadas[f.factura];
+    });
+  }
+
   function syncSelTodos() {
     var all = global.document.getElementById('liqSelTodos');
-    var filas = filasActivas();
+    var filas = filasDelFiltro();
     var n = 0;
     var i;
     for (i = 0; i < filas.length; i++) {
@@ -1633,7 +1660,7 @@
 
   function marcarVisibles(on) {
     view.marcadas = view.marcadas || {};
-    filasActivas().forEach(function (f) {
+    filasDelFiltro().forEach(function (f) {
       if (on) view.marcadas[f.factura] = true;
       else delete view.marcadas[f.factura];
     });
@@ -1668,9 +1695,7 @@
   }
 
   function descargarMonitor() {
-    var elegidas = filasActivas().filter(function (f) {
-      return view.marcadas && view.marcadas[f.factura];
-    });
+    var elegidas = facturasMarcadasVisibles();
     if (!elegidas.length) {
       say('Selecciona al menos una factura.');
       render();
@@ -1735,10 +1760,12 @@
     view.monitorSucio = true;
     var ahora = nowIso();
     var n = 0;
+    var visibles = {};
+    facturasMarcadasVisibles().forEach(function (f) { visibles[f.factura] = true; });
     (state.recibos || []).forEach(function (r) {
       if (!r || r.deleted) return;
       var fac = normFactura(r.factura);
-      if (!(view.marcadas && view.marcadas[fac])) return;
+      if (!visibles[fac]) return;
       r.deleted = true;
       r.updatedAt = ahora;
       publicarOperacion('recibos', r);
@@ -1752,10 +1779,12 @@
     view.monitorSucio = true;
     var ahora = nowIso();
     var n = 0;
+    var visibles = {};
+    if (soloMarcadas) facturasMarcadasVisibles().forEach(function (f) { visibles[f.factura] = true; });
     (state.facturas || []).forEach(function (f) {
       if (!f || f.deleted) return;
-      var fac = f.factura || '';
-      if (soloMarcadas && !(view.marcadas && view.marcadas[fac])) return;
+      var fac = normFactura(f.factura) || f.factura || '';
+      if (soloMarcadas && !visibles[fac] && !visibles[f.factura || '']) return;
       if (view.soloDespachadas && !despachoDeFactura(fac)) return;
       f.deleted = true;
       f.updatedAt = ahora;
@@ -3365,9 +3394,9 @@
     }
     if (act === 'borrar-facturas') {
       if (!esJefe()) return;
-      var elegidas = Object.keys(view.marcadas || {}).length;
+      var elegidas = facturasMarcadasVisibles().length;
       if (!elegidas) {
-        say('Selecciona al menos una factura.');
+        say('Selecciona al menos una factura de las fechas filtradas.');
         render();
         return;
       }

@@ -20,7 +20,7 @@
   var state = emptyState();
   var view = { screen: 'home', role: '', msg: '', msgOk: false, preview: null, q: '', desde: '', hasta: '', status: '', filtroDesp: '', filtroRec: '', filtroNc: '', marcadas: {} };
   var CAMIONES = ['T1', 'T2', 'T4', 'Frío'];
-  var draft = { idc: '', idcActivo: '', cargas: [], facturas: [], validador: '', chofer: '', compania: '', cedula: '', conduce: '', tipoCamion: '', comentarios: '', facturaPendiente: '' };
+  var draft = { idc: '', idcActivo: '', cargas: [], facturas: [], validador: '', chofer: '', compartido: false, chofer2: '', compania: '', cedula: '', conduce: '', tipoCamion: '', comentarios: '', facturaPendiente: '' };
   var tomandoNota = false;
   var scanPendiente = '';
   var mapaDespachoFactura = null;
@@ -919,6 +919,10 @@
           if (!obj.cedula) obj.cedula = desp.cedula || '';
         }
       }
+      if (obj.compartido === undefined) {
+        obj.compartido = !!desp.compartido;
+        obj.chofer2 = obj.compartido ? (desp.chofer2 || '') : '';
+      }
       if (!obj.validador && desp.validador) obj.validador = desp.validador;
       if (!obj.conduce && desp.conduce) obj.conduce = desp.conduce;
       if (!obj.tipoCamion && desp.tipoCamion) obj.tipoCamion = desp.tipoCamion;
@@ -1034,6 +1038,8 @@
     draft.facturaPendiente = '';
     draft.validador = '';
     draft.chofer = '';
+    draft.compartido = false;
+    draft.chofer2 = '';
     draft.compania = '';
     draft.cedula = '';
     draft.conduce = '';
@@ -1075,8 +1081,11 @@
       '<div class="liq-chips" id="liqChips">' + chips + '</div>' +
       '<div id="liqRetorno"></div>' +
       '<label>Validador<select name="validador" id="liqValidador" required>' + opcionesValidador(draft.validador) + '</select></label>' +
+      '<div class="liq-compartido"><span>Viaje compartido</span><button type="button" class="liq-toggle' + (draft.compartido ? ' is-on' : '') + '" id="liqCompartido" data-act="compartido" aria-pressed="' + (draft.compartido ? 'true' : 'false') + '">' + (draft.compartido ? 'Sí' : 'No') + '</button></div>' +
       '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" autocomplete="off" placeholder="Escribe el nombre" required></label>' +
       '<div class="liq-suggest" id="liqChoferList"></div>' +
+      '<label class="liq-chofer2">Nombre del 2.º conductor<input name="chofer2" id="liqChofer2" value="' + esc(draft.compartido ? draft.chofer2 : '') + '" autocomplete="off" placeholder="' + (draft.compartido ? 'Escribe el nombre del segundo conductor' : 'Activa Viaje compartido para habilitarlo') + '"' + (draft.compartido ? ' required' : ' disabled') + '></label>' +
+      '<div class="liq-suggest" id="liqChofer2List"></div>' +
       '<label>Compañía transportista<input name="compania" id="liqCompania" value="' + esc(draft.compania) + '" autocomplete="off" required></label>' +
       '<label>Cédula<input name="cedula" id="liqCedula" value="' + esc(draft.cedula) + '" autocomplete="off" required></label>' +
       '<label>Conduce<input name="conduce" id="liqConduce" value="' + esc(draft.conduce) + '" autocomplete="off" required></label>' +
@@ -1131,7 +1140,7 @@
       return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-rec-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Fecha</th><th>Hora</th><th>IDC</th><th>Factura</th><th>Usuario</th><th>Chofer</th><th>Compañía</th><th>Cédula</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
     }
     if (view.soloDespachadas) {
-      return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-desp-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Fecha</th><th>Hora</th><th>IDC</th><th>Factura</th><th>Usuario</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
+      return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-desp-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Fecha</th><th>Hora</th><th>IDC</th><th>Factura</th><th>Usuario</th><th>Validador</th><th>Chofer</th><th>Compartido</th><th>Conductor 2</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
     }
     return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th class="liq-col-sem">Semáforo</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
   }
@@ -1596,6 +1605,7 @@
       return '<tr data-factura="' + esc(f.factura) + '">' +
         '<td class="liq-sel"><input type="checkbox" class="liq-marca" data-factura="' + esc(f.factura) + '" aria-label="Seleccionar"' + marcada + '></td>' +
         '<td>' + esc(f.fecha) + '</td><td>' + esc(f.hora) + '</td><td>' + esc(f.idc) + '</td><td>' + esc(f.factura) + '</td><td>' + esc(f.usuario) + '</td><td>' + esc(f.validador) + '</td><td>' + esc(f.chofer) + '</td>' +
+        '<td>' + (f.compartido ? 'Sí' : 'No') + '</td><td>' + (f.compartido ? (esc(f.chofer2) || '-') : '-') + '</td>' +
         '<td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.conduce) + '</td><td>' + esc(f.tipoCamion) + '</td>' +
         '<td>' + esc(f.comentarios) + '</td></tr>';
     }
@@ -1615,7 +1625,7 @@
     if (!wrap || !body) return;
     var filas = view.visibles || [];
     var total = filas.length;
-    var span = view.soloNotas ? 10 : (view.soloRecibidas ? 9 : (view.soloDespachadas ? 13 : 19));
+    var span = view.soloNotas ? 10 : (view.soloRecibidas ? 9 : (view.soloDespachadas ? 15 : 19));
     if (!total) {
       var vacio = view.cargaFallo
         ? 'Cargando el historial de todos los usuarios…'
@@ -1700,6 +1710,16 @@
     return !!campoActivo();
   }
 
+  function compartidoDe(item, d) {
+    if (item && typeof item === 'object' && item.compartido !== undefined) return !!item.compartido;
+    return !!(d && d.compartido);
+  }
+
+  function chofer2De(item, d) {
+    if (item && typeof item === 'object' && item.compartido !== undefined) return nombrePropio(item.chofer2 || '');
+    return nombrePropio((d && d.chofer2) || '');
+  }
+
   function filasDespacho() {
     if (view.despFilas && !view.despSucio && view.despSrc === state.despachos) return view.despFilas;
     var porFactura = {};
@@ -1728,6 +1748,8 @@
           idc: d.idc || '',
           validador: (item && item.validador) || d.validador || '',
           chofer: choferElegido(factura, item, d),
+          compartido: compartidoDe(item, d),
+          chofer2: compartidoDe(item, d) ? chofer2De(item, d) : '',
           compania: (item && item.compania) || d.compania || '',
           cedula: (item && item.cedula) || d.cedula || '',
           conduce: (item && item.conduce) || d.conduce || '',
@@ -1752,7 +1774,7 @@
     });
     var filas = Object.keys(porFactura).map(function (k) { return porFactura[k]; });
     filas.forEach(function (row) {
-      row.busca = fold([row.idc, row.factura, row.validador, row.chofer, row.compania, row.cedula, row.conduce, row.tipoCamion, row.comentarios, row.fecha, row.hora, row.usuario].join(' '));
+      row.busca = fold([row.idc, row.factura, row.validador, row.chofer, row.chofer2, row.compania, row.cedula, row.conduce, row.tipoCamion, row.comentarios, row.fecha, row.hora, row.usuario].join(' '));
     });
     filas.sort(function (a, b) {
       if (a.fechaKey !== b.fechaKey) return a.fechaKey < b.fechaKey ? 1 : -1;
@@ -1962,10 +1984,10 @@
       filas = [
         ['Cantidad de facturas', elegidas.length],
         [],
-        ['IDC', 'Factura', 'Usuario', 'Validador', 'Chofer', 'Compañía', 'Cédula', 'Conduce', 'Tipo de camión', 'Comentarios', 'Fecha', 'Hora']
+        ['IDC', 'Factura', 'Usuario', 'Validador', 'Chofer', 'Compartido', 'Conductor 2', 'Compañía', 'Cédula', 'Conduce', 'Tipo de camión', 'Comentarios', 'Fecha', 'Hora']
       ];
       elegidas.forEach(function (f) {
-        filas.push([f.idc, f.factura, f.usuario, f.validador, f.chofer, f.compania, f.cedula, f.conduce, f.tipoCamion, f.comentarios, f.fecha, f.hora]);
+        filas.push([f.idc, f.factura, f.usuario, f.validador, f.chofer, f.compartido ? 'Sí' : 'No', f.compartido ? (f.chofer2 || '-') : '-', f.compania, f.cedula, f.conduce, f.tipoCamion, f.comentarios, f.fecha, f.hora]);
       });
     } else {
       var desp = 0;
@@ -2404,6 +2426,7 @@
       var el = global.document.getElementById(par[0]);
       if (el && draft[par[1]]) el.value = draft[par[1]];
     });
+    sincronizarCompartido();
   }
 
   function completarRutaDesdeIdc(idc) {
@@ -2412,7 +2435,11 @@
     })[0];
     if (!known) return;
     if (!draft.validador && known.validador) draft.validador = known.validador;
-    if (!draft.chofer && known.chofer) draft.chofer = known.chofer;
+    if (!draft.chofer && known.chofer) {
+      draft.chofer = known.chofer;
+      draft.compartido = !!known.compartido;
+      draft.chofer2 = known.compartido ? (known.chofer2 || '') : '';
+    }
     if (!draft.compania && known.compania) draft.compania = known.compania;
     if (!draft.cedula && known.cedula) draft.cedula = known.cedula;
     if (!draft.conduce && known.conduce) draft.conduce = known.conduce;
@@ -2509,7 +2536,9 @@
         validador: anterior.validador || (desp && desp.validador) || '',
         conduce: anterior.conduce || (desp && desp.conduce) || '',
         tipoCamion: anterior.tipoCamion || (desp && desp.tipoCamion) || '',
-        comentarios: anterior.comentarios || ''
+        comentarios: anterior.comentarios || '',
+        compartido: anterior.compartido !== undefined ? !!anterior.compartido : !!(desp && desp.compartido),
+        chofer2: (anterior.compartido !== undefined ? (anterior.compartido ? anterior.chofer2 : '') : (desp && desp.compartido ? desp.chofer2 : '')) || ''
       };
     }
     return {
@@ -2523,7 +2552,9 @@
       validador: rutaNueva.validador || '',
       conduce: rutaNueva.conduce || '',
       tipoCamion: rutaNueva.tipoCamion || '',
-      comentarios: rutaNueva.comentarios || ''
+      comentarios: rutaNueva.comentarios || '',
+      compartido: !!rutaNueva.compartido,
+      chofer2: rutaNueva.compartido ? (rutaNueva.chofer2 || '') : ''
     };
   }
 
@@ -2851,6 +2882,16 @@
     else if (agregadas) say(agregadas + ' facturas ingresadas en el IDC ' + normIdc(draft.idc) + '.', true);
   }
 
+  function tomarChofer2(form) {
+    if (!draft.compartido) {
+      draft.chofer2 = '';
+      return;
+    }
+    if (form && form.chofer2 && !form.chofer2.disabled) draft.chofer2 = nombrePropio(form.chofer2.value.trim());
+    var elegido2 = choferes.filter(function (c) { return fold(c.nombre) === fold(draft.chofer2); });
+    if (elegido2.length >= 1) draft.chofer2 = elegido2[0].nombre;
+  }
+
   function guardarDespacho(form, estado) {
     draft.validador = form.validador.value.trim();
     draft.chofer = form.chofer.value.trim();
@@ -2863,6 +2904,12 @@
     recordarChofer(draft.chofer, draft.compania, draft.cedula);
     var elegido = choferes.filter(function (c) { return fold(c.nombre) === fold(draft.chofer); });
     if (elegido.length === 1) draft.chofer = elegido[0].nombre;
+    tomarChofer2(form);
+    if (draft.compartido && !draft.chofer2) {
+      say('Escribe el nombre del 2.º conductor del viaje compartido.');
+      render();
+      return;
+    }
     var cargas = (draft.cargas || []).filter(function (c) { return c.idc && c.facturas.length; });
     var vacia = (draft.cargas || []).filter(function (c) { return c.idc && !c.facturas.length; })[0];
     if (vacia) {
@@ -2898,7 +2945,9 @@
       validador: draft.validador,
       conduce: draft.conduce,
       tipoCamion: draft.tipoCamion,
-      comentarios: draft.comentarios
+      comentarios: draft.comentarios,
+      compartido: !!draft.compartido,
+      chofer2: draft.compartido ? draft.chofer2 : ''
     };
     cargas.forEach(function (carga) {
       var idc = carga.idc;
@@ -2924,6 +2973,8 @@
         prev.conduce = draft.conduce;
         prev.tipoCamion = draft.tipoCamion;
         prev.comentarios = draft.comentarios;
+        prev.compartido = !!draft.compartido;
+        prev.chofer2 = draft.compartido ? draft.chofer2 : '';
         prev.estado = estado;
         prev.fecha = prev.fecha || momento.fecha;
         prev.hora = prev.hora || momento.hora;
@@ -2945,11 +2996,15 @@
               validador: draft.validador,
               conduce: draft.conduce,
               tipoCamion: draft.tipoCamion,
-              comentarios: draft.comentarios
+              comentarios: draft.comentarios,
+              compartido: !!draft.compartido,
+              chofer2: draft.compartido ? draft.chofer2 : ''
             };
           }),
           validador: draft.validador,
           chofer: draft.chofer,
+          compartido: !!draft.compartido,
+          chofer2: draft.compartido ? draft.chofer2 : '',
           compania: draft.compania,
           cedula: draft.cedula,
           conduce: draft.conduce,
@@ -3656,7 +3711,9 @@
         dato('Recibidor', actor ? (actor.name || actor.username) : '') +
         dato('Chofer', chofer) + dato('Compañía', compania) + dato('Cédula', cedula) +
         dato('Cantidad', cargas.length + ' IDC · ' + facturas + (facturas === 1 ? ' factura' : ' facturas'))
-      : dato('Chofer', chofer) + dato('Compañía', compania) + dato('Cédula', cedula) +
+      : dato('Chofer', chofer) + dato('Viaje compartido', draft.compartido ? 'Sí' : 'No') +
+        dato('Conductor 2', draft.compartido ? nombrePropio(campo('liqChofer2', draft.chofer2)) : '-') +
+        dato('Compañía', compania) + dato('Cédula', cedula) +
         dato('Validador', validador) + dato('Conduce', conduce) + dato('Tipo de camión', tipo) +
         dato('Despachador', actor ? (actor.name || actor.username) : '') +
         dato('Cantidad', cargas.length + ' IDC · ' + facturas + (facturas === 1 ? ' factura' : ' facturas')) +
@@ -3754,6 +3811,8 @@
         '<td>' + esc(f.usuario) + '</td>' +
         '<td>' + esc(f.validador) + '</td>' +
         '<td>' + esc(f.chofer) + '</td>' +
+        '<td>' + (f.compartido ? 'Sí' : 'No') + '</td>' +
+        '<td>' + (f.compartido ? (esc(f.chofer2) || '-') : '-') + '</td>' +
         '<td>' + esc(f.compania) + '</td>' +
         '<td class="liq-print-nowrap">' + esc(f.cedula) + '</td>' +
         '<td class="liq-print-nowrap">' + esc(f.conduce) + '</td>' +
@@ -3768,9 +3827,9 @@
       : 'Registro de las facturas listadas según el filtro y el usuario seleccionado.';
     var tabla = recibo
       ? '<table><colgroup><col style="width:12%"><col style="width:8%"><col style="width:16%"><col style="width:14%"><col style="width:16%"><col style="width:14%"><col style="width:12%"><col style="width:8%"></colgroup><thead><tr><th>Fecha</th><th>Hora</th><th>IDC</th><th>Factura</th><th>Usuario</th><th>Chofer</th><th>Compañía</th><th>Cédula</th></tr></thead><tbody>' + filasHtml + '</tbody></table>'
-      : '<table><colgroup><col style="width:8%"><col style="width:5%"><col style="width:11%"><col style="width:10%"><col style="width:11%"><col style="width:8%"><col style="width:12%"><col style="width:11%"><col style="width:9%"><col style="width:6%"><col style="width:5%">' +
+      : '<table><colgroup><col style="width:7%"><col style="width:4%"><col style="width:9%"><col style="width:9%"><col style="width:8%"><col style="width:7%"><col style="width:10%"><col style="width:5%"><col style="width:10%"><col style="width:9%"><col style="width:8%"><col style="width:5%"><col style="width:5%">' +
         (hayComentarios ? '<col style="width:4%">' : '') +
-        '</colgroup><thead><tr><th>Fecha</th><th>Hora</th><th>IDC</th><th>Factura</th><th>Usuario</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th>' +
+        '</colgroup><thead><tr><th>Fecha</th><th>Hora</th><th>IDC</th><th>Factura</th><th>Usuario</th><th>Validador</th><th>Chofer</th><th>Compartido</th><th>Conductor 2</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th>' +
         (hayComentarios ? '<th>Comentarios</th>' : '') +
         '</tr></thead><tbody>' + filasHtml + '</tbody></table>';
     var html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>' + titulo + '</title>' +
@@ -3931,6 +3990,23 @@
       if (scanIdc) scanIdc.focus();
       return;
     }
+    if (act === 'compartido') {
+      var formViaje = btn.form || global.document.querySelector('form[data-form="despacho"]');
+      if (formViaje && formViaje.chofer2 && !formViaje.chofer2.disabled) draft.chofer2 = formViaje.chofer2.value.trim();
+      draft.compartido = !draft.compartido;
+      if (!draft.compartido) draft.chofer2 = '';
+      sincronizarCompartido();
+      var campo2 = global.document.getElementById('liqChofer2');
+      if (draft.compartido && campo2) campo2.focus();
+      return;
+    }
+    if (act === 'elegir-chofer2') {
+      var cedula2 = btn.getAttribute('data-cedula');
+      var nombre2 = btn.getAttribute('data-nombre');
+      var item2 = choferes.filter(function (c) { return c.cedula === cedula2 && c.nombre === nombre2; })[0];
+      if (item2) aplicarChofer2(item2.nombre);
+      return;
+    }
     if (act === 'abrir-idc') {
       var abierto = (state.despachos || []).filter(function (d) { return d.id === btn.getAttribute('data-id') && !d.deleted; })[0];
       if (!abierto) return;
@@ -3939,6 +4015,8 @@
       draft.facturas = facturasDe(abierto);
       draft.validador = abierto.validador || '';
       draft.chofer = abierto.chofer || '';
+      draft.compartido = !!abierto.compartido;
+      draft.chofer2 = abierto.compartido ? (abierto.chofer2 || '') : '';
       draft.compania = abierto.compania || '';
       draft.cedula = abierto.cedula || '';
       draft.conduce = abierto.conduce || '';
@@ -4174,23 +4252,73 @@
     }
   }
 
-  function pintarSugerencias() {
-    var box = global.document.getElementById('liqChoferList');
-    var input = global.document.getElementById('liqChofer');
+  function pintarSugerencias(segundo) {
+    var box = global.document.getElementById(segundo ? 'liqChofer2List' : 'liqChoferList');
+    var input = global.document.getElementById(segundo ? 'liqChofer2' : 'liqChofer');
     if (!box || !input) return;
     var q = fold(input.value);
     if (!q) {
       box.innerHTML = '';
       return;
     }
-    var hits = choferes.filter(function (c) { return fold(c.nombre).indexOf(q) >= 0; }).slice(0, 8);
+    var hits = choferes.filter(function (c) { return fold(c.nombre).indexOf(q) >= 0; });
+    hits.sort(function (a, b) {
+      var pa = fold(a.nombre).indexOf(q) === 0 ? 0 : 1;
+      var pb = fold(b.nombre).indexOf(q) === 0 ? 0 : 1;
+      return pa - pb;
+    });
+    hits = hits.slice(0, 8);
     var nombres = {};
     hits.forEach(function (c) { nombres[fold(c.nombre)] = (nombres[fold(c.nombre)] || 0) + 1; });
     box.innerHTML = hits.map(function (c) {
       var extra = esc(c.compania);
       if (nombres[fold(c.nombre)] > 1) extra += ' · ' + esc(c.cedula);
-      return '<button type="button" data-act="elegir-chofer" data-cedula="' + esc(c.cedula) + '"><strong>' + esc(c.nombre) + '</strong><small>' + extra + '</small></button>';
+      return '<button type="button" data-act="' + (segundo ? 'elegir-chofer2' : 'elegir-chofer') + '" data-cedula="' + esc(c.cedula) + '" data-nombre="' + esc(c.nombre) + '"><strong>' + esc(c.nombre) + '</strong><small>' + extra + '</small></button>';
     }).join('');
+  }
+
+  // Muestra, seleccionadas, las letras que faltan del nombre completo de un chofer ya registrado.
+  function completarNombre(el) {
+    var texto = el.value;
+    if (!texto || el.selectionStart !== texto.length || el.selectionEnd !== texto.length) return;
+    var q = fold(texto);
+    if (!q) return;
+    var hit = choferes.filter(function (c) { return fold(c.nombre).indexOf(q) === 0 && fold(c.nombre) !== q; })[0];
+    if (!hit) return;
+    // Los espacios al final del texto no cambian el prefijo; se conservan.
+    var base = String(hit.nombre);
+    var largo = texto.length;
+    if (base.length <= largo) return;
+    el.value = base;
+    try { el.setSelectionRange(largo, base.length); } catch (e) { /* sin selección */ }
+  }
+
+  function sincronizarCompartido() {
+    var boton = global.document.getElementById('liqCompartido');
+    var campo2 = global.document.getElementById('liqChofer2');
+    var lista2 = global.document.getElementById('liqChofer2List');
+    if (boton) {
+      boton.textContent = draft.compartido ? 'Sí' : 'No';
+      boton.setAttribute('aria-pressed', draft.compartido ? 'true' : 'false');
+      boton.classList.toggle('is-on', !!draft.compartido);
+    }
+    if (campo2) {
+      campo2.disabled = !draft.compartido;
+      campo2.required = !!draft.compartido;
+      campo2.value = draft.compartido ? (draft.chofer2 || '') : '';
+      campo2.placeholder = draft.compartido ? 'Escribe el nombre del segundo conductor' : 'Activa Viaje compartido para habilitarlo';
+    }
+    if (lista2) lista2.innerHTML = '';
+  }
+
+  function aplicarChofer2(nombre) {
+    draft.chofer2 = nombre;
+    var campo2 = global.document.getElementById('liqChofer2');
+    var lista2 = global.document.getElementById('liqChofer2List');
+    if (campo2) campo2.value = nombre;
+    if (lista2) lista2.innerHTML = '';
+    var sigue = global.document.getElementById('liqCompania');
+    if (sigue) sigue.focus();
   }
 
   function tomarRuta(form) {
@@ -4205,6 +4333,7 @@
     if (form.comentarios) draft.comentarios = form.comentarios.value.trim();
     var elegido = choferes.filter(function (c) { return fold(c.nombre) === fold(draft.chofer); });
     if (elegido.length === 1) draft.chofer = elegido[0].nombre;
+    if (form.chofer2) tomarChofer2(form);
   }
 
   function registrarFacturaEnter(valor, form) {
@@ -4261,6 +4390,12 @@
   function registrarDespachoUna(factura, form) {
     tomarRuta(form);
     var idc = idcListo(draft.idc);
+    if (draft.compartido && !draft.chofer2) {
+      draft.facturaPendiente = factura;
+      say('Escribe el nombre del 2.º conductor del viaje compartido. Luego presiona Enter en la factura.');
+      render();
+      return;
+    }
     if (!idc || !draft.validador || !draft.chofer || !draft.compania || !draft.cedula || !draft.conduce || !draft.tipoCamion) {
       draft.facturaPendiente = factura;
       say('Completa el IDC, el validador, el chofer, la compañía, la cédula, el conduce y el tipo de camión. Luego presiona Enter en la factura.');
@@ -4286,7 +4421,9 @@
       validador: draft.validador,
       conduce: draft.conduce,
       tipoCamion: draft.tipoCamion,
-      comentarios: draft.comentarios
+      comentarios: draft.comentarios,
+      compartido: !!draft.compartido,
+      chofer2: draft.compartido ? draft.chofer2 : ''
     };
     if (prev) {
       fijarRutaEnFacturas(prev);
@@ -4306,6 +4443,8 @@
       prev.conduce = draft.conduce;
       prev.tipoCamion = draft.tipoCamion;
       prev.comentarios = draft.comentarios;
+      prev.compartido = !!draft.compartido;
+      prev.chofer2 = draft.compartido ? draft.chofer2 : '';
       prev.estado = 'despachado';
       prev.updatedAt = marca;
       if (!prev.usuario) prev.usuario = user ? user.username : '';
@@ -4325,10 +4464,14 @@
           validador: draft.validador,
           conduce: draft.conduce,
           tipoCamion: draft.tipoCamion,
-          comentarios: draft.comentarios
+          comentarios: draft.comentarios,
+          compartido: !!draft.compartido,
+          chofer2: draft.compartido ? draft.chofer2 : ''
         }],
         validador: draft.validador,
         chofer: draft.chofer,
+        compartido: !!draft.compartido,
+        chofer2: draft.compartido ? draft.chofer2 : '',
         compania: draft.compania,
         cedula: draft.cedula,
         conduce: draft.conduce,
@@ -4371,6 +4514,16 @@
         agruparIdcs(el.value);
         return;
       }
+    }
+    if (el && el.id === 'liqChofer2' && ev.key === 'Enter') {
+      ev.preventDefault();
+      var primero2 = global.document.querySelector('#liqChofer2List [data-act="elegir-chofer2"]');
+      if (primero2) primero2.click();
+      else {
+        var sig = global.document.getElementById('liqCompania');
+        if (sig) sig.focus();
+      }
+      return;
     }
     if (el && el.id === 'liqChofer' && ev.key === 'Enter') {
       ev.preventDefault();
@@ -4481,6 +4634,10 @@
     liberarEscaneo();
   }
 
+  function escribiendoLetra(ev) {
+    return !!(ev && ev.type === 'input' && ev.inputType && ev.inputType.indexOf('insert') === 0);
+  }
+
   function onInput(ev) {
     var el = ev.target;
     if (!el) return;
@@ -4528,7 +4685,14 @@
           if (ced) ced.value = '';
         }
         pintarSugerencias();
+        if (escribiendoLetra(ev)) completarNombre(el);
       }
+      return;
+    }
+    if (el.name === 'chofer2') {
+      draft.chofer2 = el.value;
+      if (ev.type === 'input') pintarSugerencias(true);
+      if (escribiendoLetra(ev)) completarNombre(el);
       return;
     }
     if (el.name === 'compania') draft.compania = el.value;

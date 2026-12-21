@@ -177,6 +177,10 @@ body.liq-app {
 .liq-chips:not(:empty) { margin: 0 0 8px; }
 .liq-chip-grupo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--liq-line); border-radius: 12px; }
 .liq-chip-idc { font-size: .75rem; font-weight: 700; color: var(--liq-muted); }
+.liq-compartido { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0; font-weight: 700; }
+.liq-toggle { min-width: 4.2rem; border: 2px solid var(--liq-line); background: #fff; color: var(--liq-muted); border-radius: 999px; padding: 0.35rem 1rem; font-weight: 800; cursor: pointer; }
+.liq-toggle.is-on { background: #115e59; border-color: #115e59; color: #fff; }
+.liq-chofer2 input:disabled { background: #eef2f6; cursor: not-allowed; }
 .liq-chip[data-act] { cursor: pointer; }
 .liq-chip.is-on { box-shadow: 0 0 0 2px #115e59; }
 .liq-chip.is-wait {
@@ -451,20 +455,22 @@ body.liq-app.is-monitor .liq-monitor-box {
   overflow-wrap: normal;
   word-break: keep-all;
 }
-.liq-historial .liq-desp-cols { width: max(100%, 92rem); min-width: 92rem; }
-.liq-historial .liq-desp-cols col:nth-child(1) { width: 2.4%; }
-.liq-historial .liq-desp-cols col:nth-child(2) { width: 7.2%; }
-.liq-historial .liq-desp-cols col:nth-child(3) { width: 4.8%; }
-.liq-historial .liq-desp-cols col:nth-child(4) { width: 11.2%; }
-.liq-historial .liq-desp-cols col:nth-child(5) { width: 9.8%; }
-.liq-historial .liq-desp-cols col:nth-child(6) { width: 9.4%; }
-.liq-historial .liq-desp-cols col:nth-child(7) { width: 6.4%; }
-.liq-historial .liq-desp-cols col:nth-child(8) { width: 11.2%; }
-.liq-historial .liq-desp-cols col:nth-child(9) { width: 9.8%; }
-.liq-historial .liq-desp-cols col:nth-child(10) { width: 9.4%; }
-.liq-historial .liq-desp-cols col:nth-child(11) { width: 5.8%; }
-.liq-historial .liq-desp-cols col:nth-child(12) { width: 6.6%; }
-.liq-historial .liq-desp-cols col:nth-child(13) { width: 6%; }
+.liq-historial .liq-desp-cols { width: max(100%, 106rem); min-width: 106rem; }
+.liq-historial .liq-desp-cols col:nth-child(1) { width: 2.2%; }
+.liq-historial .liq-desp-cols col:nth-child(2) { width: 6.4%; }
+.liq-historial .liq-desp-cols col:nth-child(3) { width: 4.2%; }
+.liq-historial .liq-desp-cols col:nth-child(4) { width: 9.4%; }
+.liq-historial .liq-desp-cols col:nth-child(5) { width: 8.4%; }
+.liq-historial .liq-desp-cols col:nth-child(6) { width: 7.8%; }
+.liq-historial .liq-desp-cols col:nth-child(7) { width: 5.4%; }
+.liq-historial .liq-desp-cols col:nth-child(8) { width: 9.6%; }
+.liq-historial .liq-desp-cols col:nth-child(9) { width: 5%; }
+.liq-historial .liq-desp-cols col:nth-child(10) { width: 9.6%; }
+.liq-historial .liq-desp-cols col:nth-child(11) { width: 8.2%; }
+.liq-historial .liq-desp-cols col:nth-child(12) { width: 7.6%; }
+.liq-historial .liq-desp-cols col:nth-child(13) { width: 5%; }
+.liq-historial .liq-desp-cols col:nth-child(14) { width: 5.6%; }
+.liq-historial .liq-desp-cols col:nth-child(15) { width: 5.6%; }
 .liq-historial .liq-rec-cols { width: 100%; min-width: 52rem; }
 .liq-historial .liq-rec-cols col:nth-child(1) { width: 3.2%; }
 .liq-historial .liq-rec-cols col:nth-child(2) { width: 9.4%; }

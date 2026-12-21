@@ -3624,47 +3624,73 @@
     var actor = currentUser();
     var despRows = recibo ? filasDespacho() : [];
     var filas = cargas.map(function (c) {
+      var titulo = '<div class="idc"><span>' + esc(c.idc) + '</span><span>' + c.facturas.length + (c.facturas.length === 1 ? ' factura' : ' facturas') + '</span></div>';
       if (recibo) {
-        var detalle = c.facturas.map(function (f) {
+        var detalle = c.facturas.map(function (f, i) {
           var d = despRows.filter(function (r) { return r.factura === f; })[0];
-          if (!d) return '<tr><td>' + esc(f) + '</td><td colspan="5">Despacho aún no registrado</td></tr>';
-          return '<tr><td>' + esc(f) + '</td>' +
-            '<td>' + esc((d.fecha + ' ' + d.hora).trim()) + '</td>' +
+          if (!d) return '<tr><td class="c">' + (i + 1) + '</td><td class="n">' + esc(f) + '</td><td colspan="6" class="mut">Despacho aún no registrado</td></tr>';
+          return '<tr><td class="c">' + (i + 1) + '</td>' +
+            '<td class="n">' + esc(f) + '</td>' +
+            '<td class="n">' + esc(d.fecha) + '</td>' +
+            '<td class="n">' + esc(d.hora) + '</td>' +
             '<td>' + esc(d.usuario) + '</td>' +
             '<td>' + esc(d.validador) + '</td>' +
-            '<td>' + esc(d.conduce) + '</td>' +
+            '<td class="n">' + esc(d.conduce) + '</td>' +
             '<td>' + esc(d.tipoCamion) + '</td></tr>';
         }).join('');
-        return '<section><h2>' + esc(c.idc) + '</h2><table><thead><tr><th>Factura</th><th>Despachada</th><th>Despachador</th><th>Validador</th><th>Conduce</th><th>Tipo de camión</th></tr></thead><tbody>' +
-          (detalle || '<tr><td colspan="6">Sin facturas</td></tr>') + '</tbody></table></section>';
+        return '<section>' + titulo + '<table><colgroup><col style="width:5%"><col style="width:15%"><col style="width:10%"><col style="width:7%"><col style="width:17%"><col style="width:17%"><col style="width:11%"><col style="width:18%"></colgroup>' +
+          '<thead><tr><th class="c">#</th><th>Factura</th><th>Fecha desp.</th><th>Hora</th><th>Despachador</th><th>Validador</th><th>Conduce</th><th>Tipo de camión</th></tr></thead><tbody>' +
+          (detalle || '<tr><td colspan="8" class="mut">Sin facturas</td></tr>') + '</tbody></table></section>';
       }
-      var lista = c.facturas.length ? c.facturas.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') : '<li>Sin facturas</li>';
-      return '<section><h2>' + esc(c.idc) + '</h2><ul>' + lista + '</ul></section>';
+      var lista = c.facturas.length ? c.facturas.map(function (f, i) {
+        return '<li><b>' + (i + 1) + '.</b> ' + esc(f) + '</li>';
+      }).join('') : '<li class="mut">Sin facturas</li>';
+      return '<section>' + titulo + '<ul class="lista">' + lista + '</ul></section>';
     }).join('');
-    var html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Constancia ' + esc(chofer) + '</title><style>' +
-      'body{font-family:Segoe UI,sans-serif;color:#142033;margin:24px}h1{font-size:20px;margin:0}p{margin:4px 0}' +
-      'h2{font-size:15px;margin:16px 0 6px}ul{margin:0;padding-left:18px}li{margin:2px 0}' +
-      'table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #d7dee8;padding:4px 6px;text-align:left}th{background:#f1f5f9}' +
-      '.caja{border:1px solid #d7dee8;border-radius:12px;padding:12px 14px;margin-top:12px}' +
-      '.firmas{display:flex;gap:24px;margin-top:36px}.firmas div{flex:1;border-top:1px solid #142033;padding-top:6px;font-size:13px}' +
-      '@media print{body{margin:12px}}' +
-      '</style></head><body>' +
-      '<p>Almacén Central 001</p><h1>' + (recibo ? 'Constancia de recepción' : 'Constancia de despacho') + '</h1>' +
-      '<p>' + (ultima ? 'Recepción registrada · ' : 'Acuse de la pantalla registrada · ') + esc(momento.fecha) + ' ' + esc(momento.hora) + '</p>' +
-      '<div class="caja">' +
-      (recibo && cargas.length ? '<p><strong>' + (cargas.length > 1 ? 'IDC' : 'ID de carga') + ':</strong> ' + esc(cargas.map(function (c) { return c.idc; }).join(', ')) + '</p>' +
-        '<p><strong>Recibido:</strong> ' + esc(momento.fecha) + ' ' + esc(momento.hora) + (actor ? ' · ' + esc(actor.name || actor.username) : '') + '</p>' : '') +
-      '<p><strong>Chofer:</strong> ' + esc(chofer) + '</p>' +
-      '<p><strong>Compañía:</strong> ' + esc(compania) + '</p>' +
-      '<p><strong>Cédula:</strong> ' + esc(cedula) + '</p>' +
-      (recibo ? '' : '<p><strong>Validador:</strong> ' + esc(validador) + '</p>' +
-      '<p><strong>Conduce:</strong> ' + esc(conduce) + '</p>' +
-      '<p><strong>Tipo de camión:</strong> ' + esc(tipo) + '</p>' +
-      (comentarios ? '<p><strong>Comentarios:</strong> ' + esc(comentarios) + '</p>' : '')) +
-      '<p><strong>Cantidad:</strong> ' + cargas.length + ' IDC · ' + facturas + ' facturas</p></div>' +
+    var dato = function (rotulo, valor) {
+      return '<div class="dato"><span>' + rotulo + '</span><strong>' + (esc(valor) || '—') + '</strong></div>';
+    };
+    var datos = recibo
+      ? dato(cargas.length > 1 ? 'IDC' : 'ID de carga', cargas.map(function (c) { return c.idc; }).join(', ')) +
+        dato('Recibido', (momento.fecha + ' ' + momento.hora).trim()) +
+        dato('Recibidor', actor ? (actor.name || actor.username) : '') +
+        dato('Chofer', chofer) + dato('Compañía', compania) + dato('Cédula', cedula) +
+        dato('Cantidad', cargas.length + ' IDC · ' + facturas + (facturas === 1 ? ' factura' : ' facturas'))
+      : dato('Chofer', chofer) + dato('Compañía', compania) + dato('Cédula', cedula) +
+        dato('Validador', validador) + dato('Conduce', conduce) + dato('Tipo de camión', tipo) +
+        dato('Despachador', actor ? (actor.name || actor.username) : '') +
+        dato('Cantidad', cargas.length + ' IDC · ' + facturas + (facturas === 1 ? ' factura' : ' facturas')) +
+        (comentarios ? '<div class="dato ancho"><span>Comentarios</span><strong>' + esc(comentarios) + '</strong></div>' : '');
+    var estilo =
+      '*{box-sizing:border-box}body{font-family:"Segoe UI",Arial,sans-serif;color:#142033;margin:0;padding:22px;font-size:12px}' +
+      '.cab{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #115e59;padding-bottom:10px}' +
+      '.cab p{margin:0;font-size:11px;color:#51627a;text-transform:uppercase;letter-spacing:.06em}' +
+      '.cab h1{margin:2px 0 0;font-size:22px}.cab .cuando{text-align:right;font-size:12px;color:#142033;text-transform:none;letter-spacing:0}' +
+      '.datos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}' +
+      '.dato{border:1px solid #d7dee8;border-radius:8px;padding:7px 10px;background:#f8fafc}' +
+      '.dato.ancho{grid-column:1/-1}.dato span{display:block;font-size:10px;color:#51627a;text-transform:uppercase;letter-spacing:.05em}' +
+      '.dato strong{display:block;margin-top:2px;font-size:13px;overflow-wrap:anywhere}' +
+      'section{margin-top:16px;break-inside:avoid}' +
+      '.idc{display:flex;justify-content:space-between;background:#115e59;color:#fff;padding:6px 10px;border-radius:8px 8px 0 0;font-weight:700;font-size:13px}' +
+      '.idc span:last-child{font-weight:500;font-size:12px}' +
+      'table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px}' +
+      'th,td{border:1px solid #d7dee8;padding:5px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere}' +
+      'th{background:#eef3f8;font-size:10px;text-transform:uppercase;letter-spacing:.03em}' +
+      'tbody tr:nth-child(even){background:#f8fafc}td.n{white-space:nowrap}td.c,th.c{text-align:center}' +
+      '.mut{color:#51627a;font-style:italic}' +
+      '.lista{list-style:none;margin:0;padding:8px 10px;border:1px solid #d7dee8;border-top:0;columns:3;column-gap:16px;font-size:12px}' +
+      '.lista li{padding:2px 0;white-space:nowrap}.lista b{display:inline-block;min-width:22px;color:#51627a}' +
+      '.firmas{display:flex;gap:40px;margin-top:44px;break-inside:avoid}' +
+      '.firmas div{flex:1;border-top:1px solid #142033;padding-top:6px;font-size:12px;text-align:center}' +
+      '.pie{margin-top:16px;font-size:10px;color:#51627a;text-align:center}' +
+      '@page{size:portrait;margin:10mm}@media print{body{padding:0}tr{break-inside:avoid}thead{display:table-header-group}}';
+    var html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Constancia ' + esc(chofer) + '</title><style>' + estilo + '</style></head><body>' +
+      '<div class="cab"><div><p>Almacén Central 001</p><h1>' + (recibo ? 'Constancia de recepción' : 'Constancia de despacho') + '</h1></div>' +
+      '<div class="cuando"><p>' + (ultima ? 'Recepción registrada' : 'Acuse de la pantalla') + '</p><strong>' + esc(momento.fecha) + ' ' + esc(momento.hora) + '</strong></div></div>' +
+      '<div class="datos">' + datos + '</div>' +
       filas +
-      '<div class="firmas"><div>' + (recibo ? 'Recibidor' : 'Despachador') + (actor ? ' · ' + esc(actor.username) : '') + '</div><div>Chofer · ' + esc(chofer) + '</div></div>' +
-      '<p>Conserve este juego de acuse junto a la ruta.</p></body></html>';
+      '<div class="firmas"><div>' + (recibo ? 'Recibidor' : 'Despachador') + (actor ? ' · ' + esc(actor.name || actor.username) : '') + '</div><div>Chofer · ' + esc(chofer) + '</div></div>' +
+      '<p class="pie">Conserve este juego de acuse junto a la ruta.</p></body></html>';
     var ventana = global.open('', 'constancia-despacho');
     if (!ventana) {
       say('Permite las ventanas emergentes para imprimir la constancia.');

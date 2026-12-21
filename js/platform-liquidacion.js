@@ -3750,37 +3750,25 @@
     }
     var momento = ultima ? { fecha: ultima.fecha, hora: ultima.hora } : ahoraLocal();
     var actor = currentUser();
-    var despRows = recibo ? filasDespacho() : [];
+    var despRows = filasDespacho();
+    var nombreActor = actor ? (actor.name || actor.username || '') : '';
     var anchoRec = '<colgroup><col><col><col><col><col><col></colgroup>';
     var filas = cargas.map(function (c) {
       var titulo = '<div class="idc"><span>' + esc(c.idc) + '</span><span>' + c.facturas.length + (c.facturas.length === 1 ? ' factura' : ' facturas') + '</span></div>';
-      if (recibo) {
-        var detalle = c.facturas.map(function (f, i) {
-          var d = despRows.filter(function (r) { return r.factura === f; })[0];
-          if (!d) return '<tr><td class="c">' + (i + 1) + '</td><td class="n">' + esc(f) + '</td><td colspan="4" class="mut">Despacho aún no registrado</td></tr>';
-          return '<tr><td class="c">' + (i + 1) + '</td>' +
-            '<td class="n">' + esc(f) + '</td>' +
-            '<td class="n">' + esc(d.fecha) + '</td>' +
-            '<td class="n">' + esc(d.hora) + '</td>' +
-            '<td>' + esc(d.usuario) + '</td>' +
-            '<td class="n">' + esc(d.conduce) + '</td></tr>';
-        }).join('');
-        return '<section>' + titulo + '<table class="t-rec">' + anchoRec +
-          '<thead><tr><th class="c">#</th><th>Factura</th><th>Desp. fecha</th><th>Hora</th><th>Despachador</th><th>Conduce</th></tr></thead><tbody>' +
-          (detalle || '<tr><td colspan="6" class="mut">Sin facturas</td></tr>') + '</tbody></table></section>';
-      }
-      var filasDesp = '';
-      for (var k = 0; k < c.facturas.length; k += 3) {
-        filasDesp += '<tr>';
-        for (var j = 0; j < 3; j++) {
-          var f3 = c.facturas[k + j];
-          filasDesp += f3 ? '<td class="c">' + (k + j + 1) + '</td><td class="n">' + esc(f3) + '</td>' : '<td class="c"></td><td></td>';
-        }
-        filasDesp += '</tr>';
-      }
-      return '<section>' + titulo + '<table class="tres"><colgroup><col><col><col><col><col><col></colgroup>' +
-        '<thead><tr><th class="c">#</th><th>Factura</th><th class="c">#</th><th>Factura</th><th class="c">#</th><th>Factura</th></tr></thead><tbody>' +
-        (filasDesp || '<tr><td colspan="6" class="mut">Sin facturas</td></tr>') + '</tbody></table></section>';
+      var detalle = c.facturas.map(function (f, i) {
+        var d = despRows.filter(function (r) { return r.factura === f; })[0];
+        if (!d && !recibo) d = { fecha: momento.fecha, hora: momento.hora, usuario: nombreActor, conduce: conduce };
+        if (!d) return '<tr><td class="c">' + (i + 1) + '</td><td class="n">' + esc(f) + '</td><td colspan="4" class="mut">Despacho aún no registrado</td></tr>';
+        return '<tr><td class="c">' + (i + 1) + '</td>' +
+          '<td class="n">' + esc(f) + '</td>' +
+          '<td class="n">' + esc(d.fecha) + '</td>' +
+          '<td class="n">' + esc(d.hora) + '</td>' +
+          '<td>' + esc(d.usuario) + '</td>' +
+          '<td class="n">' + esc(d.conduce) + '</td></tr>';
+      }).join('');
+      return '<section>' + titulo + '<table class="t-rec">' + anchoRec +
+        '<thead><tr><th class="c">#</th><th>Factura</th><th>Desp. fecha</th><th>Hora</th><th>Despachador</th><th>Conduce</th></tr></thead><tbody>' +
+        (detalle || '<tr><td colspan="6" class="mut">Sin facturas</td></tr>') + '</tbody></table></section>';
     }).join('');
     var linea = function (rotulo, valor) {
       return '<p class="linea"><b>' + rotulo + ':</b> ' + (esc(valor) || '—') + '</p>';
@@ -3795,7 +3783,7 @@
         (comentarios ? linea('Comentarios', comentarios) : '') +
         linea('Cantidad', cargas.length + ' IDC · ' + facturas + (facturas === 1 ? ' factura' : ' facturas'));
     var baseCss = String(global.location.href || '').replace(/[^/]*$/, '');
-    var html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Constancia ' + esc(chofer) + '</title><link rel="stylesheet" href="' + esc(baseCss) + 'css/liquidacion-constancia.css?v=1"></head><body>' +
+    var html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Constancia ' + esc(chofer) + '</title><link rel="stylesheet" href="' + esc(baseCss) + 'css/liquidacion-constancia.css?v=2"></head><body>' +
       '<p class="marca">Almacén Central 001</p><h1>' + (recibo ? 'Constancia de recepción' : 'Constancia de despacho') + '</h1>' +
       '<p class="linea">' + (ultima ? 'Recepción registrada' : (recibo ? 'Acuse de recepción' : 'Acuse de despacho')) + ' · ' + esc(momento.fecha) + ' ' + esc(momento.hora) + '</p>' +
       datos +

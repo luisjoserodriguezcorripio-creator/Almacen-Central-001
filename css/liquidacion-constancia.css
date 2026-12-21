@@ -22,19 +22,14 @@ th { background: #eef3f8; font-size: 10px; text-transform: uppercase; letter-spa
 tbody tr:nth-child(even) { background: #f8fafc; }
 td.n { white-space: nowrap; }
 td.c, th.c { text-align: center; }
-table.tres td { font-size: 13px; }
 .mut { color: #51627a; font-style: italic; }
-/* Recepción: #, Factura, Desp. fecha, Hora, Despachador, Conduce */
+/* Despacho y recepción: #, Factura, Desp. fecha, Hora, Despachador, Conduce */
 table.t-rec col:nth-child(1) { width: 6%; }
 table.t-rec col:nth-child(2) { width: 20%; }
 table.t-rec col:nth-child(3) { width: 16%; }
 table.t-rec col:nth-child(4) { width: 10%; }
 table.t-rec col:nth-child(5) { width: 26%; }
 table.t-rec col:nth-child(6) { width: 22%; }
-/* Despacho: tres pares # / Factura por fila */
-table.tres col:nth-child(odd) { width: 6%; }
-table.tres col:nth-child(2), table.tres col:nth-child(4) { width: 27%; }
-table.tres col:nth-child(6) { width: 28%; }
 .firmas { display: flex; gap: 40px; margin-top: 44px; break-inside: avoid; }
 .firmas div { flex: 1; border-top: 1px solid #142033; padding-top: 6px; font-size: 12px; text-align: center; }
 .pie { margin-top: 16px; font-size: 10px; color: #51627a; text-align: center; }

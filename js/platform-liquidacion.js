@@ -1198,6 +1198,7 @@
     return '<section class="liq-franja liq-historial">' +
       '<h2>' + titulo + '</h2>' +
       '<p class="liq-lead">' + texto + ' Cantidad: <strong id="liqDespCount">0</strong>.</p>' +
+      (view.soloNotas ? '<div class="liq-actions"><button type="button" class="liq-mini" data-act="imprimir-registro">Imprimir constancia</button></div>' : '') +
       ((view.soloDespachadas || view.soloRecibidas)
         ? '<div class="liq-desp-usuarios" id="liqDespUsuarios" aria-label="' + (view.soloRecibidas ? 'Facturas recibidas por usuario' : 'Facturas registradas por usuario') + '"></div>' +
           '<div class="liq-actions"><button type="button" class="liq-mini" data-act="historial-completo">Ver histórico completo</button><button type="button" class="liq-mini is-muted" data-act="historial-ambos">' + (view.soloRecibidas ? 'Ver todos los usuarios' : 'Ver ambos usuarios') + '</button><button type="button" class="liq-mini" data-act="imprimir-registro">Imprimir constancia</button></div>'
@@ -1234,7 +1235,7 @@
       '<p class="liq-msg" id="liqMsg"></p>' +
       '<label>Nombre del chofer<input name="chofer" id="liqChofer" value="' + esc(draft.chofer) + '" autocomplete="off" placeholder="Se completa solo o escríbelo"></label>' +
       '<label>Observaciones<textarea name="comentario" id="liqComentario" rows="3" placeholder="Escribe tus observaciones" required></textarea></label>' +
-      '<div class="liq-actions"><button type="submit">Registrar</button></div></form>' +
+      '<div class="liq-actions"><button type="submit">Registrar</button><button type="button" class="is-ghost" data-act="imprimir-constancia">' + (view.ultimaNota && view.ultimaNota.length && !draft.facturas.length ? 'Imprimir constancia de la última nota' : 'Imprimir constancia') + '</button></div></form>' +
       seccionHistorial();
   }
 
@@ -3592,6 +3593,7 @@
       var marcaNota = nowIso();
       var momentoNota = ahoraLocal();
       var archivadas = 0;
+      var registradasAhora = [];
       grupo.forEach(function (factura) {
         if (notaDeFactura(factura)) return;
         var rutaNota = rutaDeFactura(factura);
@@ -3611,6 +3613,7 @@
         };
         state.notas.push(nota);
         publicarOperacion('notas', nota);
+        registradasAhora.push(factura);
         archivadas += 1;
       });
       if (!archivadas) {
@@ -3618,6 +3621,7 @@
         render();
         return;
       }
+      view.ultimaNota = registradasAhora;
       audit('nota', archivadas + ' facturas · ' + choferNota);
       view.monitorSucio = true;
       view.notSucio = true;
@@ -3783,7 +3787,7 @@
         (comentarios ? linea('Comentarios', comentarios) : '') +
         linea('Cantidad', cargas.length + ' IDC · ' + facturas + (facturas === 1 ? ' factura' : ' facturas'));
     var baseCss = String(global.location.href || '').replace(/[^/]*$/, '');
-    var html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Constancia ' + esc(chofer) + '</title><link rel="stylesheet" href="' + esc(baseCss) + 'css/liquidacion-constancia.css?v=2"></head><body>' +
+    var html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Constancia ' + esc(chofer) + '</title><link rel="stylesheet" href="' + esc(baseCss) + 'css/liquidacion-constancia.css?v=3"></head><body>' +
       '<p class="marca">Almacén Central 001</p><h1>' + (recibo ? 'Constancia de recepción' : 'Constancia de despacho') + '</h1>' +
       '<p class="linea">' + (ultima ? 'Recepción registrada' : (recibo ? 'Acuse de recepción' : 'Acuse de despacho')) + ' · ' + esc(momento.fecha) + ' ' + esc(momento.hora) + '</p>' +
       datos +
@@ -3814,20 +3818,122 @@
     global.setTimeout(imprimir, 2500);
   }
 
+  function lineaConstancia(rotulo, valor) {
+    return '<p class="linea"><b>' + rotulo + ':</b> ' + (esc(valor) || '—') + '</p>';
+  }
+
+  function unicosDe(filas, clave) {
+    var visto = {};
+    var salida = [];
+    filas.forEach(function (r) {
+      var v = String(r[clave] || '').trim();
+      if (v && !visto[v]) {
+        visto[v] = true;
+        salida.push(v);
+      }
+    });
+    return salida;
+  }
+
+  // Constancia impresa de una lista de registros (despacho, recepción o nota de crédito) en el formato
+  // de la Opción 2: cada IDC con título grande y su tabla numerada.
+  // opciones: { tipo, filas, quien, rango, busqueda, titulo, acuse }
+  function imprimirRegistros(op) {
+    var tipo = op.tipo;
+    var filas = op.filas;
+    var momento = ahoraLocal();
+    var actor = currentUser();
+    var nombreActor = actor ? (actor.name || actor.username || '') : '';
+    var hayComentarios = tipo === 'despacho' && filas.some(function (f) { return String(f.comentarios || '').trim(); });
+    var columnas;
+    var clase;
+    if (tipo === 'nota') {
+      columnas = ['#', 'Factura', 'Fecha', 'Hora', 'Registrado por', 'Observaciones'];
+      clase = 't-h2-nota';
+    } else if (tipo === 'recibo') {
+      columnas = ['#', 'Factura', 'Fecha', 'Hora', 'Recibidor'];
+      clase = 't-h2-rec';
+    } else {
+      columnas = ['#', 'Factura', 'Fecha', 'Hora', 'Despachador', 'Validador', 'Conduce', 'Camión'];
+      clase = 't-h2-desp';
+      if (hayComentarios) {
+        columnas.push('Comentarios');
+        clase += ' t-h2-desp-c';
+      }
+    }
+    var grupos = [];
+    var porIdc = {};
+    filas.forEach(function (f) {
+      var clave = f.idc || '';
+      if (!porIdc[clave]) {
+        porIdc[clave] = { idc: clave || 'IDC sin definir', filas: [] };
+        grupos.push(porIdc[clave]);
+      }
+      porIdc[clave].filas.push(f);
+    });
+    var secciones = grupos.map(function (g) {
+      var titulo = '<div class="idc"><span>' + esc(g.idc) + '</span><span>' + g.filas.length + (g.filas.length === 1 ? ' factura' : ' facturas') + '</span></div>';
+      var choferes = unicosDe(g.filas, 'chofer').join(' / ');
+      var companias = unicosDe(g.filas, 'compania').join(' / ');
+      var cedulas = unicosDe(g.filas, 'cedula').join(' / ');
+      var info = '<p class="linea"><b>Chofer:</b> ' + (esc(choferes) || '—') + ' &nbsp;·&nbsp; <b>Compañía:</b> ' + (esc(companias) || '—') + ' &nbsp;·&nbsp; <b>Cédula:</b> ' + (esc(cedulas) || '—') + '</p>';
+      if (tipo !== 'nota') {
+        var comp = g.filas.filter(function (f) { return f.compartido; });
+        info += lineaConstancia('Viaje compartido', comp.length ? 'Sí · Conductor 2: ' + (unicosDe(comp, 'chofer2').join(' / ') || '—') : 'No');
+      }
+      var cuerpo = g.filas.map(function (f, i) {
+        var celdas = '<td class="c">' + (i + 1) + '</td>' +
+          '<td class="n">' + esc(f.factura) + '</td>' +
+          '<td class="n">' + esc(f.fecha) + '</td>' +
+          '<td class="n">' + esc(f.hora) + '</td>' +
+          '<td>' + esc(f.usuario) + '</td>';
+        if (tipo === 'nota') celdas += '<td>' + esc(f.comentarios) + '</td>';
+        else if (tipo === 'despacho') {
+          celdas += '<td>' + esc(f.validador) + '</td><td class="n">' + esc(f.conduce) + '</td><td>' + esc(f.tipoCamion) + '</td>';
+          if (hayComentarios) celdas += '<td>' + esc(f.comentarios) + '</td>';
+        }
+        return '<tr>' + celdas + '</tr>';
+      }).join('');
+      var cabeza = columnas.map(function (c, i) { return '<th' + (i === 0 ? ' class="c"' : '') + '>' + esc(c) + '</th>'; }).join('');
+      var cols = columnas.map(function () { return '<col>'; }).join('');
+      return '<section>' + titulo + info + '<table class="' + clase + '"><colgroup>' + cols + '</colgroup><thead><tr>' + cabeza + '</tr></thead><tbody>' + cuerpo + '</tbody></table></section>';
+    }).join('');
+    var rol = tipo === 'nota' ? 'Notas de crédito' : (tipo === 'recibo' ? 'Recibidor' : 'Despachador');
+    var base = String(global.location.href || '').replace(/[^/]*$/, '');
+    var html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>' + esc(op.titulo) + '</title>' +
+      '<link rel="stylesheet" href="' + esc(base) + 'css/liquidacion-constancia.css?v=3"></head><body>' +
+      '<p class="marca">Almacén Central 001</p><h1>' + esc(op.titulo) + '</h1>' +
+      '<p class="linea">' + esc(op.acuse || 'Registro impreso') + ' · ' + esc(momento.fecha) + ' ' + esc(momento.hora) + '</p>' +
+      (op.quien ? lineaConstancia('Usuario de la lista', op.quien) : '') +
+      (op.rango ? lineaConstancia('Rango', op.rango) : '') +
+      (op.busqueda ? lineaConstancia('Búsqueda', op.busqueda) : '') +
+      lineaConstancia('Cantidad', grupos.length + (grupos.length === 1 ? ' IDC' : ' IDC') + ' · ' + filas.length + (filas.length === 1 ? ' factura' : ' facturas')) +
+      secciones +
+      '<div class="firmas"><div>' + rol + (nombreActor ? ' · ' + esc(nombreActor) : '') + '</div><div>Recibido / supervisión</div></div>' +
+      '<p class="pie">Conserve este registro como constancia de las facturas impresas.</p></body></html>';
+    var ventana = global.open('', 'constancia-registro');
+    if (!ventana) {
+      say('Permite las ventanas emergentes para imprimir la constancia.');
+      pintarFacturas();
+      return;
+    }
+    escribirEImprimir(ventana, html);
+  }
+
   function imprimirRegistroHistorial() {
-    var recibo = !!view.soloRecibidas;
+    var tipo = view.soloNotas ? 'nota' : (view.soloRecibidas ? 'recibo' : 'despacho');
     var filas = (view.visibles || []).slice();
-    if (recibo) {
+    if (tipo !== 'despacho') {
       filas = filas.filter(function (f) { return view.marcadas && view.marcadas[f.factura]; });
     }
     if (!filas.length) {
-      say(recibo ? 'Selecciona las facturas recibidas que quieres imprimir.' : 'No hay facturas visibles para imprimir la constancia.');
+      say(tipo === 'nota' ? 'Selecciona las notas de crédito que quieres imprimir.' : (tipo === 'recibo' ? 'Selecciona las facturas recibidas que quieres imprimir.' : 'No hay facturas visibles para imprimir la constancia.'));
       pintarFacturas();
       return;
     }
     var desde = view.desde || '';
     var hasta = view.hasta || '';
-    var quien = recibo ? 'Todos los usuarios' : 'Ambos usuarios';
+    var quien = tipo === 'despacho' ? 'Ambos usuarios' : 'Todos los usuarios';
     if (view.filtroDespUsuario) {
       var hallado = filas.filter(function (f) {
         return fold(f.usuario) === fold(view.filtroDespUsuario) || fold(f.usuarioClave || '') === fold(view.filtroDespUsuario);
@@ -3840,70 +3946,56 @@
     else if (hasta) rango = 'Hasta ' + fechaVisible(hasta);
     else if (view.historialCompleto) rango = 'Histórico completo';
     else rango = 'Historial vigente';
-    var hayComentarios = !recibo && filas.some(function (f) { return String(f.comentarios || '').trim(); });
-    var momento = ahoraLocal();
-    var actor = currentUser();
-    var filasHtml = filas.map(function (f) {
-      if (recibo) {
-        return '<tr>' +
-          '<td class="liq-print-nowrap">' + esc(f.fecha) + '</td>' +
-          '<td class="liq-print-nowrap">' + esc(f.hora) + '</td>' +
-          '<td class="liq-print-nowrap">' + esc(f.idc) + '</td>' +
-          '<td class="liq-print-nowrap">' + esc(f.factura) + '</td>' +
-          '<td>' + esc(f.usuario) + '</td>' +
-          '<td>' + esc(f.chofer) + '</td>' +
-          '<td>' + (f.compartido ? 'Sí' : 'No') + '</td>' +
-          '<td>' + (f.compartido ? (esc(f.chofer2) || '-') : '-') + '</td>' +
-          '<td>' + esc(f.compania) + '</td>' +
-          '<td class="liq-print-nowrap">' + esc(f.cedula) + '</td>' +
-          '</tr>';
-      }
-      return '<tr>' +
-        '<td class="liq-print-nowrap">' + esc(f.fecha) + '</td>' +
-        '<td class="liq-print-nowrap">' + esc(f.hora) + '</td>' +
-        '<td class="liq-print-nowrap">' + esc(f.idc) + '</td>' +
-        '<td class="liq-print-nowrap">' + esc(f.factura) + '</td>' +
-        '<td>' + esc(f.usuario) + '</td>' +
-        '<td>' + esc(f.validador) + '</td>' +
-        '<td>' + esc(f.chofer) + '</td>' +
-        '<td>' + (f.compartido ? 'Sí' : 'No') + '</td>' +
-        '<td>' + (f.compartido ? (esc(f.chofer2) || '-') : '-') + '</td>' +
-        '<td>' + esc(f.compania) + '</td>' +
-        '<td class="liq-print-nowrap">' + esc(f.cedula) + '</td>' +
-        '<td class="liq-print-nowrap">' + esc(f.conduce) + '</td>' +
-        '<td class="liq-print-nowrap">' + esc(f.tipoCamion) + '</td>' +
-        (hayComentarios ? '<td>' + esc(f.comentarios) + '</td>' : '') +
-        '</tr>';
-    }).join('');
-    var base = String(global.location.href || '').replace(/[^/]*$/, '');
-    var titulo = recibo ? 'Constancia de facturas recibidas' : 'Constancia de facturas despachadas';
-    var nota = recibo
-      ? 'Registro de las facturas recibidas que quedaron seleccionadas.'
-      : 'Registro de las facturas listadas según el filtro y el usuario seleccionado.';
-    var tabla = recibo
-      ? '<table class="t-h-rec"><thead><tr><th>Fecha</th><th>Hora</th><th>IDC</th><th>Factura</th><th>Usuario</th><th>Chofer</th><th>Compartido</th><th>Conductor 2</th><th>Compañía</th><th>Cédula</th></tr></thead><tbody>' + filasHtml + '</tbody></table>'
-      : '<table class="' + (hayComentarios ? 't-h-desp t-h-desp-c' : 't-h-desp') + '"><thead><tr><th>Fecha</th><th>Hora</th><th>IDC</th><th>Factura</th><th>Usuario</th><th>Validador</th><th>Chofer</th><th>Compartido</th><th>Conductor 2</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th>' +
-        (hayComentarios ? '<th>Comentarios</th>' : '') +
-        '</tr></thead><tbody>' + filasHtml + '</tbody></table>';
-    var html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>' + titulo + '</title>' +
-      '<link rel="stylesheet" href="' + esc(base) + 'css/liquidacion-print.css?v=2"></head><body>' +
-      '<p>Almacén Central 001</p><h1>' + titulo + '</h1>' +
-      '<p>' + nota + '</p>' +
-      '<div class="caja"><p><strong>Usuario de la lista:</strong> ' + esc(quien) + '</p>' +
-      '<p><strong>Rango:</strong> ' + esc(rango) + '</p>' +
-      (view.q ? '<p><strong>Búsqueda:</strong> ' + esc(view.q) + '</p>' : '') +
-      '<p><strong>Cantidad:</strong> ' + filas.length + ' facturas</p>' +
-      '<p><strong>Impreso:</strong> ' + esc(momento.fecha) + ' ' + esc(momento.hora) + (actor ? ' · ' + esc(actor.name || actor.username) : '') + '</p></div>' +
-      tabla +
-      '<div class="firmas"><div>' + (recibo ? 'Recibidor' : 'Despachador') + (actor ? ' · ' + esc(actor.name || actor.username) : '') + '</div><div>Recibido / supervisión</div></div>' +
-      '<p>Conserve este registro como constancia de las facturas impresas.</p></body></html>';
-    var ventana = global.open('', 'constancia-registro');
-    if (!ventana) {
-      say('Permite las ventanas emergentes para imprimir la constancia.');
+    imprimirRegistros({
+      tipo: tipo,
+      filas: filas,
+      quien: quien,
+      rango: rango,
+      busqueda: view.q || '',
+      titulo: tipo === 'nota' ? 'Constancia de notas de crédito' : (tipo === 'recibo' ? 'Constancia de facturas recibidas' : 'Constancia de facturas despachadas'),
+      acuse: tipo === 'despacho' ? 'Registro de las facturas listadas según el filtro y el usuario' : 'Registro de las facturas seleccionadas'
+    });
+  }
+
+  // Constancia de las notas de crédito en captura o, si no hay, de la última tanda registrada.
+  function imprimirConstanciaNotas() {
+    var lista = (draft.facturas || []).slice();
+    var guardadas = !lista.length;
+    if (guardadas) lista = (view.ultimaNota || []).slice();
+    if (!lista.length) {
+      say('Escanea al menos una factura o registra una nota para imprimir la constancia.');
       pintarFacturas();
       return;
     }
-    escribirEImprimir(ventana, html);
+    var formChofer = global.document.getElementById('liqChofer');
+    var formComentario = global.document.getElementById('liqComentario');
+    var chofer = nombrePropio(formChofer ? formChofer.value : '') || nombrePropio(draft.chofer || '');
+    var comentario = formComentario ? String(formComentario.value || '').trim() : '';
+    var momento = ahoraLocal();
+    var actor = currentUser();
+    var registradas = {};
+    filasNotas().forEach(function (r) { registradas[r.factura] = r; });
+    var filas = lista.map(function (factura) {
+      if (registradas[factura]) return registradas[factura];
+      var ruta = rutaDeFactura(factura);
+      return {
+        factura: factura,
+        idc: ruta.idc ? normIdc(ruta.idc) : '',
+        chofer: chofer || nombrePropio(ruta.chofer || ''),
+        compania: ruta.compania || draft.compania || '',
+        cedula: ruta.cedula || draft.cedula || '',
+        comentarios: comentario,
+        fecha: momento.fecha,
+        hora: momento.hora,
+        usuario: actor ? (actor.name || actor.username) : ''
+      };
+    });
+    imprimirRegistros({
+      tipo: 'nota',
+      filas: filas,
+      titulo: 'Constancia de nota de crédito',
+      acuse: guardadas ? 'Notas registradas' : 'Acuse de notas de crédito'
+    });
   }
 
   function onClick(ev) {
@@ -3911,7 +4003,8 @@
     if (!btn || !app.contains(btn)) return;
     var act = btn.getAttribute('data-act');
     if (act === 'imprimir-constancia') {
-      imprimirConstancia();
+      if (esNotas()) imprimirConstanciaNotas();
+      else imprimirConstancia();
       return;
     }
     if (act === 'imprimir-registro') {

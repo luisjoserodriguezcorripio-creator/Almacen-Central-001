@@ -39,3 +39,32 @@ table.t-rec col:nth-child(6) { width: 22%; }
   tr { break-inside: avoid; }
   thead { display: table-header-group; }
 }
+/* Constancia de listados (historial): despacho, recepción y notas de crédito */
+table.t-h2-rec col:nth-child(1) { width: 6%; }
+table.t-h2-rec col:nth-child(2) { width: 26%; }
+table.t-h2-rec col:nth-child(3) { width: 20%; }
+table.t-h2-rec col:nth-child(4) { width: 12%; }
+table.t-h2-rec col:nth-child(5) { width: 36%; }
+table.t-h2-nota col:nth-child(1) { width: 5%; }
+table.t-h2-nota col:nth-child(2) { width: 17%; }
+table.t-h2-nota col:nth-child(3) { width: 11%; }
+table.t-h2-nota col:nth-child(4) { width: 7%; }
+table.t-h2-nota col:nth-child(5) { width: 20%; }
+table.t-h2-nota col:nth-child(6) { width: 40%; }
+table.t-h2-desp col:nth-child(1) { width: 5%; }
+table.t-h2-desp col:nth-child(2) { width: 17%; }
+table.t-h2-desp col:nth-child(3) { width: 12%; }
+table.t-h2-desp col:nth-child(4) { width: 8%; }
+table.t-h2-desp col:nth-child(5) { width: 20%; }
+table.t-h2-desp col:nth-child(6) { width: 14%; }
+table.t-h2-desp col:nth-child(7) { width: 12%; }
+table.t-h2-desp col:nth-child(8) { width: 12%; }
+table.t-h2-desp-c col:nth-child(1) { width: 4%; }
+table.t-h2-desp-c col:nth-child(2) { width: 15%; }
+table.t-h2-desp-c col:nth-child(3) { width: 11%; }
+table.t-h2-desp-c col:nth-child(4) { width: 7%; }
+table.t-h2-desp-c col:nth-child(5) { width: 16%; }
+table.t-h2-desp-c col:nth-child(6) { width: 12%; }
+table.t-h2-desp-c col:nth-child(7) { width: 10%; }
+table.t-h2-desp-c col:nth-child(8) { width: 9%; }
+table.t-h2-desp-c col:nth-child(9) { width: 16%; }

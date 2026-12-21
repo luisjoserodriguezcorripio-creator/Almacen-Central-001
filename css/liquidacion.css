@@ -175,6 +175,8 @@ body.liq-app {
 }
 .liq-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .liq-chips:not(:empty) { margin: 0 0 8px; }
+.liq-chip-grupo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--liq-line); border-radius: 12px; }
+.liq-chip-idc { font-size: .75rem; font-weight: 700; color: var(--liq-muted); }
 .liq-chip[data-act] { cursor: pointer; }
 .liq-chip.is-on { box-shadow: 0 0 0 2px #115e59; }
 .liq-chip.is-wait {

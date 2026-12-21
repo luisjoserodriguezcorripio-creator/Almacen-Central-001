@@ -1029,6 +1029,7 @@
     draft.cargas = [];
     draft.idcActivo = '';
     draft.facturas = [];
+    draft.idcFactura = {};
     draft.idc = esRecibidor() ? '' : PREFIJO_IDC;
     draft.facturaPendiente = '';
     draft.validador = '';
@@ -1092,11 +1093,9 @@
     view.soloNotas = false;
     prepararDia();
     draft.idc = idcListo(draft.idc);
-    var chips = draft.facturas.map(function (f) {
-      return '<span class="liq-chip">' + esc(f) + ' <button type="button" class="liq-mini is-ghost" data-act="quitar-factura" data-factura="' + esc(f) + '">×</button></span>';
-    }).join('');
+    var chips = chipsRecibo();
     return topbar('Recibidor') +
-      '<p class="liq-lead">Escanea cada factura. Si ya está despachada, el IDC y el chofer se completan solos. Si el despacho aún no está registrado, escríbelos y recibe igual.</p>' +
+      '<p class="liq-lead">Escanea cada factura. Si ya está despachada, el IDC y el chofer se completan solos. Si el chofer trae varios IDC, escanea todas sus facturas: quedan en un solo registro. Si el despacho aún no está registrado, escribe el IDC y recibe igual.</p>' +
       '<form class="liq-form" data-form="recibo">' +
       '<label>Factura<input name="scan" id="liqScan" class="liq-scan" autocomplete="off" placeholder="Escanea la siguiente factura" value="' + esc(draft.facturaPendiente || '') + '"></label>' +
       '<div class="liq-chips" id="liqChips">' + chips + '</div>' +
@@ -2289,7 +2288,7 @@
     if (comp) comp.value = draft.compania || '';
     if (ced) ced.value = draft.cedula || '';
     if (!box) return;
-    box.innerHTML = draft.facturas.map(chipFactura).join('');
+    box.innerHTML = esRecibidor() ? chipsRecibo() : draft.facturas.map(chipFactura).join('');
   }
 
   function esNotas() {
@@ -2685,6 +2684,33 @@
     return rolActivo() === 'recibidor';
   }
 
+  // Un mismo chofer puede traer varios IDC: cada factura guarda el suyo.
+  function idcDeRecibo(factura) {
+    var mapa = draft.idcFactura || {};
+    return mapa[factura] || idcListo(draft.idc) || '';
+  }
+
+  function gruposRecibo(facturas, idcDefecto) {
+    var orden = [];
+    var grupos = {};
+    (facturas || []).forEach(function (f) {
+      var idc = (draft.idcFactura && draft.idcFactura[f]) || idcDefecto || '';
+      if (!grupos[idc]) {
+        grupos[idc] = { idc: idc, facturas: [] };
+        orden.push(idc);
+      }
+      grupos[idc].facturas.push(f);
+    });
+    return orden.map(function (k) { return grupos[k]; });
+  }
+
+  function chipsRecibo() {
+    return gruposRecibo(draft.facturas, idcListo(draft.idc)).map(function (g) {
+      var etiqueta = g.idc ? '<span class="liq-chip-idc">' + esc(g.idc) + '</span>' : '';
+      return '<span class="liq-chip-grupo">' + etiqueta + g.facturas.map(chipFactura).join('') + '</span>';
+    }).join('');
+  }
+
   function recibosVivosDe(factura) {
     factura = normFactura(factura);
     return (state.recibos || []).filter(function (r) {
@@ -2753,8 +2779,8 @@
     var completadas = 0;
     var agregadas = 0;
     var repetidas = 0;
-    var ajenas = 0;
     var sinDespacho = 0;
+    var otrosChoferes = [];
     if (!esRecibidor() && !idcListo(draft.idc)) {
       say('Primero escribe los dígitos del ID de carga. Las facturas entran en ese IDC.');
       return;
@@ -2766,16 +2792,19 @@
         var ruta = rutaDeFactura(factura);
         var desp = ruta.despacho;
         var idcFactura = ruta.idc ? normIdc(ruta.idc) : '';
-        if (draft.idc && idcFactura && normIdc(draft.idc) !== idcFactura) {
-          ajenas += 1;
-          return;
-        }
         if (draft.facturas.indexOf(factura) >= 0 || facturaOcupada(factura)) {
           repetidas += 1;
           return;
         }
         if (recibosIncompletosDe(factura).length) completadas += 1;
-        if (!draft.idc && idcFactura) draft.idc = idcFactura;
+        if (!draft.idcFactura) draft.idcFactura = {};
+        if (idcFactura) {
+          draft.idcFactura[factura] = idcFactura;
+          draft.idc = idcFactura;
+        } else if (idcListo(draft.idc)) {
+          draft.idcFactura[factura] = idcListo(draft.idc);
+        }
+        if (draft.chofer && ruta.chofer && !mismoChofer(ruta.chofer, draft.chofer)) otrosChoferes.push(nombrePropio(ruta.chofer));
         if (!draft.chofer && ruta.chofer) draft.chofer = ruta.chofer;
         if (!draft.compania && ruta.compania) draft.compania = ruta.compania;
         if (!draft.cedula && ruta.cedula) draft.cedula = ruta.cedula;
@@ -2791,9 +2820,8 @@
       draft.facturas.push(factura);
       agregadas += 1;
     });
-    if (esRecibidor() && !agregadas && (ajenas || repetidas)) {
-      if (ajenas) say('Esa factura no pertenece al IDC ' + normIdc(draft.idc) + '.');
-      else say('Esta factura ya ha sido registrada.');
+    if (esRecibidor() && !agregadas && repetidas) {
+      say('Esta factura ya ha sido registrada.');
       return;
     }
     if (repetidas && !esRecibidor()) say('Esta factura ya ha sido registrada.');
@@ -2803,12 +2831,17 @@
       } else if (sinDespacho) {
         say('Factura registrada. Puedes recibirla aunque el despacho aún no esté.', true);
       } else {
+        var idcActual = idcListo(draft.idc);
         var juego = despachoDelIdc(draft.idc);
-        var total = juego ? facturasDe(juego).length : draft.facturas.length;
-        var faltan = total - draft.facturas.length;
+        var enIdc = draft.facturas.filter(function (f) { return idcDeRecibo(f) === idcActual; }).length;
+        var total = juego ? facturasDe(juego).length : enIdc;
+        var faltan = total - enIdc;
         var base = agregadas > 1 ? 'Facturas registradas.' : 'Factura registrada.';
-        say(faltan ? base + ' Faltan ' + faltan + ' factura(s) de este IDC.' : base, true);
+        say(faltan ? base + ' Faltan ' + faltan + ' factura(s) del ' + idcActual + '.' : base, true);
       }
+      var cantIdc = gruposRecibo(draft.facturas, idcListo(draft.idc)).length;
+      if (cantIdc > 1) view.msg += ' Este registro lleva ' + cantIdc + ' IDC del mismo chofer.';
+      if (otrosChoferes.length) view.msg += ' Ojo: salió despachada con otro chofer (' + otrosChoferes[0] + '); revisa que sea el mismo.';
       if (completadas) {
         view.msg += completadas > 1
           ? ' ' + completadas + ' venían de la carga masiva sin chofer ni hora; esta recepción las completa con todos los datos.'
@@ -2956,7 +2989,7 @@
       render();
       return;
     }
-    if (!idcListo(draft.idc) || !draft.chofer || !draft.compania || !draft.cedula) {
+    if (draft.facturas.some(function (f) { return !idcDeRecibo(f); }) || !draft.chofer || !draft.compania || !draft.cedula) {
       say('Completa el IDC, el chofer, la compañía y la cédula para recibir.');
       render();
       return;
@@ -2982,8 +3015,9 @@
         reemplazadas[factura] = (reemplazadas[factura] || []).concat(previo.id);
       });
     });
+    var grupos = gruposRecibo(draft.facturas, draft.idc);
     view.ultimaRecepcion = {
-      idc: normIdc(draft.idc),
+      cargas: grupos,
       chofer: draft.chofer,
       compania: draft.compania,
       cedula: draft.cedula,
@@ -2992,10 +3026,12 @@
       usuario: user ? user.username : '',
       facturas: draft.facturas.slice()
     };
+    var idcsRecibo = {};
+    draft.facturas.forEach(function (factura) { idcsRecibo[factura] = idcDeRecibo(factura); });
     draft.facturas.forEach(function (factura) {
       var recibo = {
         id: uid('r'),
-        idc: normIdc(draft.idc),
+        idc: normIdc(idcsRecibo[factura]),
         factura: factura,
         chofer: draft.chofer,
         compania: draft.compania,
@@ -3010,14 +3046,14 @@
       state.recibos.push(recibo);
       publicarOperacion('recibos', recibo);
     });
-    audit('recibo', normIdc(draft.idc) + ' · ' + draft.chofer + ' · ' + draft.facturas.join(', '));
+    audit('recibo', grupos.map(function (g) { return normIdc(g.idc); }).join(' + ') + ' · ' + draft.chofer + ' · ' + draft.facturas.join(', '));
     var guardadas = draft.facturas.slice();
     vaciarCaptura();
     view.recienRecibo = {};
     guardadas.forEach(function (factura) { view.recienRecibo[factura] = true; });
     say(guardadas.length === 1
       ? 'Factura ' + guardadas[0] + ' recibida y guardada.'
-      : guardadas.length + ' facturas recibidas y guardadas: ' + guardadas.join(', ') + '.', true);
+      : guardadas.length + ' facturas recibidas y guardadas' + (grupos.length > 1 ? ' de ' + grupos.length + ' IDC en un solo registro' : '') + ': ' + guardadas.join(', ') + '.', true);
     view.verHistorial = true;
     commit();
   }
@@ -3560,13 +3596,14 @@
       var factsRecibo = (draft.facturas || []).slice();
       if (!factsRecibo.length && view.ultimaRecepcion) {
         ultima = view.ultimaRecepcion;
-        idcRecibo = ultima.idc;
         factsRecibo = (ultima.facturas || []).slice();
         chofer = nombrePropio(ultima.chofer);
         compania = ultima.compania;
         cedula = ultima.cedula;
+        cargas = (ultima.cargas || []).map(function (g) { return { idc: g.idc, facturas: g.facturas.slice() }; });
+      } else {
+        cargas = gruposRecibo(factsRecibo, idcListo(idcRecibo)).map(function (g) { return { idc: g.idc || 'IDC sin definir', facturas: g.facturas }; });
       }
-      cargas = idcRecibo ? [{ idc: idcRecibo, facturas: factsRecibo }] : [];
     }
     var validador = campo('liqValidador', draft.validador);
     var conduce = campo('liqConduce', draft.conduce);
@@ -3615,7 +3652,7 @@
       '<p>Almacén Central 001</p><h1>' + (recibo ? 'Constancia de recepción' : 'Constancia de despacho') + '</h1>' +
       '<p>' + (ultima ? 'Recepción registrada · ' : 'Acuse de la pantalla registrada · ') + esc(momento.fecha) + ' ' + esc(momento.hora) + '</p>' +
       '<div class="caja">' +
-      (recibo && cargas.length ? '<p><strong>ID de carga:</strong> ' + esc(cargas[0].idc) + '</p>' +
+      (recibo && cargas.length ? '<p><strong>' + (cargas.length > 1 ? 'IDC' : 'ID de carga') + ':</strong> ' + esc(cargas.map(function (c) { return c.idc; }).join(', ')) + '</p>' +
         '<p><strong>Recibido:</strong> ' + esc(momento.fecha) + ' ' + esc(momento.hora) + (actor ? ' · ' + esc(actor.name || actor.username) : '') + '</p>' : '') +
       '<p><strong>Chofer:</strong> ' + esc(chofer) + '</p>' +
       '<p><strong>Compañía:</strong> ' + esc(compania) + '</p>' +
@@ -3829,6 +3866,7 @@
     if (act === 'quitar-factura') {
       var factura = btn.getAttribute('data-factura');
       draft.facturas = draft.facturas.filter(function (f) { return f !== factura; });
+      if (draft.idcFactura) delete draft.idcFactura[factura];
       var cargaFactura = cargaDe(draft.idcActivo);
       if (cargaFactura) cargaFactura.facturas = draft.facturas;
       if (esRecibidor() && !draft.facturas.length) {
@@ -4436,6 +4474,13 @@
       if (tomandoNota) return;
       if (esRecibidor()) {
         draft.idc = el.value;
+        var idcEscrito = idcListo(el.value);
+        if (idcEscrito) {
+          if (!draft.idcFactura) draft.idcFactura = {};
+          draft.facturas.forEach(function (f) {
+            if (!draft.idcFactura[f]) draft.idcFactura[f] = idcEscrito;
+          });
+        }
         return;
       }
       fijarPrefijoIdc(el);

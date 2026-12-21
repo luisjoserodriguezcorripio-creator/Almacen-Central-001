@@ -2048,6 +2048,49 @@
     return n;
   }
 
+  // Quita del historial de despacho solo las facturas marcadas (un registro puede traer varias).
+  function borrarDespachosSeleccionados() {
+    var marcadas = {};
+    facturasMarcadasVisibles().forEach(function (f) { marcadas[f.factura] = true; });
+    var ahora = nowIso();
+    var quitadas = {};
+    (state.despachos || []).forEach(function (d) {
+      if (!d || d.deleted || d.estado !== 'despachado') return;
+      var items = d.facturas || [];
+      var numeroDe = function (item) { return normFactura(typeof item === 'string' ? item : item && item.numero); };
+      var afectadas = items.filter(function (item) { return marcadas[numeroDe(item)]; });
+      if (!afectadas.length) return;
+      var dia = diaDeRegistro(d);
+      afectadas.forEach(function (item) { quitadas[numeroDe(item)] = true; });
+      if (afectadas.length === items.length) {
+        d.deleted = true;
+        d.updatedAt = ahora;
+        publicarOperacion('despachos', d);
+        return;
+      }
+      if (!d.fecha && items[0] && typeof items[0] === 'object' && items[0].fecha) d.fecha = items[0].fecha;
+      d.facturas = items.filter(function (item) { return !marcadas[numeroDe(item)]; });
+      d.updatedAt = ahora;
+      if (diaDeRegistro(d) !== dia) d.fecha = fechaVisible(dia.slice(6, 8) + '/' + dia.slice(4, 6) + '/' + dia.slice(0, 4));
+      publicarOperacion('despachos', d);
+      var marca = {};
+      afectadas.forEach(function (item) {
+        var num = numeroDe(item);
+        marca[num] = null;
+        if (indice.despacho) delete indice.despacho[num];
+      });
+      encolar(PATH + '/indice/despacho', marca, true);
+    });
+    var n = Object.keys(quitadas).length;
+    if (n) {
+      invalidarMapaDespacho();
+      view.despSucio = true;
+      view.monitorSucio = true;
+      Object.keys(quitadas).forEach(function (fac) { if (view.marcadas) delete view.marcadas[fac]; });
+    }
+    return n;
+  }
+
   function borrarFacturas(soloMarcadas) {
     view.monitorSucio = true;
     var ahora = nowIso();
@@ -4079,14 +4122,14 @@
         return;
       }
       if (!global.confirm('¿Quieres eliminar las facturas seleccionadas?')) return;
-      var quitadas = view.soloRecibidas ? borrarRecibosSeleccionados() : borrarFacturas(true);
+      var quitadas = view.soloRecibidas ? borrarRecibosSeleccionados() : (view.soloDespachadas ? borrarDespachosSeleccionados() : borrarFacturas(true));
       if (!quitadas) {
-        say('No hay facturación cargada para borrar.');
+        say(view.soloDespachadas ? 'No se encontró el despacho de esas facturas.' : 'No hay facturación cargada para borrar.');
         render();
         return;
       }
       audit('excel', 'Facturas seleccionadas borradas · ' + quitadas);
-      say(view.soloRecibidas
+      say(view.soloRecibidas || view.soloDespachadas
         ? 'Facturas seleccionadas borradas. ' + quitadas + ' factura(s).'
         : 'Facturas seleccionadas borradas. ' + quitadas + ' factura(s). El historial de despacho y recepción sigue guardado.', true);
       commit();

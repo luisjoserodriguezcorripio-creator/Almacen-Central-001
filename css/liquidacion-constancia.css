@@ -1,0 +1,46 @@
+/* Constancia impresa de despacho y recepción (Opción 2: IDC grande + tabla por IDC). */
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #142033; margin: 0; padding: 24px; font-size: 13px; }
+.marca { font-family: Georgia, "Times New Roman", serif; font-size: 12px; margin: 0; }
+h1 { font-family: Georgia, "Times New Roman", serif; font-size: 26px; margin: 4px 0 8px; }
+.linea { margin: 5px 0; font-size: 13px; }
+.linea b { font-family: Georgia, "Times New Roman", serif; }
+section { margin-top: 6px; break-inside: avoid; }
+.idc {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 3px solid #142033;
+  margin: 18px 0 6px;
+  padding-bottom: 3px;
+}
+.idc span:first-child { font-family: Georgia, "Times New Roman", serif; font-size: 28px; font-weight: 800; }
+.idc span:last-child { font-size: 12px; color: #51627a; font-weight: 600; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+th, td { border: 1px solid #c5d0dc; padding: 5px 7px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+th { background: #eef3f8; font-size: 10px; text-transform: uppercase; letter-spacing: .03em; }
+tbody tr:nth-child(even) { background: #f8fafc; }
+td.n { white-space: nowrap; }
+td.c, th.c { text-align: center; }
+table.tres td { font-size: 13px; }
+.mut { color: #51627a; font-style: italic; }
+/* Recepción: #, Factura, Desp. fecha, Hora, Despachador, Conduce */
+table.t-rec col:nth-child(1) { width: 6%; }
+table.t-rec col:nth-child(2) { width: 20%; }
+table.t-rec col:nth-child(3) { width: 16%; }
+table.t-rec col:nth-child(4) { width: 10%; }
+table.t-rec col:nth-child(5) { width: 26%; }
+table.t-rec col:nth-child(6) { width: 22%; }
+/* Despacho: tres pares # / Factura por fila */
+table.tres col:nth-child(odd) { width: 6%; }
+table.tres col:nth-child(2), table.tres col:nth-child(4) { width: 27%; }
+table.tres col:nth-child(6) { width: 28%; }
+.firmas { display: flex; gap: 40px; margin-top: 44px; break-inside: avoid; }
+.firmas div { flex: 1; border-top: 1px solid #142033; padding-top: 6px; font-size: 12px; text-align: center; }
+.pie { margin-top: 16px; font-size: 10px; color: #51627a; text-align: center; }
+@page { size: portrait; margin: 10mm; }
+@media print {
+  body { padding: 0; }
+  tr { break-inside: avoid; }
+  thead { display: table-header-group; }
+}

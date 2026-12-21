@@ -36,6 +36,31 @@ thead { display: table-header-group; }
   padding-top: 6px;
   font-size: 12px;
 }
+/* Anchos por columna (no se pueden poner en línea por la política CSP). */
+table.t-h-rec th:nth-child(1) { width: 9%; }
+table.t-h-rec th:nth-child(2) { width: 6%; }
+table.t-h-rec th:nth-child(3) { width: 12%; }
+table.t-h-rec th:nth-child(4) { width: 11%; }
+table.t-h-rec th:nth-child(5) { width: 11%; }
+table.t-h-rec th:nth-child(6) { width: 13%; }
+table.t-h-rec th:nth-child(7) { width: 7%; }
+table.t-h-rec th:nth-child(8) { width: 13%; }
+table.t-h-rec th:nth-child(9) { width: 11%; }
+table.t-h-rec th:nth-child(10) { width: 7%; }
+table.t-h-desp th:nth-child(1) { width: 7%; }
+table.t-h-desp th:nth-child(2) { width: 4%; }
+table.t-h-desp th:nth-child(3) { width: 9%; }
+table.t-h-desp th:nth-child(4) { width: 9%; }
+table.t-h-desp th:nth-child(5) { width: 8%; }
+table.t-h-desp th:nth-child(6) { width: 7%; }
+table.t-h-desp th:nth-child(7) { width: 10%; }
+table.t-h-desp th:nth-child(8) { width: 5%; }
+table.t-h-desp th:nth-child(9) { width: 10%; }
+table.t-h-desp th:nth-child(10) { width: 9%; }
+table.t-h-desp th:nth-child(11) { width: 8%; }
+table.t-h-desp th:nth-child(12) { width: 5%; }
+table.t-h-desp th:nth-child(13) { width: 5%; }
+table.t-h-desp-c th:nth-child(14) { width: 4%; }
 @page { size: landscape; margin: 10mm; }
 @media print {
   body { margin: 0; }

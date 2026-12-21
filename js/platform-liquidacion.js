@@ -1105,7 +1105,7 @@
       '<div class="liq-suggest" id="liqChoferList"></div>' +
       '<label>Compañía transportista<input name="compania" id="liqCompania" value="' + esc(draft.compania) + '" autocomplete="off" placeholder="Se completa sola o escríbela"></label>' +
       '<label>Cédula<input name="cedula" id="liqCedula" value="' + esc(draft.cedula) + '" autocomplete="off" placeholder="Se completa sola o escríbela"></label>' +
-      '<div class="liq-actions"><button type="submit">Registrar recepción</button><button type="button" class="is-ghost" data-act="imprimir-constancia">Imprimir constancia</button></div>' +
+      '<div class="liq-actions"><button type="submit">Registrar recepción</button><button type="button" class="is-ghost" data-act="imprimir-constancia">' + (view.ultimaRecepcion && !draft.facturas.length ? 'Imprimir constancia de la última recepción' : 'Imprimir constancia') + '</button></div>' +
       '<p class="liq-msg" id="liqMsg"></p>' +
       '</form>' +
       seccionHistorial();
@@ -2366,6 +2366,15 @@
   function agruparRecibo(valor) {
     var partes = partirFacturas(valor);
     if (!partes.length) return;
+    var inputPrevio = global.document.getElementById('liqScan');
+    var faltaDia = partes.some(function (p) {
+      var f = normFactura(p);
+      return f && indice.recibo && indice.recibo[f] && !recibosVivosDe(f).length;
+    });
+    if (faltaDia && inputPrevio && !tomandoNota) {
+      tomarEscaneoRecibo(inputPrevio);
+      return;
+    }
     scanPendiente = '';
     agregarFacturas(partes.join('\n'));
     var input = global.document.getElementById('liqScan');
@@ -2676,13 +2685,30 @@
     return rolActivo() === 'recibidor';
   }
 
+  function recibosVivosDe(factura) {
+    factura = normFactura(factura);
+    return (state.recibos || []).filter(function (r) {
+      return r && !r.deleted && normFactura(r.factura) === factura;
+    });
+  }
+
+  // Un recibo de carga masiva trae solo factura, IDC y fecha: sin hora ni chofer.
+  function reciboCompleto(r) {
+    return !!(String(r.hora || '').trim() || String(r.chofer || '').trim());
+  }
+
+  function recibosIncompletosDe(factura) {
+    var vivos = recibosVivosDe(factura);
+    if (!vivos.length || vivos.some(reciboCompleto)) return [];
+    return vivos;
+  }
+
   function facturaOcupada(factura) {
     factura = normFactura(factura);
     if (esRecibidor()) {
-      if (indice.recibo && indice.recibo[factura]) return true;
-      return (state.recibos || []).some(function (r) {
-        return !r.deleted && normFactura(r.factura) === factura;
-      });
+      var vivos = recibosVivosDe(factura);
+      if (vivos.length) return vivos.some(reciboCompleto);
+      return !!(indice.recibo && indice.recibo[factura]);
     }
     if (indice.despacho && indice.despacho[factura]) return true;
     return (state.despachos || []).some(function (d) {
@@ -2706,8 +2732,25 @@
     return Promise.all(dias.map(function (dia) { return pullDia(bridge, dia, true); }));
   }
 
+  function asegurarRecibos(facturas) {
+    var bridge = global.PlatformFirebaseBridge;
+    var vistos = {};
+    var dias = [];
+    (facturas || []).forEach(function (factura) {
+      factura = normFactura(factura);
+      if (!factura || recibosVivosDe(factura).length) return;
+      var dia = indice.recibo && indice.recibo[factura];
+      if (!dia || vistos[dia]) return;
+      vistos[dia] = true;
+      dias.push(dia);
+    });
+    if (!dias.length || !bridge || !bridge.pull) return Promise.resolve();
+    return Promise.all(dias.map(function (dia) { return pullDia(bridge, dia, true); }));
+  }
+
   function agregarFacturas(texto) {
     var partes = String(texto || '').split(/[\r\n,;]+/);
+    var completadas = 0;
     var agregadas = 0;
     var repetidas = 0;
     var ajenas = 0;
@@ -2731,6 +2774,7 @@
           repetidas += 1;
           return;
         }
+        if (recibosIncompletosDe(factura).length) completadas += 1;
         if (!draft.idc && idcFactura) draft.idc = idcFactura;
         if (!draft.chofer && ruta.chofer) draft.chofer = ruta.chofer;
         if (!draft.compania && ruta.compania) draft.compania = ruta.compania;
@@ -2764,6 +2808,11 @@
         var faltan = total - draft.facturas.length;
         var base = agregadas > 1 ? 'Facturas registradas.' : 'Factura registrada.';
         say(faltan ? base + ' Faltan ' + faltan + ' factura(s) de este IDC.' : base, true);
+      }
+      if (completadas) {
+        view.msg += completadas > 1
+          ? ' ' + completadas + ' venían de la carga masiva sin chofer ni hora; esta recepción las completa con todos los datos.'
+          : ' Venía de la carga masiva sin chofer ni hora; esta recepción la completa con todos los datos.';
       }
     } else if (agregadas === 1) say('Factura ingresada en el IDC ' + normIdc(draft.idc) + '.', true);
     else if (agregadas) say(agregadas + ' facturas ingresadas en el IDC ' + normIdc(draft.idc) + '.', true);
@@ -2924,6 +2973,25 @@
     view.monitorSucio = true;
     var user = currentUser();
     var momento = ahoraLocal();
+    var reemplazadas = {};
+    draft.facturas.forEach(function (factura) {
+      recibosIncompletosDe(factura).forEach(function (previo) {
+        previo.deleted = true;
+        previo.updatedAt = nowIso();
+        encolar(PATH + '/dias/' + diaDeRegistro(previo) + '/recibos/' + previo.id, null);
+        reemplazadas[factura] = (reemplazadas[factura] || []).concat(previo.id);
+      });
+    });
+    view.ultimaRecepcion = {
+      idc: normIdc(draft.idc),
+      chofer: draft.chofer,
+      compania: draft.compania,
+      cedula: draft.cedula,
+      fecha: momento.fecha,
+      hora: momento.hora,
+      usuario: user ? user.username : '',
+      facturas: draft.facturas.slice()
+    };
     draft.facturas.forEach(function (factura) {
       var recibo = {
         id: uid('r'),
@@ -2938,6 +3006,7 @@
         at: nowIso(),
         updatedAt: nowIso()
       };
+      if (reemplazadas[factura]) recibo.reemplaza = reemplazadas[factura];
       state.recibos.push(recibo);
       publicarOperacion('recibos', recibo);
     });
@@ -3485,9 +3554,18 @@
     var compania = campo('liqCompania', draft.compania);
     var cedula = campo('liqCedula', draft.cedula);
     var recibo = esRecibidor();
+    var ultima = null;
     if (recibo) {
       var idcRecibo = normIdc(campo('liqIdc', draft.idc));
       var factsRecibo = (draft.facturas || []).slice();
+      if (!factsRecibo.length && view.ultimaRecepcion) {
+        ultima = view.ultimaRecepcion;
+        idcRecibo = ultima.idc;
+        factsRecibo = (ultima.facturas || []).slice();
+        chofer = nombrePropio(ultima.chofer);
+        compania = ultima.compania;
+        cedula = ultima.cedula;
+      }
       cargas = idcRecibo ? [{ idc: idcRecibo, facturas: factsRecibo }] : [];
     }
     var validador = campo('liqValidador', draft.validador);
@@ -3505,22 +3583,41 @@
       pintarFacturas();
       return;
     }
-    var momento = ahoraLocal();
+    var momento = ultima ? { fecha: ultima.fecha, hora: ultima.hora } : ahoraLocal();
     var actor = currentUser();
+    var despRows = recibo ? filasDespacho() : [];
     var filas = cargas.map(function (c) {
+      if (recibo) {
+        var detalle = c.facturas.map(function (f) {
+          var d = despRows.filter(function (r) { return r.factura === f; })[0];
+          if (!d) return '<tr><td>' + esc(f) + '</td><td colspan="5">Despacho aún no registrado</td></tr>';
+          return '<tr><td>' + esc(f) + '</td>' +
+            '<td>' + esc((d.fecha + ' ' + d.hora).trim()) + '</td>' +
+            '<td>' + esc(d.usuario) + '</td>' +
+            '<td>' + esc(d.validador) + '</td>' +
+            '<td>' + esc(d.conduce) + '</td>' +
+            '<td>' + esc(d.tipoCamion) + '</td></tr>';
+        }).join('');
+        return '<section><h2>' + esc(c.idc) + '</h2><table><thead><tr><th>Factura</th><th>Despachada</th><th>Despachador</th><th>Validador</th><th>Conduce</th><th>Tipo de camión</th></tr></thead><tbody>' +
+          (detalle || '<tr><td colspan="6">Sin facturas</td></tr>') + '</tbody></table></section>';
+      }
       var lista = c.facturas.length ? c.facturas.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') : '<li>Sin facturas</li>';
       return '<section><h2>' + esc(c.idc) + '</h2><ul>' + lista + '</ul></section>';
     }).join('');
     var html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Constancia ' + esc(chofer) + '</title><style>' +
       'body{font-family:Segoe UI,sans-serif;color:#142033;margin:24px}h1{font-size:20px;margin:0}p{margin:4px 0}' +
       'h2{font-size:15px;margin:16px 0 6px}ul{margin:0;padding-left:18px}li{margin:2px 0}' +
+      'table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #d7dee8;padding:4px 6px;text-align:left}th{background:#f1f5f9}' +
       '.caja{border:1px solid #d7dee8;border-radius:12px;padding:12px 14px;margin-top:12px}' +
       '.firmas{display:flex;gap:24px;margin-top:36px}.firmas div{flex:1;border-top:1px solid #142033;padding-top:6px;font-size:13px}' +
       '@media print{body{margin:12px}}' +
       '</style></head><body>' +
       '<p>Almacén Central 001</p><h1>' + (recibo ? 'Constancia de recepción' : 'Constancia de despacho') + '</h1>' +
-      '<p>Acuse de la pantalla registrada · ' + esc(momento.fecha) + ' ' + esc(momento.hora) + '</p>' +
-      '<div class="caja"><p><strong>Chofer:</strong> ' + esc(chofer) + '</p>' +
+      '<p>' + (ultima ? 'Recepción registrada · ' : 'Acuse de la pantalla registrada · ') + esc(momento.fecha) + ' ' + esc(momento.hora) + '</p>' +
+      '<div class="caja">' +
+      (recibo && cargas.length ? '<p><strong>ID de carga:</strong> ' + esc(cargas[0].idc) + '</p>' +
+        '<p><strong>Recibido:</strong> ' + esc(momento.fecha) + ' ' + esc(momento.hora) + (actor ? ' · ' + esc(actor.name || actor.username) : '') + '</p>' : '') +
+      '<p><strong>Chofer:</strong> ' + esc(chofer) + '</p>' +
       '<p><strong>Compañía:</strong> ' + esc(compania) + '</p>' +
       '<p><strong>Cédula:</strong> ' + esc(cedula) + '</p>' +
       (recibo ? '' : '<p><strong>Validador:</strong> ' + esc(validador) + '</p>' +
@@ -4280,7 +4377,7 @@
     tomandoNota = true;
     scanPendiente = '';
     var capturadas = tomado.facturas.slice();
-    asegurarDespachos(capturadas).then(function () {
+    Promise.all([asegurarDespachos(capturadas), asegurarRecibos(capturadas)]).then(function () {
       agregarFacturas(capturadas.join('\n'));
       var vivo = global.document.getElementById('liqScan') || el;
       var ahora = facturasListas(vivo.value || '');

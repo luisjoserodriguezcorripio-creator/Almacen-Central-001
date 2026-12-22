@@ -506,7 +506,7 @@
       var agingCls = 'desp-lista-present-aging' + (horas != null && horas >= 24 ? ' is-old' : '');
       return '<tr>' +
         '<td class="desp-lista-present-registro">' + esc(regIso ? fmtDtLista(regIso) : '—') + '</td>' +
-        '<td class="' + agingCls + '">' + (horas == null ? '—' : esc(String(horas)) + ' h') + '</td>' +
+        '<td class="' + agingCls + '">' + (horas == null ? '—' : esc(String(Math.floor(horas / 24))) + 'd') + '</td>' +
         '<td class="desp-lista-present-idc">' + esc(idc) + '</td>' +
         '<td class="desp-lista-present-cliente">' + esc(cliente) + '</td>' +
         '<td class="desp-lista-present-jaula">' + esc(p.jaula || '—') + '</td>' +

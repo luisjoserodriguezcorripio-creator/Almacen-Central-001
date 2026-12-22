@@ -179,7 +179,7 @@ input.code{font-size:22px;font-weight:700}
       <div class="fld sku-fld"><label for="p-code">Código del producto (últimos 4 o el código entero)</label><input id="p-code" class="code" placeholder="Ej.: 2910 o 17500435162910" autocomplete="off" autocapitalize="characters"><ul id="skuList" class="sku-list" hidden></ul><p class="sku-hint" id="skuHint">Escriba los últimos 4 del código para ver el material.</p></div>
       <div class="fld"><label for="p-name">Nombre del producto (se completa al elegir el material)</label><input id="p-name" placeholder="Ej.: H&amp;S SH 3IN1 10/950 ML" autocomplete="off"></div>
       <div class="row"><div class="fld"><label for="p-qty">Cantidad que trae la paleta</label><input id="p-qty" class="big" placeholder="1,200.00" inputmode="decimal" autocomplete="off"></div>
-      <div class="fld"><label for="p-unit">Unidad</label><select id="p-unit"><option value="UND">UND (unidades)</option><option value="CAJA">CAJA</option></select></div></div>
+      <div class="fld"><label for="p-unit">Unidad de inventario</label><input id="p-unit" list="listaUnidades" placeholder="Se completa sola; si no, escríbala" autocomplete="off" maxlength="20"><datalist id="listaUnidades"></datalist></div></div>
       <div class="row"><div class="fld"><label for="p-date">Fecha (opcional, con su QR · admite letras)</label><input id="p-date" placeholder="Ej.: 12/08/2029" autocomplete="off"></div>
       <div class="fld"><label for="p-datelabel">Tipo de fecha</label><select id="p-datelabel"><option value="FECHA">Fecha</option><option value="VENCE" selected>Vencimiento</option><option value="FECHA ENTRADA">Fecha de entrada</option></select></div></div>
       <div class="sub">Datos adicionales de la hoja (opcional)</div>
@@ -3370,7 +3370,7 @@ $('p-gen').onclick=()=>{
   const b=$('p-badge');b.className='badge ok';b.innerHTML=ico('check')+'Etiqueta generada';
   toast(`Etiqueta lista: código ${s.code} · matrícula ${s.mat.length>24?s.mat.slice(0,24)+'…':s.mat}`,'ok');
 };
-$('p-clear').onclick=()=>{$('p-code').value='';$('p-name').value='';$('p-date').value='';['p-lote','p-docorig','p-recib','p-qty'].forEach(id=>$(id).value='');$('p-mat').value='';$('p-copies').value=1;skuDescAuto='';ocultarSkus();$('skuHint').textContent='Escriba los últimos 4 del código para ver el material.';saveAll();renderPal();$('p-code').focus();toast('Campos limpiados.','info');};
+$('p-clear').onclick=()=>{$('p-code').value='';$('p-name').value='';$('p-unit').value='';$('p-date').value='';['p-lote','p-docorig','p-recib','p-qty'].forEach(id=>$(id).value='');$('p-mat').value='';$('p-copies').value=1;skuDescAuto='';skuUnidadAuto='';ocultarSkus();$('skuHint').textContent='Escriba los últimos 4 del código para ver el material.';saveAll();renderPal();$('p-code').focus();toast('Campos limpiados.','info');};
 $('p-next').onclick=()=>{$('p-mat').value='';saveAll();renderPal();$('p-mat').focus();toast('Listo para la siguiente matrícula (se conserva el código del producto).','info');};
 $('p-hoy').onclick=()=>{const t=new Date(),z=n=>String(n).padStart(2,'0');$('p-recib').value=`${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())}`;saveAll();renderPal();};
 $('p-code').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('p-name').focus();}});
@@ -3428,36 +3428,50 @@ function applyMargin(){MARGIN=Math.max(0,Math.min(20,parseFloat($('cfg-margin').
 function renderAll(){renderDoc();renderCnt();renderPal();renderHome();}
 
 /* Base de SKU: con los últimos 4 del código se elige el material y se completa el nombre. */
-var SKUS=[],skuPorFinal={},skuPorCodigo={},skuDescAuto='';
+var SKUS=[],skuPorFinal={},skuPorCodigo={},skuDescAuto='',skuUnidadAuto='';
 function escSku(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function ocultarSkus(){var l=$('skuList');if(!l)return;l.hidden=true;l.innerHTML='';}
 function indexarSkus(items){
   SKUS=items||[];skuPorFinal={};skuPorCodigo={};
   SKUS.forEach(function(par){
-    var cod=String(par[0]||'').toUpperCase(),desc=String(par[1]||'');
+    var cod=String(par[0]||'').toUpperCase(),desc=String(par[1]||''),uni=String(par[2]||'').trim();
     if(!cod||!desc)return;
-    skuPorCodigo[cod]=desc;
+    skuPorCodigo[cod]={d:desc,u:uni};
     var fin=cod.slice(-4);
-    (skuPorFinal[fin]=skuPorFinal[fin]||[]).push({c:cod,d:desc});
+    (skuPorFinal[fin]=skuPorFinal[fin]||[]).push({c:cod,d:desc,u:uni});
   });
+  var unidades={};
+  SKUS.forEach(function(par){ if(par[2]) unidades[String(par[2]).trim()]=true; });
+  var lista=$('listaUnidades');
+  if(lista) lista.innerHTML=Object.keys(unidades).sort().map(function(u){return '<option value="'+escSku(u)+'">';}).join('');
+}
+function aplicarUnidad(uni){
+  var campo=$('p-unit');
+  if(uni){ campo.value=uni; skuUnidadAuto=uni; }
+  else if(!campo.value || campo.value===skuUnidadAuto){ campo.value=''; skuUnidadAuto=''; }
 }
 function elegirSku(cod,desc){
-  $('p-code').value=cod;$('p-name').value=desc;skuDescAuto=desc;
-  $('skuHint').textContent='Material completado: '+desc;
+  var ficha=skuPorCodigo[cod]||{d:desc,u:''};
+  $('p-code').value=cod;$('p-name').value=ficha.d||desc;skuDescAuto=$('p-name').value;
+  aplicarUnidad(ficha.u||'');
+  $('skuHint').textContent='Material completado: '+$('p-name').value+(ficha.u?(' · '+ficha.u):' · sin unidad, escríbala');
   ocultarSkus();saveAll();renderPal();
 }
 function buscarSku(){
   var raw=$('p-code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
   var hint=$('skuHint'),name=$('p-name');
-  if(skuDescAuto&&name.value===skuDescAuto&&skuPorCodigo[raw]!==skuDescAuto){name.value='';skuDescAuto='';}
+  var ficha=skuPorCodigo[raw];
+  if(skuDescAuto&&name.value===skuDescAuto&&(!ficha||ficha.d!==skuDescAuto)){name.value='';skuDescAuto='';}
+  if(skuUnidadAuto&&$('p-unit').value===skuUnidadAuto&&(!ficha||ficha.u!==skuUnidadAuto)){$('p-unit').value='';skuUnidadAuto='';}
   if(raw.length<4){ocultarSkus();hint.textContent='Escriba los últimos 4 del código para ver el material.';return;}
-  if(skuPorCodigo[raw]){
-    name.value=skuPorCodigo[raw];skuDescAuto=skuPorCodigo[raw];
-    hint.textContent='Material completado: '+skuPorCodigo[raw];
+  if(ficha){
+    name.value=ficha.d;skuDescAuto=ficha.d;
+    aplicarUnidad(ficha.u||'');
+    hint.textContent='Material completado: '+ficha.d+(ficha.u?(' · '+ficha.u):' · sin unidad, escríbala');
     ocultarSkus();renderPal();return;
   }
   var fin=raw.slice(-4),lista=skuPorFinal[fin]||[];
-  if(!lista.length){ocultarSkus();hint.textContent='No hay material con final '+fin+' en la base. Puede escribir el nombre.';return;}
+  if(!lista.length){ocultarSkus();hint.textContent='No hay material con final '+fin+' en la base. Puede escribir el nombre y la unidad.';return;}
   $('skuList').innerHTML=lista.map(function(it){return '<li data-cod="'+escSku(it.c)+'"><b>'+escSku(it.c)+'</b>'+escSku(it.d)+'</li>';}).join('');
   $('skuList').hidden=false;
   hint.textContent=lista.length===1?('1 material con final '+fin+'. Tóquelo para completar.'):(lista.length+' materiales con final '+fin+'. Seleccione el correcto.');
@@ -3468,10 +3482,10 @@ $('skuList').addEventListener('mousedown',function(ev){
   if(!li)return;
   ev.preventDefault();
   var cod=li.getAttribute('data-cod');
-  elegirSku(cod,skuPorCodigo[cod]||'');
+  elegirSku(cod,(skuPorCodigo[cod]&&skuPorCodigo[cod].d)||'');
 });
 $('p-code').addEventListener('blur',function(){setTimeout(ocultarSkus,140);});
-fetch('data/sku-base.json?v=1',{cache:'no-store'}).then(function(r){return r.json();}).then(function(doc){
+fetch('data/sku-base.json?v=2',{cache:'no-store'}).then(function(r){return r.json();}).then(function(doc){
   indexarSkus(doc&&doc.items);
   if($('p-code').value)buscarSku();
 }).catch(function(){$('skuHint').textContent='No se pudo cargar la base de SKU. Escriba el nombre a mano.';});

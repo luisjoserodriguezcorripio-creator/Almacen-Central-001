@@ -547,8 +547,8 @@
     var freeDash = free.toFixed(1) + ' ' + (100 - free).toFixed(1);
     var freeOffset = (25 - used).toFixed(1);
     var stroke = occ.full ? '#f87171' : '#38bdf8';
-    return '<article class="desp-lista-jaula-card' + (occ.full ? ' is-full' : '') + '" aria-label="Capacidad de jaulas">' +
-      '<h2 class="desp-lista-jaula-title">Capacidad de jaulas</h2>' +
+    return '<article class="desp-lista-jaula-card' + (occ.full ? ' is-full' : '') + '" aria-label="Capacidad de ' + esc(String(occ.capacidad)) + ' Jaulas">' +
+      '<h2 class="desp-lista-jaula-title">Capacidad de ' + esc(String(occ.capacidad)) + ' Jaulas</h2>' +
       '<div class="desp-lista-jaula-body">' +
       '<svg class="desp-lista-jaula-donut" viewBox="0 0 42 42" aria-hidden="true">' +
       '<circle cx="21" cy="21" r="15.915" fill="none" stroke="#334155" stroke-width="6.2"></circle>' +

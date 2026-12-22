@@ -172,6 +172,7 @@
     .tv-filtros label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #94a3b8; }
     .tv-filtros input, .tv-filtros select { height: 40px; min-width: 10rem; width: auto; background: #0b1220; color: #f8fafc; border: 1px solid #334155; border-radius: 10px; padding: 0 0.6rem; font-size: 0.92rem; font-weight: 600; color-scheme: dark; text-transform: none; letter-spacing: 0; }
     .tv-filtros select { min-width: 15rem; }
+    .tv-filtros select#tvPasillo { min-width: 9.5rem; }
     .tv-filtros button { height: 40px; padding: 0 0.9rem; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-weight: 700; cursor: pointer; }
     .tv-filtros .sp { margin-left: auto; display: flex; gap: 0.5rem; }
     .tv-kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.8rem; margin-bottom: 0.9rem; }
@@ -320,6 +321,7 @@
         <label>Desde <input type="date" id="tvDesde"></label>
         <label>Hasta <input type="date" id="tvHasta"></label>
         <label>Dueño del pasillo <select id="tvDueno"></select></label>
+        <label>Nº de pasillo <select id="tvPasillo"></select></label>
         <button type="button" id="tvMes">Este mes</button>
         <button type="button" id="tvTodo">Todo el historial</button>
         <div class="sp">
@@ -1215,7 +1217,9 @@
       var desde = document.getElementById("tvDesde").value;
       var hasta = document.getElementById("tvHasta").value;
       var dueno = document.getElementById("tvDueno").value;
+      var pasillo = document.getElementById("tvPasillo").value;
       return list.filter(function (r) {
+        if (pasillo && (r.pasillo || "-") !== pasillo) return false;
         var k = claveDia(r.at);
         if (!k) return false;
         if (desde && k < desde) return false;
@@ -1321,7 +1325,10 @@
         renderTv();
       }, 5000);
     }
-    ["tvDesde", "tvHasta", "tvDueno"].forEach(function (id) { document.getElementById(id).addEventListener("change", renderTv); });
+    document.getElementById("tvPasillo").innerHTML = '<option value="">Todos los pasillos</option>' + PASILLOS.map(function (n) {
+      return '<option value="' + esc(n) + '">' + (n === "-" ? "Sin pasillo (-)" : esc(n)) + "</option>";
+    }).join("");
+    ["tvDesde", "tvHasta", "tvDueno", "tvPasillo"].forEach(function (id) { document.getElementById(id).addEventListener("change", renderTv); });
     document.getElementById("tvMes").addEventListener("click", function () { tvMesActual(); renderTv(); });
     document.getElementById("tvTodo").addEventListener("click", function () {
       document.getElementById("tvDesde").value = "";

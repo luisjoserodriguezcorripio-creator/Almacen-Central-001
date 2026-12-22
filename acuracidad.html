@@ -242,7 +242,7 @@
     <div class="shell">
       <div class="top">
         <div>
-          <p class="muted" style="margin:0">Almacén Central</p>
+          <p class="muted" style="margin:0">Almacén Central · <b id="vivoEstadoQr" style="font-weight:800">conectando…</b></p>
           <h1>Cíclico de Acuracidad</h1>
         </div>
         <button type="button" class="ghost" id="qrBack">Volver</button>
@@ -344,6 +344,7 @@
       <div class="card ok-panel">
         <h2>Acuracidad enviada</h2>
         <p class="muted" id="thanksText"></p>
+        <p id="thanksEstado" style="font-weight:700;margin:0.4rem 0 0.9rem"></p>
         <button type="button" class="primary" id="again">Reportar más ubicaciones</button>
       </div>
     </div>
@@ -548,25 +549,72 @@
         return r.id + "|" + (r.estado || "") + "|" + (r.updatedAt || r.at || "");
       }).sort().join("~");
     }
+    var sinConfirmar = false;   // hay cambios locales que la nube aún no confirma
+    var redOk = true;
+    var envioReciente = false;
+    var cicloAhora = null;
     function marcarVivo(texto, ok) {
-      var el = document.getElementById("vivoEstado");
-      if (!el) return;
-      el.textContent = texto;
-      el.style.color = ok ? "#059669" : "#b45309";
+      redOk = !!ok;
+      if (sinConfirmar && ok) { texto = "enviando…"; ok = false; }
+      ["vivoEstado", "vivoEstadoQr"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = texto;
+        el.style.color = ok ? "#059669" : "#b45309";
+      });
+      pintarEstadoEnvio();
     }
+    function pintarEstadoEnvio() {
+      var el = document.getElementById("thanksEstado");
+      if (!el || !envioReciente) return;
+      if (!sinConfirmar) {
+        el.textContent = "✔ Confirmado: los registros ya están en la nube y el administrador los ve en vivo.";
+        el.style.color = "#047857";
+      } else if (redOk) {
+        el.textContent = "Enviando al administrador… espere un momento y no cierre esta página.";
+        el.style.color = "#b45309";
+      } else {
+        el.textContent = "⚠ Sin conexión: los registros están guardados en este celular y se enviarán solos cuando vuelva la señal. No cierre esta página hasta ver ✔ Confirmado.";
+        el.style.color = "#b91c1c";
+      }
+    }
+    var KEY_DEL = KEY + "-eliminados";
+    function cargarEliminados() {
+      try { var d = JSON.parse(localStorage.getItem(KEY_DEL) || "{}"); return d && typeof d === "object" && !Array.isArray(d) ? d : {}; } catch (e) { return {}; }
+    }
+    function guardarEliminados() {
+      try { localStorage.setItem(KEY_DEL, JSON.stringify(nubeDoc.deleted || {})); } catch (e) { /* noop */ }
+    }
+    /* Recibe lo que hay realmente en la nube. Conserva los cambios locales todavía no confirmados. */
     function aplicarRemoto(doc) {
       if (!doc || !Array.isArray(doc.items)) doc = { items: [], deleted: {} };
-      var sig = firmaDe(doc);
-      nubeDoc = { items: doc.items.slice(), deleted: Object.assign({}, doc.deleted || {}) };
+      var m = mergeDocs(doc, nubeDoc);
+      sinConfirmar = firmaDe(m) !== firmaDe(doc);
+      nubeDoc = m;
       nubeLista = true;
+      guardarEliminados();
       marcarVivo("en vivo", true);
+      var sig = firmaDe(m);
       if (sig === firmaNube) return;
       firmaNube = sig;
-      save(doc.items);
+      save(m.items);
       if (document.getElementById("view-admin").classList.contains("is-on") &&
           !document.querySelector("#adminRows td.is-editing")) renderAdmin();
       if (document.getElementById("view-tv").classList.contains("is-on")) renderTv();
     }
+    function empujar(doc) {
+      var bridge = window.PlatformFirebaseBridge;
+      if (!bridge || !bridge.pushCas) { marcarVivo("sin conexión", false); return Promise.resolve(false); }
+      return bridge.ensureReady().then(function (db) {
+        if (!db) { marcarVivo("sin conexión", false); return false; }
+        return bridge.pushCas(NUBE, doc, mergeDocs).then(function (r) {
+          if (r && r.ok && r.data) { aplicarRemoto(r.data); return !sinConfirmar; }
+          marcarVivo("reintentando", false);
+          return false;
+        });
+      }).catch(function () { marcarVivo("reintentando", false); return false; });
+    }
+    /* Guarda en este equipo y sube a la nube. Devuelve una promesa: true si la nube lo confirmó. */
     function publicar(list) {
       var now = new Date().toISOString();
       (list || []).forEach(function (r) {
@@ -574,58 +622,43 @@
       });
       nubeDoc = { items: (list || []).slice(), deleted: Object.assign({}, nubeDoc.deleted || {}) };
       save(nubeDoc.items);
+      guardarEliminados();
       firmaNube = firmaDe(nubeDoc);
-      var bridge = window.PlatformFirebaseBridge;
-      if (!bridge || !bridge.pushCas) {
-        marcarVivo("sin conexión", false);
-        return;
-      }
-      bridge.ensureReady().then(function (db) {
-        if (!db) { marcarVivo("sin conexión", false); return null; }
-        return bridge.pushCas(NUBE, nubeDoc, mergeDocs);
-      }).then(function (r) {
-        if (r && r.ok && r.data) aplicarRemoto(r.data);
-        else if (r && r.ok === false) marcarVivo("reintentando", false);
-        else marcarVivo("en vivo", true);
-      }).catch(function () { marcarVivo("reintentando", false); });
+      sinConfirmar = true;
+      marcarVivo("enviando…", redOk);
+      return empujar(nubeDoc);
     }
     function iniciarVivo() {
       var bridge = window.PlatformFirebaseBridge;
-      if (!bridge || !bridge.ensureReady) { marcarVivo("sin conexión", false); return; }
+      if (!bridge || !bridge.ensureReady || !bridge.pullResult) { marcarVivo("sin conexión", false); return; }
+      var ocupado = false;
+      var ocupadoDesde = 0;
       function ciclo() {
-        bridge.pull(NUBE).then(function (val) {
+        if (ocupado && Date.now() - ocupadoDesde < 25000) return;
+        ocupado = true; ocupadoDesde = Date.now();
+        bridge.pullResult(NUBE).then(function (res) {
+          if (!res || !res.ok) { marcarVivo("reintentando", false); return; }
+          var remote = res.value && Array.isArray(res.value.items) ? res.value : { items: [], deleted: {} };
           if (!nubeLista) {
-            nubeLista = true;
-            if (val && Array.isArray(val.items)) {
-              // Une lo que ya había en este equipo con lo de la nube para no perder envíos hechos sin conexión.
-              var unido = mergeDocs(val, { items: load(), deleted: {} });
-              if (firmaDe(unido) !== firmaDe(val)) {
-                bridge.pushCas(NUBE, unido, mergeDocs).then(function (r) {
-                  aplicarRemoto((r && r.ok && r.data) ? r.data : unido);
-                }).catch(function () { marcarVivo("reintentando", false); });
-              } else aplicarRemoto(val);
-            } else {
-              marcarVivo("en vivo", true);
-            }
-            return;
+            // Primera lectura: une lo guardado en este equipo (envíos hechos sin conexión) con la nube.
+            nubeDoc = mergeDocs({ items: load(), deleted: cargarEliminados() }, nubeDoc);
           }
-          var remote = val && Array.isArray(val.items) ? val : { items: [], deleted: {} };
-          if (!val) return;
           var merged = mergeDocs(remote, nubeDoc);
-          if (firmaDe(merged) !== firmaDe(remote)) {
-            bridge.pushCas(NUBE, merged, mergeDocs).then(function (r) {
-              aplicarRemoto((r && r.ok && r.data) ? r.data : merged);
-            }).catch(function () { marcarVivo("reintentando", false); });
-            return;
-          }
+          if (firmaDe(merged) !== firmaDe(remote)) return empujar(merged);
           aplicarRemoto(remote);
-        }).catch(function () { marcarVivo("reintentando", false); });
+        }).catch(function () { marcarVivo("reintentando", false); }).then(function () { ocupado = false; });
       }
+      cicloAhora = ciclo;
       bridge.ensureReady().then(function (db) {
         if (!db) { marcarVivo("sin conexión", false); return; }
         ciclo();
         window.setInterval(ciclo, 1000);
       }).catch(function () { marcarVivo("sin conexión", false); });
+      window.addEventListener("online", function () { ciclo(); });
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) ciclo(); });
+      window.addEventListener("beforeunload", function (ev) {
+        if (sinConfirmar) { ev.preventDefault(); ev.returnValue = ""; return ""; }
+      });
     }
 
     var MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
@@ -1041,6 +1074,7 @@
             dueno: rec.dueno, estado: "proceso"
           });
         });
+        envioReciente = true;
         publicar(list);
         borrador = [];
         guardarBorrador();
@@ -1048,6 +1082,7 @@
         pintarBorrador();
         document.getElementById("thanksText").textContent =
           "Se enviaron " + total + (total === 1 ? " registro" : " registros") + " al administrador. Quedaron pendientes para su corrección.";
+        pintarEstadoEnvio();
         show("view-thanks");
       });
     });

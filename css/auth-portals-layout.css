@@ -296,9 +296,9 @@ body.auth-locked:has(.auth-layout--hub-news) .auth-video-scrim {
 .auth-portal-card--paletas .auth-portal-icon--paletas,
 .auth-layout--hub.auth-layout--portals-only .auth-portal-card--paletas .auth-portal-icon--paletas,
 .hub-drawer .auth-portal-card--paletas .auth-portal-icon--paletas {
-  font-size: 1.05rem !important;
-  letter-spacing: 0.02em;
-  background: linear-gradient(145deg, #4c1d95 0%, #7c3aed 55%, #6d28d9 100%);
+  font-size: 0 !important;
+  color: transparent;
+  background: url('../assets/img/portal-paletas.png?v=1') center / cover no-repeat;
   border-color: rgba(196, 181, 253, 0.5);
   box-shadow: 0 4px 16px rgba(124, 58, 237, 0.28);
 }

@@ -298,7 +298,7 @@ body.auth-locked:has(.auth-layout--hub-news) .auth-video-scrim {
 .hub-drawer .auth-portal-card--paletas .auth-portal-icon--paletas {
   font-size: 0 !important;
   color: transparent;
-  background: url('../assets/img/portal-paletas.png?v=2') center / cover no-repeat;
+  background: url('../assets/img/portal-paletas.png?v=3') center / cover no-repeat;
   border-color: rgba(255, 60, 90, 0.65);
   box-shadow: 0 4px 16px rgba(255, 23, 68, 0.35);
 }

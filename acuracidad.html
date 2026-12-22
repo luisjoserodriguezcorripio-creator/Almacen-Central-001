@@ -81,6 +81,10 @@
     .combo-list li.vacio { color: var(--muted); cursor: default; font-size: 0.85rem; }
     .combo-list li.vacio:hover { background: transparent; }
     .combo-list mark { background: #fde68a; color: inherit; border-radius: 3px; }
+    .sku-wrap { position: relative; }
+    .sku-wrap .combo-list { top: auto; }
+    .sku-wrap .combo-list li b { display: block; font-size: 0.78rem; color: #0f766e; letter-spacing: 0.02em; }
+    .sku-hint { margin: 0.3rem 0 0; font-size: 0.78rem; color: var(--muted); min-height: 1rem; }
     .err { color: #b91c1c; font-size: 0.85rem; min-height: 1.1rem; margin: 0 0 0.4rem; }
     .ok-panel { text-align: center; padding: 2rem 1rem; }
     .ok-panel h2 { margin-bottom: 0.3rem; }
@@ -264,8 +268,10 @@
           <label class="field"><span>Ubicación</span>
             <input id="ubicacion" type="text" placeholder="Ejemplo: A-12-03" maxlength="20" autocomplete="off">
           </label>
-          <label class="field"><span>Código</span>
-            <input id="codigo" type="text" placeholder="Letras y números, mínimo 4" maxlength="20" autocomplete="off" autocapitalize="characters">
+          <label class="field sku-wrap"><span>Código</span>
+            <input id="codigo" type="text" placeholder="Últimos 4 o el código completo" maxlength="20" autocomplete="off" autocapitalize="characters">
+            <ul id="skuList" class="combo-list" hidden></ul>
+            <p class="sku-hint" id="skuHint">Escriba los últimos 4 del código para ver el material.</p>
           </label>
           <label class="field"><span>Cantidad</span>
             <input id="cantidad" type="number" inputmode="numeric" min="0" step="1" placeholder="Puede ser 0">
@@ -741,6 +747,87 @@
       var el = this;
       var limpio = el.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
       if (limpio !== el.value) el.value = limpio;
+      buscarSku();
+    });
+
+    /* Base de SKU: con los últimos 4 del código se elige el material y se completa la descripción. */
+    var SKUS = [];
+    var skuPorFinal = {};
+    var skuPorCodigo = {};
+    var skuList = document.getElementById("skuList");
+    var skuHint = document.getElementById("skuHint");
+    var skuDescAuto = "";
+    function indexarSkus(items) {
+      SKUS = items || [];
+      skuPorFinal = {};
+      skuPorCodigo = {};
+      SKUS.forEach(function (par) {
+        var cod = String(par[0] || "").toUpperCase();
+        var desc = String(par[1] || "");
+        if (!cod || !desc) return;
+        skuPorCodigo[cod] = desc;
+        var fin = cod.slice(-4);
+        (skuPorFinal[fin] = skuPorFinal[fin] || []).push({ c: cod, d: desc });
+      });
+    }
+    function ocultarSkus() { skuList.hidden = true; skuList.innerHTML = ""; }
+    function elegirSku(cod, desc) {
+      document.getElementById("codigo").value = cod;
+      document.getElementById("descripcion").value = desc;
+      skuDescAuto = desc;
+      skuHint.textContent = "Material completado: " + desc;
+      ocultarSkus();
+    }
+    function pintarSkus(lista, fin) {
+      if (!lista.length) {
+        ocultarSkus();
+        skuHint.textContent = "No hay material con final " + fin + " en la base. Puede escribir la descripción.";
+        return;
+      }
+      skuList.innerHTML = lista.map(function (it) {
+        return '<li data-cod="' + esc(it.c) + '"><b>' + esc(it.c) + "</b>" + esc(it.d) + "</li>";
+      }).join("");
+      skuList.hidden = false;
+      skuHint.textContent = lista.length === 1
+        ? "1 material con final " + fin + ". Tóquelo para completar."
+        : lista.length + " materiales con final " + fin + ". Seleccione el correcto.";
+    }
+    function buscarSku() {
+      var cod = document.getElementById("codigo").value.trim().toUpperCase();
+      var descEl = document.getElementById("descripcion");
+      if (skuDescAuto && descEl.value === skuDescAuto && skuPorCodigo[cod] !== skuDescAuto) {
+        descEl.value = "";
+        skuDescAuto = "";
+      }
+      if (cod.length < 4) {
+        ocultarSkus();
+        skuHint.textContent = "Escriba los últimos 4 del código para ver el material.";
+        return;
+      }
+      if (skuPorCodigo[cod]) {
+        document.getElementById("descripcion").value = skuPorCodigo[cod];
+        skuDescAuto = skuPorCodigo[cod];
+        skuHint.textContent = "Material completado: " + skuPorCodigo[cod];
+        ocultarSkus();
+        return;
+      }
+      pintarSkus(skuPorFinal[cod.slice(-4)] || [], cod.slice(-4));
+    }
+    skuList.addEventListener("mousedown", function (ev) {
+      var li = ev.target.closest("li[data-cod]");
+      if (!li) return;
+      ev.preventDefault();
+      var cod = li.getAttribute("data-cod");
+      elegirSku(cod, skuPorCodigo[cod] || "");
+    });
+    document.getElementById("codigo").addEventListener("blur", function () {
+      window.setTimeout(ocultarSkus, 120);
+    });
+    fetch("data/sku-base.json?v=1", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (doc) {
+      indexarSkus(doc && doc.items);
+      if (document.getElementById("codigo").value) buscarSku();
+    }).catch(function () {
+      skuHint.textContent = "No se pudo cargar la base de SKU. Escriba la descripción a mano.";
     });
 
     /* Lista desplegable con búsqueda mientras escribe (A a la Z) */
@@ -923,6 +1010,9 @@
       ["ubicacion", "codigo", "cantidad", "descripcion", "comentario"].forEach(function (id) { document.getElementById(id).value = ""; });
       prefijoActual = "";
       aplicarPrefijo(prefijoDe(document.getElementById("pasillo").value));
+      ocultarSkus();
+      skuDescAuto = "";
+      skuHint.textContent = "Escriba los últimos 4 del código para ver el material.";
     }
 
     function pintarBorrador() {

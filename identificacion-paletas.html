@@ -37,6 +37,12 @@ body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-s
 .ws{display:grid;grid-template-columns:minmax(300px,390px) 1fr;gap:20px;align-items:start}
 .ws.hide{display:none}
 .fld{margin-bottom:14px}
+.sku-fld{position:relative}
+.sku-list{position:absolute;z-index:30;left:0;right:0;top:100%;margin:2px 0 0;padding:4px;list-style:none;max-height:16rem;overflow:auto;background:#fff;border:1px solid #c5cddc;border-radius:10px;box-shadow:0 10px 24px #0f2a5628}
+.sku-list li{padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px}
+.sku-list li:hover{background:#e6eefb}
+.sku-list li b{display:block;font-size:12px;color:#1f5fbf;letter-spacing:.3px}
+.sku-hint{margin:5px 0 0;font-size:12px;color:var(--mut);min-height:16px}
 .fld label,.lbl{display:block;font-size:12.5px;font-weight:600;color:#3a4560;margin-bottom:5px}
 input,select{width:100%;padding:10px 12px;border:1px solid #c5cddc;border-radius:8px;font:inherit;background:#fff;color:var(--txt);transition:border-color .15s,box-shadow .15s}
 input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px #1f5fbf26}
@@ -170,8 +176,8 @@ input.code{font-size:22px;font-weight:700}
   <div class="ph"><h1>Identificación de paletas</h1><p>Código de producto grande para verlo desde lejos; el QR contiene solo la matrícula.</p></div>
   <div class="ws">
     <div class="card"><h3><i data-i="box"></i>Datos de la paleta</h3>
-      <div class="fld"><label for="p-code">Código del producto (puede escribir el código entero)</label><input id="p-code" class="code" placeholder="Ej.: 17500435162910" autocomplete="off"></div>
-      <div class="fld"><label for="p-name">Nombre del producto (opcional, se imprime pequeño)</label><input id="p-name" placeholder="Ej.: H&amp;S SH 3IN1 10/950 ML" autocomplete="off"></div>
+      <div class="fld sku-fld"><label for="p-code">Código del producto (últimos 4 o el código entero)</label><input id="p-code" class="code" placeholder="Ej.: 2910 o 17500435162910" autocomplete="off" autocapitalize="characters"><ul id="skuList" class="sku-list" hidden></ul><p class="sku-hint" id="skuHint">Escriba los últimos 4 del código para ver el material.</p></div>
+      <div class="fld"><label for="p-name">Nombre del producto (se completa al elegir el material)</label><input id="p-name" placeholder="Ej.: H&amp;S SH 3IN1 10/950 ML" autocomplete="off"></div>
       <div class="row"><div class="fld"><label for="p-qty">Cantidad que trae la paleta</label><input id="p-qty" class="big" placeholder="1,200.00" inputmode="decimal" autocomplete="off"></div>
       <div class="fld"><label for="p-unit">Unidad</label><select id="p-unit"><option value="UND">UND (unidades)</option><option value="CAJA">CAJA</option></select></div></div>
       <div class="row"><div class="fld"><label for="p-date">Fecha (opcional, con su QR · admite letras)</label><input id="p-date" placeholder="Ej.: 12/08/2029" autocomplete="off"></div>
@@ -185,7 +191,7 @@ input.code{font-size:22px;font-weight:700}
       <div class="msg" id="p-msg"></div>
       <div class="row" style="margin-top:12px"><div class="fld"><label for="p-copies">Cantidad de etiquetas</label><input id="p-copies" type="number" min="1" max="200" value="1" inputmode="numeric"></div>
       <div class="fld"><label for="p-ecc">Corrección de errores del QR</label><select id="p-ecc"><option value="M">M · estándar</option><option value="L">L · más simple</option></select></div></div>
-      <label style="display:flex;gap:8px;align-items:center;font-size:13.5px;margin:2px 0 8px"><input type="checkbox" id="p-last4" checked style="width:auto"> Mostrar en grande solo los 4 últimos dígitos del código</label>
+      <label style="display:none"><input type="checkbox" id="p-last4" checked> Mostrar en grande solo los 4 últimos dígitos del código</label>
       <label style="display:flex;gap:8px;align-items:center;font-size:13.5px;margin:0 0 6px"><input type="checkbox" id="p-dual" checked style="width:auto"> Agregar también el QR del código (además del QR de la matrícula)</label>
       <label style="display:flex;gap:8px;align-items:center;font-size:13.5px;margin:6px 0 6px"><input type="checkbox" id="p-fullqr" checked style="width:auto"> Agregar código con TODOS los datos de la hoja (para contar escaneando)</label>
       <div class="fld" style="margin:0 0 8px"><select id="p-fullfmt"><option value="kv">Formato: CAMPO=valor|CAMPO=valor…</option><option value="json">Formato: JSON</option><option value="tsv">Formato: Excel (valores separados por tabulador)</option></select></div>
@@ -3294,8 +3300,8 @@ function genData(s){
   else t=rows.filter(r=>r[1]).map(r=>r[0]+'='+r[1]).join('|');
   try{qrModules(t,'L');return t;}catch(e){return '';}
 }
-function palState(){const v=validar($('p-mat').value,$('p-ecc').value);const code=$('p-code').value.trim(),dg=code.replace(/[\s-]/g,''),l4=$('p-last4').checked&&/^\d{5,}$/.test(dg);
-  const bigCode=l4?dg.slice(-4):code;let codeQR=code; // el QR del código lleva el código COMPLETO, aunque en grande se vean solo 4 dígitos
+function palState(){const v=validar($('p-mat').value,$('p-ecc').value);const code=$('p-code').value.trim(),dg=code.replace(/[\s-]/g,'');
+  const bigCode=dg.length>4?dg.slice(-4):(dg||code);let codeQR=code; // en grande solo los últimos 4; el QR lleva el SKU completo
   try{if(!codeQR)codeQR='';else qrModules(codeQR,'M');}catch(e){codeQR='';}
   const fmtR=v=>v?v.split('-').reverse().join('/'):'',ex=[['LOTE',$('p-lote').value.trim()],['VALIDADOR',$('p-valid').value.trim()],['DOC. ORIGEN',$('p-docorig').value.trim()]].filter(x=>x[1]).map(x=>({l:x[0],v:x[1]})),dv=$('p-date').value.trim(),dateText=/^\d{4}-\d{2}-\d{2}$/.test(dv)?dv.split('-').reverse().join('/'):dv;
   const qraw=$('p-qty').value.trim().replace(/\s/g,''),qn=qraw.replace(/,/g,''),qty=!qraw?'':(/^\d+(\.\d+)?$/.test(qn)?Number(qn).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):qraw);
@@ -3364,7 +3370,7 @@ $('p-gen').onclick=()=>{
   const b=$('p-badge');b.className='badge ok';b.innerHTML=ico('check')+'Etiqueta generada';
   toast(`Etiqueta lista: código ${s.code} · matrícula ${s.mat.length>24?s.mat.slice(0,24)+'…':s.mat}`,'ok');
 };
-$('p-clear').onclick=()=>{$('p-code').value='';$('p-name').value='';$('p-date').value='';['p-lote','p-docorig','p-recib','p-qty'].forEach(id=>$(id).value='');$('p-mat').value='';$('p-copies').value=1;saveAll();renderPal();$('p-code').focus();toast('Campos limpiados.','info');};
+$('p-clear').onclick=()=>{$('p-code').value='';$('p-name').value='';$('p-date').value='';['p-lote','p-docorig','p-recib','p-qty'].forEach(id=>$(id).value='');$('p-mat').value='';$('p-copies').value=1;skuDescAuto='';ocultarSkus();$('skuHint').textContent='Escriba los últimos 4 del código para ver el material.';saveAll();renderPal();$('p-code').focus();toast('Campos limpiados.','info');};
 $('p-next').onclick=()=>{$('p-mat').value='';saveAll();renderPal();$('p-mat').focus();toast('Listo para la siguiente matrícula (se conserva el código del producto).','info');};
 $('p-hoy').onclick=()=>{const t=new Date(),z=n=>String(n).padStart(2,'0');$('p-recib').value=`${t.getFullYear()}-${z(t.getMonth()+1)}-${z(t.getDate())}`;saveAll();renderPal();};
 $('p-code').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('p-name').focus();}});
@@ -3420,6 +3426,55 @@ live(['cfg-margin'],()=>{applyMargin();renderAll();});
 live(['p-code','p-qty','p-unit','p-fullqr','p-fullfmt','p-pro','p-lote','p-docorig','p-valid','p-recib','p-date','p-datelabel','p-name','p-mat','p-last4','p-dual','p-ecc','p-copies','p-paper','p-orient','p-head'],renderPal);
 function applyMargin(){MARGIN=Math.max(0,Math.min(20,parseFloat($('cfg-margin').value)||0))*72/25.4;}
 function renderAll(){renderDoc();renderCnt();renderPal();renderHome();}
+
+/* Base de SKU: con los últimos 4 del código se elige el material y se completa el nombre. */
+var SKUS=[],skuPorFinal={},skuPorCodigo={},skuDescAuto='';
+function escSku(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function ocultarSkus(){var l=$('skuList');if(!l)return;l.hidden=true;l.innerHTML='';}
+function indexarSkus(items){
+  SKUS=items||[];skuPorFinal={};skuPorCodigo={};
+  SKUS.forEach(function(par){
+    var cod=String(par[0]||'').toUpperCase(),desc=String(par[1]||'');
+    if(!cod||!desc)return;
+    skuPorCodigo[cod]=desc;
+    var fin=cod.slice(-4);
+    (skuPorFinal[fin]=skuPorFinal[fin]||[]).push({c:cod,d:desc});
+  });
+}
+function elegirSku(cod,desc){
+  $('p-code').value=cod;$('p-name').value=desc;skuDescAuto=desc;
+  $('skuHint').textContent='Material completado: '+desc;
+  ocultarSkus();saveAll();renderPal();
+}
+function buscarSku(){
+  var raw=$('p-code').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  var hint=$('skuHint'),name=$('p-name');
+  if(skuDescAuto&&name.value===skuDescAuto&&skuPorCodigo[raw]!==skuDescAuto){name.value='';skuDescAuto='';}
+  if(raw.length<4){ocultarSkus();hint.textContent='Escriba los últimos 4 del código para ver el material.';return;}
+  if(skuPorCodigo[raw]){
+    name.value=skuPorCodigo[raw];skuDescAuto=skuPorCodigo[raw];
+    hint.textContent='Material completado: '+skuPorCodigo[raw];
+    ocultarSkus();renderPal();return;
+  }
+  var fin=raw.slice(-4),lista=skuPorFinal[fin]||[];
+  if(!lista.length){ocultarSkus();hint.textContent='No hay material con final '+fin+' en la base. Puede escribir el nombre.';return;}
+  $('skuList').innerHTML=lista.map(function(it){return '<li data-cod="'+escSku(it.c)+'"><b>'+escSku(it.c)+'</b>'+escSku(it.d)+'</li>';}).join('');
+  $('skuList').hidden=false;
+  hint.textContent=lista.length===1?('1 material con final '+fin+'. Tóquelo para completar.'):(lista.length+' materiales con final '+fin+'. Seleccione el correcto.');
+}
+$('p-code').addEventListener('input',buscarSku);
+$('skuList').addEventListener('mousedown',function(ev){
+  var li=ev.target.closest('li[data-cod]');
+  if(!li)return;
+  ev.preventDefault();
+  var cod=li.getAttribute('data-cod');
+  elegirSku(cod,skuPorCodigo[cod]||'');
+});
+$('p-code').addEventListener('blur',function(){setTimeout(ocultarSkus,140);});
+fetch('data/sku-base.json?v=1',{cache:'no-store'}).then(function(r){return r.json();}).then(function(doc){
+  indexarSkus(doc&&doc.items);
+  if($('p-code').value)buscarSku();
+}).catch(function(){$('skuHint').textContent='No se pudo cargar la base de SKU. Escriba el nombre a mano.';});
 
 applyMargin();renderAll();seg(S.seg);go(S.sec||'home');
 if(['pal','doc','cnt'].includes(S.prt))$('pr-type').value=S.prt;

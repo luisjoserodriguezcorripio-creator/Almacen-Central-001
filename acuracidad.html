@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cíclico de Acuracidad · Almacén Central 001</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --bg: #eef2f7;
+      --teal: #0f766e;
+      --ok: #059669;
+      --wait: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "DM Sans", sans-serif; background: var(--bg); color: var(--ink); }
+    button, input, select, textarea { font-family: inherit; }
+    .banner { background: #0f172a; color: #e2e8f0; font-size: 0.82rem; padding: 0.45rem 1rem; text-align: center; }
+    .banner strong { color: #fff; }
+    .view { display: none; min-height: 100vh; }
+    .view.is-on { display: block; }
+    .shell { max-width: 1080px; margin: 0 auto; padding: 1.25rem 1rem 2rem; }
+    #view-admin .shell { max-width: none; width: 100%; padding-left: 1.15rem; padding-right: 1.15rem; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+    .top h1 { margin: 0; font-size: 1.35rem; }
+    .ghost, .primary, .status-btn { border: 0; border-radius: 10px; padding: 0.55rem 0.85rem; font-weight: 700; cursor: pointer; }
+    .ghost { background: #fff; color: #0f172a; border: 1px solid var(--line); }
+    .primary { background: var(--ok); color: #fff; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .choice {
+      background: linear-gradient(145deg, #121826 0%, #0c121c 100%);
+      border: 1px solid rgba(212, 160, 23, 0.42);
+      border-radius: 16px; padding: 1.35rem 1.25rem; text-align: left; cursor: pointer;
+      color: #f8fafc; min-height: 168px;
+    }
+    .choice .ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; margin-bottom: 0.75rem; color: #fff; }
+    .choice.report .ico { background: linear-gradient(145deg, #115e59, #0d9488); }
+    .choice.admin .ico { background: linear-gradient(145deg, #1e3a8a, #2563eb); }
+    .choice b { display: block; font-size: 1.2rem; margin-bottom: 0.35rem; }
+    .choice span { color: #cbd5e1; font-size: 0.92rem; line-height: 1.4; }
+    .choice em { display: block; margin-top: 0.9rem; font-style: normal; font-weight: 800; color: #f5c451; }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .form-card { max-width: none; margin: 0 auto; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.05rem; }
+    .card h2 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+    .muted { color: var(--muted); font-size: 0.86rem; margin: 0 0 0.8rem; }
+    .field { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.75rem; position: relative; }
+    .field > span { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+    .field > small.hint { color: var(--muted); font-size: 0.78rem; min-height: 1rem; }
+    input, select, textarea {
+      width: 100%; height: 42px; border-radius: 10px; border: 1px solid #cbd5e1;
+      padding: 0 0.75rem; font-size: 0.95rem; background: #fff; color: var(--ink);
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #99f6e4; border-color: var(--teal); }
+    textarea { height: 96px; padding: 0.65rem 0.75rem; resize: vertical; }
+    .combo { position: relative; }
+    .combo input { padding-right: 2.6rem; }
+    .combo-btn {
+      position: absolute; right: 4px; top: 4px; width: 34px; height: 34px;
+      border: 0; border-radius: 8px; background: #f1f5f9; color: #334155; cursor: pointer; font-size: 0.9rem;
+    }
+    .combo-list {
+      position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px);
+      margin: 0; padding: 0.3rem; list-style: none; max-height: 15rem; overflow: auto;
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 12px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+    }
+    .combo-list li { padding: 0.5rem 0.65rem; border-radius: 8px; cursor: pointer; font-size: 0.93rem; }
+    .combo-list li.is-hot, .combo-list li:hover { background: #ccfbf1; }
+    .seg { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+    .seg button { flex: 0 0 auto; min-width: 7rem; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 10px; padding: 0.5rem 0.9rem; font-weight: 800; font-size: 0.9rem; cursor: pointer; }
+    .seg button.is-on { background: #0f766e; border-color: #0f766e; color: #fff; }
+    .combo-list li.grupo { cursor: default; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #0f766e; padding: 0.35rem 0.65rem 0.15rem; }
+    .combo-list li.grupo.otros { color: var(--muted); border-top: 1px solid var(--line); margin-top: 0.25rem; padding-top: 0.5rem; }
+    .combo-list li.grupo:hover { background: transparent; }
+    .combo-list li.vacio { color: var(--muted); cursor: default; font-size: 0.85rem; }
+    .combo-list li.vacio:hover { background: transparent; }
+    .combo-list mark { background: #fde68a; color: inherit; border-radius: 3px; }
+    .err { color: #b91c1c; font-size: 0.85rem; min-height: 1.1rem; margin: 0 0 0.4rem; }
+    .ok-panel { text-align: center; padding: 2rem 1rem; }
+    .ok-panel h2 { margin-bottom: 0.3rem; }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem; margin-bottom: 0.9rem; }
+    .kpi { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 0.8rem 0.9rem; }
+    .kpi b { display: block; font-size: 1.7rem; }
+    .kpi span { color: var(--muted); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+    table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 14px; overflow: hidden; }
+    th, td { text-align: left; padding: 0.55rem 0.65rem; border-bottom: 1px solid var(--line); font-size: 0.86rem; vertical-align: top; }
+    th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: #f8fafc; }
+    td.num, th.num { text-align: center; white-space: nowrap; }
+    td.cod { font-weight: 800; letter-spacing: 0.02em; white-space: nowrap; }
+    td.aging, th.aging { text-align: center; white-space: nowrap; }
+    td.aging { font-weight: 800; }
+    td.aging-naranja { color: #d97706; }
+    td.aging-rojo { color: #dc2626; }
+    td.fecha { white-space: nowrap; }
+    .f-hora { margin-left: 0.55rem; }
+    .admin-filters { display: flex; gap: 0.7rem; align-items: flex-end; margin-bottom: 0.8rem; flex-wrap: wrap; }
+    .admin-filters label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+    .admin-filters label:has(#adminDueno) select { min-width: 14rem; }
+    .admin-filters select { height: 42px; min-width: 6.5rem; border-radius: 10px; border: 1px solid var(--line); background: #fff; padding: 0 0.65rem; font-size: 0.92rem; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--ink); }
+    .row-actions { display: flex; flex-wrap: nowrap; gap: 0.35rem; align-items: center; }
+    .status-btn { font-size: 0.75rem; padding: 0.35rem 0.5rem; background: #f8fafc; border: 1px solid var(--line); white-space: nowrap; }
+    .status-btn.is-on.wait { background: #fff7ed; color: #9a3412; border-color: #fdba74; }
+    .status-btn.is-on.ok { background: #ecfdf5; color: #047857; border-color: #6ee7b7; }
+    .status-btn.del { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    td.edit-cell { cursor: pointer; }
+    td.edit-cell:hover { background: #f0fdfa; box-shadow: inset 0 0 0 1px #14b8a6; }
+    td.edit-cell.is-editing { cursor: default; background: #fff; }
+    td.edit-cell select, td.edit-cell input, td.edit-cell textarea {
+      width: 100%; height: auto; font: inherit; color: var(--ink);
+      border: 1px solid #14b8a6; border-radius: 8px; padding: 0.35rem 0.45rem; background: #fff;
+    }
+    td.edit-cell textarea { min-height: 4.5rem; resize: vertical; }
+    td.edit-cell .edit-err { display: block; margin-top: 0.25rem; color: #b91c1c; font-size: 0.72rem; font-weight: 700; }
+    .acciones { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
+    .acciones button { flex: 1 1 14rem; min-height: 46px; font-size: 0.98rem; }
+    .secondary { border: 2px solid var(--teal); background: #f0fdfa; color: #115e59; border-radius: 10px; padding: 0.55rem 0.85rem; font-weight: 800; cursor: pointer; }
+    .okmsg { color: #047857; font-size: 0.88rem; font-weight: 700; min-height: 1.1rem; margin: 0 0 0.4rem; }
+    .borrador { max-width: none; margin: 1rem auto 0; }
+    #view-qr .shell { max-width: none; width: 100%; padding-left: 1.15rem; padding-right: 1.15rem; }
+    .acc-col { display: flex; flex-direction: column; gap: 0.25rem; align-items: stretch; }
+    .acc-col .status-btn { width: 100%; }
+    .status-btn.edit { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .tabla-reg tr.editando { background: #fef9c3 !important; }
+    .edit-banner { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; background: #fef9c3; border: 1px solid #fde047; color: #713f12; border-radius: 10px; padding: 0.55rem 0.75rem; margin: 0 0 0.6rem; font-size: 0.88rem; font-weight: 700; }
+    .edit-banner[hidden] { display: none; }
+    .edit-banner button { margin-left: auto; }
+    .borrador-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; margin-bottom: 0.2rem; }
+    .borrador-head h2 { margin: 0; }
+    .borrador-head b { background: #ccfbf1; color: #115e59; border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.9rem; }
+    .tabla-wrap { margin-top: 0.6rem; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .tabla-reg { width: 100%; table-layout: auto; border-radius: 0; font-size: 0.66rem; line-height: 1.25; }
+    .tabla-reg th, .tabla-reg td { border-right: 1px solid var(--line); padding: 0.3rem 0.25rem; white-space: normal; overflow-wrap: anywhere; word-break: break-word; vertical-align: middle; }
+    .tabla-reg th { font-size: 0.52rem; letter-spacing: 0; overflow-wrap: normal; word-break: normal; }
+    .tabla-reg td.cod { word-break: normal; overflow-wrap: normal; }
+    .tabla-reg th:last-child, .tabla-reg td:last-child { border-right: 0; }
+    .tabla-reg tbody tr:nth-child(even) { background: #f8fafc; }
+    .tabla-reg td.n { text-align: center; font-weight: 800; color: #64748b; }
+    .tabla-reg td.cant { text-align: center; font-weight: 800; }
+    .tabla-reg td.fecha { white-space: normal; }
+    .tabla-reg td.fecha span { display: block; }
+    .tabla-reg td.cod { white-space: normal; }
+    .tabla-reg .status-btn { padding: 0.2rem 0.3rem; font-size: 0.62rem; }
+    @media (min-width: 640px) { .tabla-reg { font-size: 0.8rem; } .tabla-reg th { font-size: 0.68rem; } .tabla-reg th, .tabla-reg td { padding: 0.4rem 0.45rem; } .tabla-reg .status-btn { font-size: 0.74rem; } }
+    .rec p { margin: 0.25rem 0 0; font-size: 0.88rem; }
+    .rec p.muted { margin: 0.2rem 0 0; }
+    .modal { position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, 0.55); display: grid; place-items: center; padding: 1rem; }
+    .modal[hidden] { display: none; }
+    .modal-box { background: #fff; border-radius: 16px; max-width: 26rem; width: 100%; padding: 1.2rem 1.2rem 1rem; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35); }
+    .modal-box h3 { margin: 0 0 0.4rem; font-size: 1.1rem; }
+    .modal-box p { margin: 0 0 1rem; color: #334155; line-height: 1.45; font-size: 0.95rem; }
+    .modal-actions { display: flex; gap: 0.6rem; justify-content: flex-end; }
+    .modal-actions button { min-width: 7.5rem; min-height: 44px; }
+    .admin-filters input[type="date"] { width: auto; min-width: 9.5rem; height: 42px; font-size: 0.92rem; font-weight: 600; text-transform: none; letter-spacing: 0; padding: 0 0.6rem; }
+    .admin-filters select:disabled { opacity: 0.45; cursor: not-allowed; }
+    .admin-filters .ghost { height: 42px; padding: 0 0.85rem; font-weight: 700; cursor: pointer; }
+    .top-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+    .btn-tv { background: #0f172a; color: #fff; border: 1px solid #0f172a; border-radius: 10px; padding: 0.55rem 0.95rem; font-weight: 800; font-size: 0.9rem; cursor: pointer; }
+    #view-tv { background: #070b14; color: #f8fafc; }
+    #view-tv .shell { max-width: none; width: 100%; padding: 1rem 1.4rem 1.4rem; }
+    .tv-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+    .tv-head h1 { margin: 0; font-size: 1.9rem; letter-spacing: -0.01em; }
+    .tv-head p { margin: 0; color: #94a3b8; font-size: 0.9rem; }
+    .tv-reloj { font-size: 1rem; font-weight: 700; color: #fff; text-align: right; line-height: 1.1; }
+    .tv-reloj small { display: block; font-size: 1.6rem; font-weight: 800; color: #fff; margin-bottom: 0.15rem; }
+    .tv-filtros { display: flex; gap: 0.7rem; align-items: flex-end; flex-wrap: wrap; background: #0f172a; border: 1px solid #1e293b; border-radius: 14px; padding: 0.7rem 0.9rem; margin-bottom: 0.9rem; }
+    .tv-filtros label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #94a3b8; }
+    .tv-filtros input, .tv-filtros select { height: 40px; min-width: 10rem; width: auto; background: #0b1220; color: #f8fafc; border: 1px solid #334155; border-radius: 10px; padding: 0 0.6rem; font-size: 0.92rem; font-weight: 600; color-scheme: dark; text-transform: none; letter-spacing: 0; }
+    .tv-filtros select { min-width: 15rem; }
+    .tv-filtros button { height: 40px; padding: 0 0.9rem; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-weight: 700; cursor: pointer; }
+    .tv-filtros .sp { margin-left: auto; display: flex; gap: 0.5rem; }
+    .tv-kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.8rem; margin-bottom: 0.9rem; }
+    .tv-kpi { background: #0f172a; border: 1px solid #1e293b; border-radius: 16px; padding: 0.9rem 1rem; }
+    .tv-kpi b { display: block; font-size: 2.6rem; line-height: 1; font-weight: 800; }
+    .tv-kpi span { display: block; margin-top: 0.35rem; color: #94a3b8; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+    .tv-kpi.proc b { color: #f87171; }
+    .tv-kpi.ok b { color: #34d399; }
+    .tv-kpi.rojo b { color: #f87171; }
+    .tv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; margin-bottom: 0.9rem; }
+    .tv-card { background: #0f172a; border: 1px solid #1e293b; border-radius: 16px; padding: 0.9rem 1.05rem; min-width: 0; }
+    .tv-card h2 { margin: 0 0 0.7rem; font-size: 1rem; letter-spacing: 0.02em; display: flex; justify-content: space-between; gap: 0.5rem; align-items: baseline; }
+    .tv-card h2 small { color: #94a3b8; font-weight: 600; font-size: 0.76rem; }
+    .tv-leyenda { display: flex; gap: 0.9rem; font-size: 0.74rem; color: #94a3b8; font-weight: 700; }
+    .tv-leyenda i { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 3px; margin-right: 0.3rem; vertical-align: -1px; }
+    .tv-barra { display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr 3.2rem; gap: 0.6rem; align-items: center; margin-bottom: 0.45rem; font-size: 0.9rem; }
+    .tv-barra .nom { color: #e2e8f0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tv-barra .pista { background: #0b1220; border-radius: 6px; height: 1.15rem; overflow: hidden; display: flex; }
+    .tv-barra .seg-p { background: #f87171; }
+    .tv-barra .seg-c { background: #10b981; }
+    .tv-barra .tot { text-align: right; font-weight: 800; }
+    .tv-dias { display: flex; align-items: flex-end; gap: 0.3rem; height: 11rem; padding-top: 1rem; }
+    .tv-dia { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+    .tv-dia .col { width: 100%; background: #14b8a6; border-radius: 5px 5px 0 0; min-height: 2px; position: relative; }
+    .tv-dia .col em { position: absolute; top: -1.1rem; left: 0; right: 0; text-align: center; font-style: normal; font-size: 0.7rem; font-weight: 800; color: #e2e8f0; }
+    .tv-dia .d { margin-top: 0.3rem; font-size: 0.62rem; color: #94a3b8; font-weight: 700; }
+    #view-tv table { background: transparent; color: #e2e8f0; border-radius: 0; }
+    #view-tv th { background: #0b1220; color: #94a3b8; border-bottom: 1px solid #1e293b; font-size: 0.68rem; }
+    #view-tv td { border-bottom: 1px solid #1e293b; font-size: 0.88rem; }
+    #view-tv td.aging-naranja { color: #fbbf24; }
+    #view-tv td.aging-rojo { color: #f87171; }
+    .tv-vacio { color: #94a3b8; padding: 1rem 0; text-align: center; font-size: 0.95rem; }
+    @media (max-width: 1100px) { .tv-kpis { grid-template-columns: repeat(3, 1fr); } .tv-grid { grid-template-columns: 1fr; } }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
+    @media (max-width: 900px) { .grid3 { grid-template-columns: 1fr; } }
+    @media (max-width: 900px) { .split, .pair { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <section class="view is-on" id="view-home">
+    <div class="shell">
+      <div class="top">
+        <div>
+          <p class="muted" style="margin:0">Almacén Central 001</p>
+          <h1>Cíclico de Acuracidad</h1>
+        </div>
+        <button type="button" class="ghost" id="backMenu">Menú</button>
+      </div>
+      <div class="split">
+        <button type="button" class="choice report" id="goQr">
+          <span class="ico" aria-hidden="true">AC</span>
+          <b>Reporte de Acuracidad</b>
+          <span>Registra las ubicaciones que están erradas físicamente: área, ubicación, código, descripción, cantidad y comentario.</span>
+          <em>Abrir reporte →</em>
+        </button>
+        <button type="button" class="choice admin" id="goAdmin">
+          <span class="ico" aria-hidden="true">AD</span>
+          <b>Admin · seguimiento</b>
+          <span>Entra con clave, revisa los registros y márcalos como corregidos para llevar el seguimiento.</span>
+          <em>Entrar como admin →</em>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-qr">
+    <div class="shell">
+      <div class="top">
+        <div>
+          <p class="muted" style="margin:0">Almacén Central 001</p>
+          <h1>Cíclico de Acuracidad</h1>
+        </div>
+        <button type="button" class="ghost" id="qrBack">Volver</button>
+      </div>
+      <form class="card form-card" id="reportForm" novalidate>
+        <p class="muted">Seleccione el área y complete los datos de la ubicación errada que encontró físicamente.</p>
+        <div class="grid3">
+          <label class="field"><span>Área</span>
+            <select id="area">
+              <option value="">Seleccione el área</option>
+            </select>
+          </label>
+          <label class="field"><span>Número de Pasillo</span>
+            <select id="pasillo"></select>
+          </label>
+          <label class="field"><span>Ubicación</span>
+            <input id="ubicacion" type="text" placeholder="Ejemplo: A-12-03" maxlength="20" autocomplete="off">
+          </label>
+          <label class="field"><span>Código</span>
+            <input id="codigo" type="text" placeholder="Letras y números, mínimo 4" maxlength="20" autocomplete="off" autocapitalize="characters">
+          </label>
+          <label class="field"><span>Cantidad</span>
+            <input id="cantidad" type="number" inputmode="numeric" min="0" step="1" placeholder="Puede ser 0">
+          </label>
+        </div>
+        <label class="field"><span>Descripción del material</span>
+          <input id="descripcion" type="text" placeholder="Escriba la descripción del material" maxlength="120" autocomplete="off">
+        </label>
+        <label class="field"><span>Comentario</span>
+          <textarea id="comentario" placeholder="Detalle lo encontrado" maxlength="400"></textarea>
+        </label>
+        <div class="field">
+          <span>Turno del responsable</span>
+          <div class="seg" id="turnoSeg" role="group" aria-label="Filtrar responsables por turno">
+            <button type="button" data-turno="" class="is-on">Todos</button>
+            <button type="button" data-turno="A">Turno A</button>
+            <button type="button" data-turno="B">Turno B</button>
+          </div>
+        </div>
+        <div class="field">
+          <span>Dueño del pasillo · nombre y apellido</span>
+          <div class="combo" id="combo">
+            <input id="dueno" type="text" placeholder="Seleccione de la lista o escriba su nombre" maxlength="60"
+              autocomplete="off" role="combobox" aria-expanded="false" aria-controls="duenoList" aria-autocomplete="list">
+            <button type="button" class="combo-btn" id="comboBtn" aria-label="Ver la lista completa">▼</button>
+            <ul class="combo-list" id="duenoList" role="listbox" hidden></ul>
+          </div>
+          <small class="hint" id="duenoHint"></small>
+        </div>
+        <div class="edit-banner" id="editBanner" hidden><span id="editTexto"></span><button type="button" class="status-btn" id="editCancelar">Cancelar edición</button></div>
+        <p class="err" id="formErr"></p>
+        <p class="okmsg" id="formOk"></p>
+        <div class="acciones">
+          <button type="submit" class="secondary" id="btnGuardar">Guardar en la lista</button>
+          <button type="button" class="primary" id="btnEnviar">Enviar Acuracidad</button>
+        </div>
+      </form>
+      <section class="card borrador" aria-live="polite">
+        <div class="borrador-head"><h2>Registros por enviar</h2><b id="borradorCount">0</b></div>
+        <p class="muted">Estos registros quedan guardados en este celular hasta que presione “Enviar Acuracidad”.</p>
+        <div id="borradorLista"></div>
+      </section>
+    </div>
+  </section>
+
+  <section class="view" id="view-tv">
+    <div class="shell">
+      <div class="tv-head">
+        <div>
+          <h1>Cíclico de Acuracidad · Indicadores</h1>
+        </div>
+        <div class="tv-reloj"><small id="tvFecha"></small><span id="tvHora">--:--</span></div>
+      </div>
+      <div class="tv-filtros">
+        <label>Desde <input type="date" id="tvDesde"></label>
+        <label>Hasta <input type="date" id="tvHasta"></label>
+        <label>Dueño del pasillo <select id="tvDueno"></select></label>
+        <button type="button" id="tvMes">Este mes</button>
+        <button type="button" id="tvTodo">Todo el historial</button>
+        <div class="sp">
+          <button type="button" id="tvFull">Pantalla completa</button>
+          <button type="button" id="tvVolver">Volver al admin</button>
+        </div>
+      </div>
+      <div class="tv-kpis" id="tvKpis"></div>
+      <div class="tv-grid">
+        <section class="tv-card"><h2>Registros por área <span class="tv-leyenda"><span><i style="background:#f87171"></i>Pendiente</span><span><i style="background:#10b981"></i>Corregidas</span></span></h2><div id="tvAreas"></div></section>
+        <section class="tv-card"><h2>Por dueño del pasillo <small id="tvDuenoNota"></small></h2><div id="tvDuenos"></div></section>
+      </div>
+      <div class="tv-grid">
+        <section class="tv-card"><h2>Registros por día <small id="tvDiasNota"></small></h2><div id="tvDias"></div></section>
+        <section class="tv-card"><h2>Pendientes más antiguos <small>Estado: Pendiente</small></h2><div id="tvPend"></div></section>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-thanks">
+    <div class="shell">
+      <div class="card ok-panel">
+        <h2>Acuracidad enviada</h2>
+        <p class="muted" id="thanksText"></p>
+        <button type="button" class="primary" id="again">Reportar más ubicaciones</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-login">
+    <div class="shell" style="max-width:460px">
+      <div class="top">
+        <h1>Admin</h1>
+        <button type="button" class="ghost" id="loginBack">Volver</button>
+      </div>
+      <form class="card" id="loginForm">
+        <p class="muted">Ingrese la clave de administrador para revisar los registros y dar seguimiento.</p>
+        <label class="field"><span>Clave</span>
+          <input id="clave" type="password" inputmode="numeric" maxlength="8" placeholder="Clave">
+        </label>
+        <p class="err" id="loginErr"></p>
+        <button type="submit" class="primary">Entrar</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="view" id="view-admin">
+    <div class="shell">
+      <div class="top">
+        <div>
+          <p class="muted" style="margin:0">Admin · seguimiento de corrección · <b id="vivoEstado" style="font-weight:800">conectando…</b></p>
+          <h1>Registros de Acuracidad</h1>
+          <p class="muted" style="margin:0.2rem 0 0">Clic en cualquier dato para corregir un error.</p>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="btn-tv" id="goTv">Ver TV · Indicadores</button>
+          <button type="button" class="ghost" id="adminOut">Salir</button>
+        </div>
+      </div>
+      <div class="kpis" id="adminKpis"></div>
+      <div class="admin-filters">
+        <label>Desde <input type="date" id="adminDesde"></label>
+        <label>Hasta <input type="date" id="adminHasta"></label>
+        <button type="button" class="ghost" id="adminLimpiarFechas">Limpiar fechas</button>
+        <label>Mes <select id="adminMes"></select></label>
+        <label>Año <select id="adminAnio"></select></label>
+        <label>Área <select id="adminArea"></select></label>
+        <label>Dueño del pasillo <select id="adminDueno"></select></label>
+        <label>Estado
+          <select id="adminEstado">
+            <option value="">Todos</option>
+            <option value="proceso">Pendiente</option>
+            <option value="corregida">Corregida</option>
+          </select>
+        </label>
+      </div>
+      <div class="card" style="padding:0;overflow:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha y hora</th><th class="aging">Aging</th><th>Área</th><th class="num">Nº Pasillo</th><th>Ubicación</th><th>Código</th>
+              <th>Descripción</th><th class="num">Cantidad</th><th>Comentario</th><th>Dueño del pasillo</th><th>Seguimiento</th>
+            </tr>
+          </thead>
+          <tbody id="adminRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="modalTitulo" aria-describedby="modalTexto">
+      <h3 id="modalTitulo"></h3>
+      <p id="modalTexto"></p>
+      <div class="modal-actions">
+        <button type="button" class="ghost" id="modalNo">Cancelar</button>
+        <button type="button" class="primary" id="modalSi">Proceder</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.PlatformSecurity = window.PlatformSecurity || {};
+    window.PlatformSecurity.configUrl = function () {
+      var path = location.pathname || "";
+      var cut = path.indexOf("/mockups/");
+      var root = cut >= 0 ? path.slice(0, cut) : "";
+      if (!root && location.hostname.indexOf("github.io") >= 0) root = "/Almacen-Central-001";
+      return (root || "") + "/data/site-config.json";
+    };
+  </script>
+  <script src="js/platform-firebase-bridge.js?v=7"></script>
+  <script>
+    var AREAS = ["Pasillo", "Mezzanine", "Molada", "Drive", "Frío 1", "Frío 2", "Recuperación", "Jaula CPH", "Devolución"];
+    // Número de pasillo: primero el guion, luego P1 a P41 en orden numérico y después ME1 a ME3 (Mezzanine).
+    var PASILLOS = ["-"];
+    (function () {
+      var i;
+      for (i = 1; i <= 41; i++) PASILLOS.push("P" + i);
+      for (i = 1; i <= 3; i++) PASILLOS.push("ME" + i);
+    })();
+    function derivarPasillo(r) {
+      var u = String((r && r.ubicacion) || "").toUpperCase();
+      var m = /^P0*(\d{1,2})(?!\d)/.exec(u);
+      if (m && Number(m[1]) >= 1 && Number(m[1]) <= 41) return "P" + Number(m[1]);
+      m = /^M[E-]?0*(\d)(?!\d)/.exec(u);
+      if (m && r.area === "Mezzanine" && Number(m[1]) >= 1 && Number(m[1]) <= 3) return "ME" + Number(m[1]);
+      return "-";
+    }
+    function conPasillo(list) {
+      list.forEach(function (r) { if (!r.pasillo) r.pasillo = derivarPasillo(r); });
+      return list;
+    }
+    // Responsables de pasillos y zonas (Turno A y Turno B), sin repetir.
+    var DUENOS = [
+      "Michael Rosario", "Eduardo Santana", "Cesar Roman", "Yunior De La Rosa", "Landy Correa", "Orlando Ramirez",
+      "José Mendez", "Eduardo Lora", "Raul Martinez", "Franklin Montero", "Ramon Medrano", "Kelvin Perez",
+      "José Luis", "José Polanco", "Robert Diaz", "José Andres", "Gerardo Mesa", "Felix Familia", "Yadeli Gerardo",
+      "Aneudy Martinez", "Randy Feliz", "Rodrigo Zaya", "Roqui Garcia", "Enmanuel Vicioso", "Yeison Perez",
+      "Handerson Ogando", "Richard Martinez", "Pedro Rodriguez", "Rolando Corportan", "Ezequiel Correa",
+      "José Severino", "Julio Lugo", "Nelson Flete", "Cesar", "Anthony", "Jerez", "Ravelo", "Luis Valdez",
+      "José Modesto", "Miguel Sanchez", "Santos Nolasco", "Eliezer Beltré"
+    ];
+    DUENOS.sort(function (a, b) { return a.localeCompare(b, "es", { sensitivity: "base" }); });
+    // Responsables según la tabla de pasillos y zonas.
+    var TURNO_A = [
+      "Michael Rosario", "Cesar Roman", "Landy Correa", "José Mendez", "Eduardo Lora", "Franklin Montero", "Kelvin Perez",
+      "José Luis", "Robert Diaz", "José Andres", "Gerardo Mesa", "Yadeli Gerardo", "Aneudy Martinez", "Randy Feliz",
+      "Roqui Garcia", "Enmanuel Vicioso", "Yeison Perez", "Richard Martinez", "Rolando Corportan", "Ezequiel Correa",
+      "Julio Lugo", "Cesar", "Anthony", "Luis Valdez", "Miguel Sanchez", "Santos Nolasco"
+    ];
+    var TURNO_B = [
+      "Eduardo Santana", "Yunior De La Rosa", "Orlando Ramirez", "Raul Martinez", "Ramon Medrano", "José Polanco",
+      "Felix Familia", "Rodrigo Zaya", "Handerson Ogando", "Pedro Rodriguez", "José Severino", "Nelson Flete", "Jerez",
+      "Ravelo", "José Modesto", "Eliezer Beltré"
+    ];
+    var turnoSel = "";
+    var KEY = "ac001-acuracidad-v1";
+    var adminOn = false;
+    var NOMBRE_RE = /^[A-Za-zÁÉÍÓÚáéíóúÑñ]{2,}(?:\s+[A-Za-zÁÉÍÓÚáéíóúÑñ]{2,})+$/;
+    var CODIGO_RE = /^[A-Za-z0-9]{4,}$/;
+
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function norm(s) {
+      return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    }
+    function load() {
+      try {
+        var raw = localStorage.getItem(KEY);
+        if (raw == null) return [];
+        var data = JSON.parse(raw);
+        if (!Array.isArray(data)) return [];
+        return conPasillo(data);
+      } catch (e) { return []; }
+    }
+    function save(list) { localStorage.setItem(KEY, JSON.stringify(list)); }
+
+    /* ---------- Sincronización en vivo (Firebase) ---------- */
+    var NUBE = "platform/acuracidad";
+    var nubeDoc = { items: [], deleted: {} };
+    var nubeLista = false;
+    var firmaNube = "";
+    function mergeDocs(remote, local) {
+      function asDoc(d) {
+        if (!d || typeof d !== "object" || Array.isArray(d)) return { items: [], deleted: {} };
+        return {
+          items: Array.isArray(d.items) ? d.items : [],
+          deleted: d.deleted && typeof d.deleted === "object" ? d.deleted : {}
+        };
+      }
+      remote = asDoc(remote);
+      local = asDoc(local);
+      var items = {};
+      function put(r) {
+        if (!r || !r.id) return;
+        var prev = items[r.id];
+        var t = Date.parse(r.updatedAt || r.at || 0) || 0;
+        var pt = prev ? (Date.parse(prev.updatedAt || prev.at || 0) || 0) : -1;
+        if (!prev || t >= pt) items[r.id] = r;
+      }
+      remote.items.forEach(put);
+      local.items.forEach(put);
+      var deleted = {};
+      Object.keys(remote.deleted).forEach(function (id) { deleted[id] = remote.deleted[id]; });
+      Object.keys(local.deleted).forEach(function (id) { deleted[id] = local.deleted[id]; });
+      Object.keys(deleted).forEach(function (id) {
+        var item = items[id];
+        var dt = Date.parse(deleted[id]) || 0;
+        var it = item ? (Date.parse(item.updatedAt || item.at || 0) || 0) : 0;
+        if (!item || dt >= it) delete items[id];
+        else delete deleted[id];
+      });
+      var cutoff = Date.now() - 30 * 86400000;
+      Object.keys(deleted).forEach(function (id) {
+        if ((Date.parse(deleted[id]) || 0) < cutoff) delete deleted[id];
+      });
+      return {
+        items: Object.keys(items).map(function (k) { return items[k]; }),
+        deleted: deleted
+      };
+    }
+    function firmaDe(doc) {
+      return ((doc && doc.items) || []).map(function (r) {
+        return r.id + "|" + (r.estado || "") + "|" + (r.updatedAt || r.at || "");
+      }).sort().join("~");
+    }
+    function marcarVivo(texto, ok) {
+      var el = document.getElementById("vivoEstado");
+      if (!el) return;
+      el.textContent = texto;
+      el.style.color = ok ? "#059669" : "#b45309";
+    }
+    function aplicarRemoto(doc) {
+      if (!doc || !Array.isArray(doc.items)) doc = { items: [], deleted: {} };
+      var sig = firmaDe(doc);
+      nubeDoc = { items: doc.items.slice(), deleted: Object.assign({}, doc.deleted || {}) };
+      nubeLista = true;
+      marcarVivo("en vivo", true);
+      if (sig === firmaNube) return;
+      firmaNube = sig;
+      save(doc.items);
+      if (document.getElementById("view-admin").classList.contains("is-on") &&
+          !document.querySelector("#adminRows td.is-editing")) renderAdmin();
+      if (document.getElementById("view-tv").classList.contains("is-on")) renderTv();
+    }
+    function publicar(list) {
+      var now = new Date().toISOString();
+      (list || []).forEach(function (r) {
+        if (r && !r.updatedAt) r.updatedAt = r.at || now;
+      });
+      nubeDoc = { items: (list || []).slice(), deleted: Object.assign({}, nubeDoc.deleted || {}) };
+      save(nubeDoc.items);
+      firmaNube = firmaDe(nubeDoc);
+      var bridge = window.PlatformFirebaseBridge;
+      if (!bridge || !bridge.pushCas) {
+        marcarVivo("sin conexión", false);
+        return;
+      }
+      bridge.ensureReady().then(function (db) {
+        if (!db) { marcarVivo("sin conexión", false); return null; }
+        return bridge.pushCas(NUBE, nubeDoc, mergeDocs);
+      }).then(function (r) {
+        if (r && r.ok && r.data) aplicarRemoto(r.data);
+        else if (r && r.ok === false) marcarVivo("reintentando", false);
+        else marcarVivo("en vivo", true);
+      }).catch(function () { marcarVivo("reintentando", false); });
+    }
+    function iniciarVivo() {
+      var bridge = window.PlatformFirebaseBridge;
+      if (!bridge || !bridge.ensureReady) { marcarVivo("sin conexión", false); return; }
+      function ciclo() {
+        bridge.pull(NUBE).then(function (val) {
+          if (!nubeLista) {
+            nubeLista = true;
+            if (val && Array.isArray(val.items)) {
+              // Une lo que ya había en este equipo con lo de la nube para no perder envíos hechos sin conexión.
+              var unido = mergeDocs(val, { items: load(), deleted: {} });
+              if (firmaDe(unido) !== firmaDe(val)) {
+                bridge.pushCas(NUBE, unido, mergeDocs).then(function (r) {
+                  aplicarRemoto((r && r.ok && r.data) ? r.data : unido);
+                }).catch(function () { marcarVivo("reintentando", false); });
+              } else aplicarRemoto(val);
+            } else {
+              marcarVivo("en vivo", true);
+            }
+            return;
+          }
+          var remote = val && Array.isArray(val.items) ? val : { items: [], deleted: {} };
+          if (!val) return;
+          var merged = mergeDocs(remote, nubeDoc);
+          if (firmaDe(merged) !== firmaDe(remote)) {
+            bridge.pushCas(NUBE, merged, mergeDocs).then(function (r) {
+              aplicarRemoto((r && r.ok && r.data) ? r.data : merged);
+            }).catch(function () { marcarVivo("reintentando", false); });
+            return;
+          }
+          aplicarRemoto(remote);
+        }).catch(function () { marcarVivo("reintentando", false); });
+      }
+      bridge.ensureReady().then(function (db) {
+        if (!db) { marcarVivo("sin conexión", false); return; }
+        ciclo();
+        window.setInterval(ciclo, 1000);
+      }).catch(function () { marcarVivo("sin conexión", false); });
+    }
+
+    var MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+    function partesSD(iso) {
+      var d = new Date(iso);
+      if (!iso || isNaN(d.getTime())) return null;
+      var parts = {};
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: "America/Santo_Domingo", year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+      }).formatToParts(d).forEach(function (p) { if (p.type !== "literal") parts[p.type] = p.value; });
+      return parts;
+    }
+    function fechaHora(iso) {
+      var p = partesSD(iso);
+      if (!p) return "—";
+      return "<span>" + p.day + "-" + MESES[Number(p.month) - 1] + "-" + String(p.year).slice(-2) + '</span><span class="f-hora">' + p.hour + ":" + p.minute + "</span>";
+    }
+    function fechaHoraTxt(iso) {
+      var p = partesSD(iso);
+      if (!p) return "—";
+      var h = Number(p.hour);
+      return p.day + "-" + MESES[Number(p.month) - 1] + "-" + String(p.year).slice(-2) + " " + (h % 12 || 12) + ":" + p.minute + " " + (h >= 12 ? "PM" : "AM");
+    }
+    function fechaDosLineas(iso) {
+      var t = fechaHoraTxt(iso);
+      if (t === "—") return "—";
+      var i = t.indexOf(" ");
+      return "<span>" + esc(t.slice(0, i)) + "</span><span>" + esc(t.slice(i + 1)) + "</span>";
+    }
+    function agingNumero(iso) {
+      var d = new Date(iso);
+      if (!iso || isNaN(d.getTime())) return null;
+      return Math.max(0, Math.floor((Date.now() - d.getTime()) / 86400000));
+    }
+    function agingDias(iso) { var n = agingNumero(iso); return n == null ? "—" : n + "d"; }
+    function agingClase(iso) {
+      var n = agingNumero(iso);
+      if (n == null) return "";
+      return n > 5 ? " aging-rojo" : (n > 2 ? " aging-naranja" : "");
+    }
+    function show(id) {
+      document.querySelectorAll(".view").forEach(function (v) { v.classList.toggle("is-on", v.id === id); });
+      if (id === "view-admin") renderAdmin();
+      if (id === "view-tv") iniciarTv();
+    }
+
+    /* ---------- Formulario ---------- */
+    document.getElementById("pasillo").innerHTML = PASILLOS.map(function (n) { return "<option>" + esc(n) + "</option>"; }).join("");
+    // Al elegir el número de pasillo, la ubicación arranca con "P30-" para escribir solo el resto.
+    var prefijoActual = "";
+    function prefijoDe(pasillo) { return pasillo && pasillo !== "-" ? pasillo + "-" : ""; }
+    function aplicarPrefijo(nuevo) {
+      var ub = document.getElementById("ubicacion");
+      var v = ub.value;
+      var viejo = prefijoActual;
+      if (viejo && v.toUpperCase().indexOf(viejo.toUpperCase()) === 0) v = nuevo + v.slice(viejo.length);
+      else if (!v.trim()) v = nuevo;
+      ub.value = v;
+      prefijoActual = nuevo;
+    }
+    document.getElementById("pasillo").addEventListener("change", function () {
+      aplicarPrefijo(prefijoDe(this.value));
+      var ub = document.getElementById("ubicacion");
+      ub.focus();
+      if (ub.setSelectionRange) ub.setSelectionRange(ub.value.length, ub.value.length);
+    });
+    document.getElementById("area").insertAdjacentHTML("beforeend", AREAS.map(function (a) {
+      return "<option>" + esc(a) + "</option>";
+    }).join(""));
+    document.getElementById("codigo").addEventListener("input", function () {
+      var el = this;
+      var limpio = el.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+      if (limpio !== el.value) el.value = limpio;
+    });
+
+    /* Lista desplegable con búsqueda mientras escribe (A a la Z) */
+    var comboInput = document.getElementById("dueno");
+    var comboList = document.getElementById("duenoList");
+    var comboHint = document.getElementById("duenoHint");
+    var comboHot = -1;
+    var comboItems = [];
+    function resaltar(nombre, q) {
+      if (!q) return esc(nombre);
+      var i = norm(nombre).indexOf(q);
+      if (i < 0) return esc(nombre);
+      return esc(nombre.slice(0, i)) + "<mark>" + esc(nombre.slice(i, i + q.length)) + "</mark>" + esc(nombre.slice(i + q.length));
+    }
+    function pintarCombo(todos) {
+      var q = todos ? "" : norm(comboInput.value);
+      var delTurno = turnoSel === "A" ? TURNO_A : (turnoSel === "B" ? TURNO_B : []);
+      var coincide = function (n) { return !q || norm(n).indexOf(q) >= 0; };
+      var primeros = DUENOS.filter(function (n) { return delTurno.indexOf(n) >= 0 && coincide(n); });
+      var otros = DUENOS.filter(function (n) { return delTurno.indexOf(n) < 0 && coincide(n); });
+      comboItems = primeros.concat(otros);
+      comboHot = comboItems.length && q ? 0 : -1;
+      if (!comboItems.length) {
+        comboList.innerHTML = '<li class="vacio">No está en la lista: se registrará con el nombre que escribió.</li>';
+      } else {
+        var html = "";
+        var li = function (n, i) {
+          return '<li role="option" data-i="' + i + '"' + (i === comboHot ? ' class="is-hot"' : "") + ">" + resaltar(n, q) + "</li>";
+        };
+        if (turnoSel && primeros.length) html += '<li class="grupo" role="presentation">Turno ' + turnoSel + "</li>";
+        primeros.forEach(function (n, i) { html += li(n, i); });
+        if (turnoSel && otros.length) html += '<li class="grupo otros" role="presentation">' + (primeros.length ? "Otros responsables" : "Responsables de otros turnos") + "</li>";
+        otros.forEach(function (n, i) { html += li(n, primeros.length + i); });
+        comboList.innerHTML = html;
+      }
+      comboList.hidden = false;
+      comboInput.setAttribute("aria-expanded", "true");
+    }
+    function cerrarCombo() {
+      comboList.hidden = true;
+      comboInput.setAttribute("aria-expanded", "false");
+    }
+    function elegirDueno(n) {
+      comboInput.value = n;
+      cerrarCombo();
+      avisoDueno();
+    }
+    function avisoDueno() {
+      var v = norm(comboInput.value);
+      if (!v) { comboHint.textContent = ""; return; }
+      var existe = DUENOS.some(function (n) { return norm(n) === v; });
+      comboHint.textContent = existe ? "Dueño de pasillo del listado." : "Nombre fuera del listado: se registrará como lo escribió.";
+    }
+    function moverHot(delta) {
+      if (comboList.hidden) pintarCombo(!comboInput.value);
+      if (!comboItems.length) return;
+      comboHot = (comboHot + delta + comboItems.length) % comboItems.length;
+      Array.prototype.forEach.call(comboList.querySelectorAll("li[data-i]"), function (li) {
+        var on = Number(li.getAttribute("data-i")) === comboHot;
+        li.classList.toggle("is-hot", on);
+        if (on) li.scrollIntoView({ block: "nearest" });
+      });
+    }
+    document.getElementById("turnoSeg").addEventListener("click", function (ev) {
+      var b = ev.target.closest("button[data-turno]");
+      if (!b) return;
+      ev.stopPropagation();
+      turnoSel = b.getAttribute("data-turno");
+      Array.prototype.forEach.call(this.querySelectorAll("button"), function (x) { x.classList.toggle("is-on", x === b); });
+      pintarCombo(true);
+    });
+    comboInput.addEventListener("input", function () { pintarCombo(false); avisoDueno(); });
+    comboInput.addEventListener("focus", function () { if (!comboInput.value) pintarCombo(true); });
+    comboInput.addEventListener("keydown", function (ev) {
+      if (ev.key === "ArrowDown") { ev.preventDefault(); moverHot(1); }
+      else if (ev.key === "ArrowUp") { ev.preventDefault(); moverHot(-1); }
+      else if (ev.key === "Enter" && !comboList.hidden && comboHot >= 0 && comboItems[comboHot]) { ev.preventDefault(); elegirDueno(comboItems[comboHot]); }
+      else if (ev.key === "Escape") cerrarCombo();
+    });
+    document.getElementById("comboBtn").addEventListener("click", function () {
+      if (comboList.hidden) { pintarCombo(true); comboInput.focus(); } else cerrarCombo();
+    });
+    comboList.addEventListener("mousedown", function (ev) {
+      var li = ev.target.closest("li[data-i]");
+      if (!li) return;
+      ev.preventDefault();
+      elegirDueno(comboItems[Number(li.getAttribute("data-i"))]);
+    });
+    document.addEventListener("click", function (ev) {
+      if (!ev.target.closest("#combo")) cerrarCombo();
+    });
+
+    document.getElementById("backMenu").addEventListener("click", function () { location.href = "index.html"; });
+    document.getElementById("goQr").addEventListener("click", function () { show("view-qr"); });
+    document.getElementById("qrBack").addEventListener("click", function () { show("view-home"); });
+    document.getElementById("goAdmin").addEventListener("click", function () { show(adminOn ? "view-admin" : "view-login"); });
+    document.getElementById("loginBack").addEventListener("click", function () { show("view-home"); });
+    document.getElementById("again").addEventListener("click", function () { show("view-qr"); });
+    document.getElementById("adminOut").addEventListener("click", function () { adminOn = false; show("view-home"); });
+
+    /* ---------- Lista de registros por enviar (queda en este celular) ---------- */
+    var KEY_BORRADOR = "ac001-acuracidad-borrador-v1";
+    function cargarBorrador() {
+      try {
+        var d = JSON.parse(localStorage.getItem(KEY_BORRADOR) || "[]");
+        if (!Array.isArray(d)) return [];
+        d.forEach(function (r) { if (!r.at) r.at = new Date().toISOString(); if (!r.pasillo) r.pasillo = derivarPasillo(r); });
+        return d;
+      } catch (e) { return []; }
+    }
+    var borrador = cargarBorrador();
+    function guardarBorrador() { localStorage.setItem(KEY_BORRADOR, JSON.stringify(borrador)); }
+
+    var modalAbierto = null;
+    function confirmar(titulo, texto) {
+      return new Promise(function (resolve) {
+        var modal = document.getElementById("modal");
+        var si = document.getElementById("modalSi");
+        var no = document.getElementById("modalNo");
+        document.getElementById("modalTitulo").textContent = titulo;
+        document.getElementById("modalTexto").textContent = texto;
+        function cerrar(valor) {
+          modal.hidden = true;
+          si.removeEventListener("click", ok);
+          no.removeEventListener("click", cancel);
+          modal.removeEventListener("click", fondo);
+          document.removeEventListener("keydown", tecla);
+          modalAbierto = null;
+          resolve(valor);
+        }
+        function ok() { cerrar(true); }
+        function cancel() { cerrar(false); }
+        function fondo(ev) { if (ev.target === modal) cerrar(false); }
+        function tecla(ev) { if (ev.key === "Escape") cerrar(false); }
+        si.addEventListener("click", ok);
+        no.addEventListener("click", cancel);
+        modal.addEventListener("click", fondo);
+        document.addEventListener("keydown", tecla);
+        modal.hidden = false;
+        modalAbierto = modal;
+        no.focus();
+      });
+    }
+
+    function leerFormulario() {
+      var area = document.getElementById("area").value;
+      var pasillo = document.getElementById("pasillo").value;
+      var ubicacion = document.getElementById("ubicacion").value.trim();
+      if (pasillo !== "-" && ubicacion.toUpperCase() === (pasillo + "-")) ubicacion = "";
+      var codigo = document.getElementById("codigo").value.trim().toUpperCase();
+      var cantidadTxt = document.getElementById("cantidad").value.trim();
+      var descripcion = document.getElementById("descripcion").value.trim();
+      var comentario = document.getElementById("comentario").value.trim();
+      var dueno = comboInput.value.replace(/\s+/g, " ").trim();
+      var cantidad = Number(cantidadTxt);
+      if (!ubicacion && !codigo && cantidadTxt === "" && !descripcion && !comentario) return { vacio: true };
+      if (!area) return { error: "Seleccione el área." };
+      if (PASILLOS.indexOf(pasillo) < 0) return { error: "Seleccione el número de pasillo." };
+      if (ubicacion.length < 2) return { error: "Escriba la ubicación." };
+      if (!CODIGO_RE.test(codigo)) return { error: "El código lleva letras y números, mínimo 4 caracteres." };
+      if (descripcion.length < 3) return { error: "Escriba la descripción del material." };
+      if (cantidadTxt === "" || !isFinite(cantidad) || cantidad < 0 || Math.floor(cantidad) !== cantidad) {
+        return { error: "Escriba la cantidad (un número entero, puede ser 0)." };
+      }
+      if (comentario.length < 5) return { error: "Detalle en el comentario lo que encontró." };
+      var enLista = DUENOS.filter(function (n) { return norm(n) === norm(dueno); })[0];
+      if (enLista) dueno = enLista;
+      else if (!NOMBRE_RE.test(dueno)) return { error: "Seleccione el dueño del pasillo o escriba nombre y apellido." };
+      return { rec: { area: area, pasillo: pasillo, ubicacion: ubicacion, codigo: codigo, descripcion: descripcion, cantidad: cantidad, comentario: comentario, dueno: dueno } };
+    }
+    var editando = "";
+    function enLista(rec, exceptoTmp) {
+      var f = firma(rec);
+      return borrador.some(function (r) { return r.tmp !== exceptoTmp && firma(r) === f; });
+    }
+    function firma(rec) {
+      return [rec.area, rec.pasillo, rec.ubicacion, rec.codigo, rec.descripcion, rec.cantidad, rec.comentario, rec.dueno].join("\u0001");
+    }
+    function limpiarRegistro() {
+      ["ubicacion", "codigo", "cantidad", "descripcion", "comentario"].forEach(function (id) { document.getElementById(id).value = ""; });
+      prefijoActual = "";
+      aplicarPrefijo(prefijoDe(document.getElementById("pasillo").value));
+    }
+
+    function pintarBorrador() {
+      var n = borrador.length;
+      document.getElementById("borradorCount").textContent = n;
+      document.getElementById("btnEnviar").textContent = "Enviar Acuracidad" + (n ? " (" + n + ")" : "");
+      var caja = document.getElementById("borradorLista");
+      if (!n) {
+        caja.innerHTML = '<p class="muted" style="margin:0.6rem 0 0">Aún no ha guardado registros. Complete el formulario y presione “Guardar en la lista”.</p>';
+        return;
+      }
+      var filas = borrador.map(function (r, i) {
+        return '<tr' + (r.tmp === editando ? ' class="editando"' : '') + '><td class="n">' + (i + 1) + '</td><td class="fecha">' + fechaDosLineas(r.at) + '</td><td>' + esc(r.area) + '</td><td class="cant">' + esc(r.pasillo || "-") + '</td><td>' + esc(r.ubicacion) +
+          '</td><td class="cod">' + esc(r.codigo) + '</td><td class="txt">' + esc(r.descripcion) + '</td><td class="cant">' + esc(r.cantidad) +
+          '</td><td class="txt">' + esc(r.comentario) + '</td><td>' + esc(r.dueno) + '</td>' +
+          '<td><div class="acc-col"><button type="button" class="status-btn del" data-quitar="' + esc(r.tmp) + '">Quitar</button>' +
+          '<button type="button" class="status-btn edit" data-editar="' + esc(r.tmp) + '">Editar</button></div></td></tr>';
+      }).join("");
+      caja.innerHTML = '<div class="tabla-wrap"><table class="tabla-reg"><thead><tr><th class="num">#</th><th>Fecha y hora</th><th>Área</th><th class="num">Nº Pasillo</th><th>Ubicación</th><th>Código</th>' +
+        '<th>Descripción</th><th class="num">Cantidad</th><th>Comentario</th><th>Dueño del pasillo</th><th></th></tr></thead><tbody>' + filas + '</tbody></table></div>';
+    }
+    function salirEdicion() {
+      editando = "";
+      document.getElementById("editBanner").hidden = true;
+      document.getElementById("btnGuardar").textContent = "Guardar en la lista";
+    }
+    function entrarEdicion(rec) {
+      editando = rec.tmp;
+      var n = borrador.indexOf(rec) + 1;
+      document.getElementById("area").value = rec.area;
+      document.getElementById("pasillo").value = rec.pasillo || "-";
+      prefijoActual = prefijoDe(rec.pasillo);
+      document.getElementById("ubicacion").value = rec.ubicacion;
+      document.getElementById("codigo").value = rec.codigo;
+      document.getElementById("cantidad").value = rec.cantidad;
+      document.getElementById("descripcion").value = rec.descripcion;
+      document.getElementById("comentario").value = rec.comentario;
+      comboInput.value = rec.dueno;
+      document.getElementById("editTexto").textContent = "Editando el registro #" + n + ". Corrija lo necesario y presione “Actualizar registro”.";
+      document.getElementById("editBanner").hidden = false;
+      document.getElementById("btnGuardar").textContent = "Actualizar registro";
+      document.getElementById("formErr").textContent = "";
+      document.getElementById("formOk").textContent = "";
+      pintarBorrador();
+      var f = document.getElementById("reportForm");
+      if (f.scrollIntoView) f.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById("ubicacion").focus();
+    }
+    document.getElementById("editCancelar").addEventListener("click", function () {
+      salirEdicion();
+      limpiarRegistro();
+      pintarBorrador();
+    });
+    document.getElementById("borradorLista").addEventListener("click", function (ev) {
+      var be = ev.target.closest("[data-editar]");
+      if (be) {
+        var tmpE = be.getAttribute("data-editar");
+        var recE = borrador.filter(function (r) { return r.tmp === tmpE; })[0];
+        if (!recE) return;
+        if (editando === tmpE) return;
+        var actual = leerFormulario();
+        var hayDatos = !actual.vacio && !(actual.rec && enLista(actual.rec, ""));
+        if (hayDatos || editando) {
+          confirmar("Editar registro", "Lo que está escrito en pantalla se reemplazará por los datos del registro que va a editar. ¿Desea continuar?").then(function (ok) {
+            if (ok) entrarEdicion(recE);
+          });
+        } else {
+          entrarEdicion(recE);
+        }
+        return;
+      }
+      var btn = ev.target.closest("[data-quitar]");
+      if (!btn) return;
+      var tmp = btn.getAttribute("data-quitar");
+      confirmar("Quitar de la lista", "¿Desea quitar este registro de la lista? No se enviará al administrador.").then(function (ok) {
+        if (!ok) return;
+        borrador = borrador.filter(function (r) { return r.tmp !== tmp; });
+        if (editando === tmp) { salirEdicion(); limpiarRegistro(); }
+        guardarBorrador();
+        pintarBorrador();
+      });
+    });
+
+    /* Botón 1: guardar el registro en la lista de este celular */
+    document.getElementById("reportForm").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var err = document.getElementById("formErr");
+      var okMsg = document.getElementById("formOk");
+      okMsg.textContent = "";
+      var r = leerFormulario();
+      if (r.vacio) { err.textContent = "Complete los datos del registro para guardarlo en la lista."; return; }
+      if (r.error) { err.textContent = r.error; return; }
+      var tmpEdit = editando;
+      if (enLista(r.rec, tmpEdit)) { err.textContent = tmpEdit ? "Ya existe otro registro igual en la lista." : "Este registro ya está en la lista. Cambie algún dato para guardar el siguiente."; return; }
+      err.textContent = "";
+      var titulo = tmpEdit ? "Actualizar registro" : "Guardar en la lista";
+      var texto = tmpEdit ? "¿Desea guardar los cambios de este registro? Todavía no se envía al administrador." : "¿Desea guardar este registro en su lista? Todavía no se envía al administrador.";
+      confirmar(titulo, texto).then(function (ok) {
+        if (!ok) return;
+        if (tmpEdit) {
+          var orig = borrador.filter(function (x) { return x.tmp === tmpEdit; })[0];
+          if (orig) {
+            ["area", "pasillo", "ubicacion", "codigo", "descripcion", "cantidad", "comentario", "dueno"].forEach(function (k) { orig[k] = r.rec[k]; });
+            orig.editadoAt = new Date().toISOString();
+          }
+          salirEdicion();
+          guardarBorrador();
+          comboInput.value = r.rec.dueno;
+          pintarBorrador();
+          okMsg.textContent = "Registro actualizado.";
+          return;
+        }
+        r.rec.tmp = "t" + Date.now() + Math.floor(Math.random() * 1000);
+        r.rec.at = new Date().toISOString();
+        borrador.push(r.rec);
+        guardarBorrador();
+        comboInput.value = r.rec.dueno;
+        pintarBorrador();
+        okMsg.textContent = "Registro guardado. Lleva " + borrador.length + " en la lista. Los datos quedaron en pantalla: cambie lo que necesite para el siguiente.";
+        var ub = document.getElementById("ubicacion");
+        ub.focus();
+        var pre = prefijoActual;
+        if (pre && ub.value.toUpperCase().indexOf(pre.toUpperCase()) === 0 && ub.setSelectionRange) ub.setSelectionRange(pre.length, ub.value.length);
+        else if (ub.select) ub.select();
+      });
+    });
+
+    /* Botón 2: enviar al administrador el total de la lista */
+    document.getElementById("btnEnviar").addEventListener("click", function () {
+      var err = document.getElementById("formErr");
+      var okMsg = document.getElementById("formOk");
+      okMsg.textContent = "";
+      if (editando) { err.textContent = "Está editando un registro. Presione “Actualizar registro” o “Cancelar edición” antes de enviar."; return; }
+      var r = leerFormulario();
+      var incluir = null;
+      if (!r.vacio) {
+        if (r.error) { err.textContent = "Tiene un registro a medias en el formulario. " + r.error + " O déjelo en blanco para enviar solo la lista."; return; }
+        if (!enLista(r.rec, "")) incluir = r.rec;
+      }
+      var total = borrador.length + (incluir ? 1 : 0);
+      if (!total) { err.textContent = "No hay registros para enviar. Guarde al menos uno en la lista."; return; }
+      err.textContent = "";
+      confirmar("Enviar Acuracidad",
+        "¿Desea enviar " + total + (total === 1 ? " registro" : " registros") + " al administrador?" +
+        (incluir ? " Incluye el registro que está en pantalla." : "") + " Después de enviarlos ya no podrá modificarlos.").then(function (ok) {
+        if (!ok) return;
+        var envio = borrador.slice();
+        if (incluir) { incluir.at = new Date().toISOString(); envio.push(incluir); }
+        var base = Date.now();
+        var lote = "L" + base;
+        var list = load();
+        envio.forEach(function (rec, i) {
+          var marca = new Date(base + i).toISOString();
+          list.unshift({
+            id: "a" + base + "-" + i + "-" + Math.random().toString(36).slice(2, 6), lote: lote, at: rec.at || marca, enviadoAt: marca, updatedAt: marca, area: rec.area, pasillo: rec.pasillo || "-", ubicacion: rec.ubicacion,
+            codigo: rec.codigo, descripcion: rec.descripcion, cantidad: rec.cantidad, comentario: rec.comentario,
+            dueno: rec.dueno, estado: "proceso"
+          });
+        });
+        publicar(list);
+        borrador = [];
+        guardarBorrador();
+        limpiarRegistro();
+        pintarBorrador();
+        document.getElementById("thanksText").textContent =
+          "Se enviaron " + total + (total === 1 ? " registro" : " registros") + " al administrador. Quedaron pendientes para su corrección.";
+        show("view-thanks");
+      });
+    });
+    pintarBorrador();
+
+    document.getElementById("loginForm").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      if (document.getElementById("clave").value !== "0000") {
+        document.getElementById("loginErr").textContent = "Clave incorrecta.";
+        return;
+      }
+      document.getElementById("loginErr").textContent = "";
+      document.getElementById("clave").value = "";
+      adminOn = true;
+      show("view-admin");
+    });
+
+    /* ---------- Admin ---------- */
+    var filtrosListos = false;
+    function llenarFiltros(list) {
+      var mesSel = document.getElementById("adminMes");
+      var anioSel = document.getElementById("adminAnio");
+      var areaSel = document.getElementById("adminArea");
+      var now = partesSD(new Date().toISOString());
+      if (!mesSel.options.length) {
+        mesSel.innerHTML = '<option value="">Todos</option>' + MESES.map(function (m, i) { return '<option value="' + (i + 1) + '">' + m + "</option>"; }).join("");
+        mesSel.value = String(Number(now.month));
+        areaSel.innerHTML = '<option value="">Todas</option>' + AREAS.map(function (a) { return "<option>" + esc(a) + "</option>"; }).join("");
+      }
+      var years = {};
+      years[now.year] = true;
+      list.forEach(function (r) { var p = partesSD(r.at); if (p) years[p.year] = true; });
+      var elegido = filtrosListos ? anioSel.value : now.year;
+      anioSel.innerHTML = '<option value="">Todos</option>' + Object.keys(years).sort(function (a, b) { return b - a; }).map(function (y) {
+        return '<option value="' + y + '">' + y + "</option>";
+      }).join("");
+      anioSel.value = elegido === "" || years[elegido] ? elegido : now.year;
+      llenarDuenos("adminDueno", list);
+      filtrosListos = true;
+    }
+    function filtrarAdmin(list) {
+      var mes = document.getElementById("adminMes").value;
+      var anio = document.getElementById("adminAnio").value;
+      var area = document.getElementById("adminArea").value;
+      var estado = document.getElementById("adminEstado").value;
+      var desde = document.getElementById("adminDesde").value;
+      var hasta = document.getElementById("adminHasta").value;
+      var dueno = document.getElementById("adminDueno").value;
+      var rango = !!(desde || hasta);
+      document.getElementById("adminMes").disabled = rango;
+      document.getElementById("adminAnio").disabled = rango;
+      return list.slice().sort(function (a, b) { return new Date(b.at || 0) - new Date(a.at || 0); }).filter(function (r) {
+        var p = partesSD(r.at);
+        if (rango) {
+          var k = claveDia(r.at);
+          if (!k) return false;
+          if (desde && k < desde) return false;
+          if (hasta && k > hasta) return false;
+        } else if (p) {
+          if (anio && p.year !== anio) return false;
+          if (mes && String(Number(p.month)) !== mes) return false;
+        } else if (mes || anio) return false;
+        if (dueno && norm(r.dueno) !== norm(dueno)) return false;
+        if (area && r.area !== area) return false;
+        if (estado && r.estado !== estado) return false;
+        return true;
+      });
+    }
+    function renderAdmin() {
+      var todos = load();
+      llenarFiltros(todos);
+      var list = filtrarAdmin(todos);
+      var proceso = list.filter(function (r) { return r.estado === "proceso"; }).length;
+      var corregidas = list.filter(function (r) { return r.estado === "corregida"; }).length;
+      document.getElementById("adminKpis").innerHTML =
+        '<article class="kpi"><b>' + list.length + "</b><span>Registros</span></article>" +
+        '<article class="kpi"><b>' + proceso + "</b><span>Pendientes</span></article>" +
+        '<article class="kpi"><b>' + corregidas + "</b><span>Corregidas</span></article>";
+      document.getElementById("adminRows").innerHTML = list.length ? list.map(function (r) {
+        function celda(campo, html, extra) {
+          return '<td class="edit-cell' + (extra || "") + '" data-edit="' + campo + '" data-id="' + esc(r.id) + '" title="Clic para corregir">' + html + "</td>";
+        }
+        return '<tr><td class="fecha">' + fechaHora(r.at) + '</td><td class="aging' + agingClase(r.at) + '">' + agingDias(r.at) + "</td>" +
+          celda("area", esc(r.area || "—")) + celda("pasillo", esc(r.pasillo || "-"), " num") + celda("ubicacion", esc(r.ubicacion || "—")) + celda("codigo", esc(r.codigo || "—"), " cod") +
+          celda("descripcion", esc(r.descripcion || "")) + celda("cantidad", esc(r.cantidad), " num") +
+          celda("comentario", esc(r.comentario || "")) + celda("dueno", esc(r.dueno || "")) +
+          '<td><div class="row-actions">' +
+          '<button type="button" class="status-btn wait' + (r.estado === "proceso" ? " is-on" : "") + '" data-id="' + esc(r.id) + '" data-estado="proceso">Pendiente</button>' +
+          '<button type="button" class="status-btn ok' + (r.estado === "corregida" ? " is-on" : "") + '" data-id="' + esc(r.id) + '" data-estado="corregida">Corregida</button>' +
+          '<button type="button" class="status-btn del" data-del="' + esc(r.id) + '">Eliminar</button>' +
+          "</div></td></tr>";
+      }).join("") : '<tr><td colspan="11">Sin registros con ese filtro.</td></tr>';
+    }
+    ["adminMes", "adminAnio", "adminArea", "adminEstado", "adminDesde", "adminHasta", "adminDueno"].forEach(function (id) {
+      document.getElementById(id).addEventListener("change", renderAdmin);
+    });
+    document.getElementById("adminLimpiarFechas").addEventListener("click", function () {
+      document.getElementById("adminDesde").value = "";
+      document.getElementById("adminHasta").value = "";
+      renderAdmin();
+    });
+    document.getElementById("goTv").addEventListener("click", function () { show("view-tv"); });
+
+    /* ---------- Utilidades de filtro ---------- */
+    function claveDia(iso) {
+      var p = partesSD(iso);
+      return p ? p.year + "-" + p.month + "-" + p.day : "";
+    }
+    function llenarDuenos(selId, list) {
+      var sel = document.getElementById(selId);
+      var actual = sel.value;
+      var nombres = {};
+      DUENOS.forEach(function (n) { nombres[n] = true; });
+      list.forEach(function (r) { if (r.dueno) nombres[r.dueno] = true; });
+      var orden = Object.keys(nombres).sort(function (a, b) { return a.localeCompare(b, "es", { sensitivity: "base" }); });
+      sel.innerHTML = '<option value="">Todos los dueños</option>' + orden.map(function (n) { return "<option>" + esc(n) + "</option>"; }).join("");
+      sel.value = actual && nombres[actual] ? actual : "";
+    }
+
+    /* ---------- TV · indicadores ---------- */
+    var tvTimer = null;
+    var tvListo = false;
+    function hoyClave() { return claveDia(new Date().toISOString()); }
+    function tvMesActual() {
+      var h = hoyClave();
+      document.getElementById("tvDesde").value = h.slice(0, 8) + "01";
+      document.getElementById("tvHasta").value = h;
+    }
+    function filtrarTv(list) {
+      var desde = document.getElementById("tvDesde").value;
+      var hasta = document.getElementById("tvHasta").value;
+      var dueno = document.getElementById("tvDueno").value;
+      return list.filter(function (r) {
+        var k = claveDia(r.at);
+        if (!k) return false;
+        if (desde && k < desde) return false;
+        if (hasta && k > hasta) return false;
+        if (dueno && norm(r.dueno) !== norm(dueno)) return false;
+        return true;
+      });
+    }
+    function textoFecha(k) {
+      if (!k) return "";
+      return k.slice(8, 10) + "-" + MESES[Number(k.slice(5, 7)) - 1] + "-" + k.slice(2, 4);
+    }
+    function barraHtml(nombre, p, c, max) {
+      var t = p + c;
+      var wp = max ? (p * 100 / max) : 0;
+      var wc = max ? (c * 100 / max) : 0;
+      return '<div class="tv-barra"><span class="nom" title="' + esc(nombre) + '">' + esc(nombre) + '</span><span class="pista"><i class="seg-p" style="width:' + wp + '%"></i><i class="seg-c" style="width:' + wc + '%"></i></span><span class="tot">' + t + "</span></div>";
+    }
+    function renderTv() {
+      var reloj = new Intl.DateTimeFormat("es-DO", { timeZone: "America/Santo_Domingo", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date());
+      document.getElementById("tvHora").textContent = reloj;
+      document.getElementById("tvFecha").textContent = textoFecha(hoyClave());
+      var todos = load();
+      llenarDuenos("tvDueno", todos);
+      var list = filtrarTv(todos);
+      var dd = document.getElementById("tvDesde").value;
+      var hh = document.getElementById("tvHasta").value;
+      var proceso = list.filter(function (r) { return r.estado === "proceso"; });
+      var corregidas = list.filter(function (r) { return r.estado === "corregida"; });
+      var pct = list.length ? Math.round(corregidas.length * 100 / list.length) : 0;
+      var edades = proceso.map(function (r) { return agingNumero(r.at) || 0; });
+      var prom = edades.length ? Math.round(edades.reduce(function (a, b) { return a + b; }, 0) / edades.length) : 0;
+      var maxEdad = edades.length ? Math.max.apply(null, edades) : 0;
+      document.getElementById("tvKpis").innerHTML =
+        '<article class="tv-kpi"><b>' + list.length + "</b><span>Registros</span></article>" +
+        '<article class="tv-kpi proc"><b>' + proceso.length + "</b><span>Pendientes</span></article>" +
+        '<article class="tv-kpi ok"><b>' + corregidas.length + "</b><span>Corregidas</span></article>" +
+        '<article class="tv-kpi ok"><b>' + pct + "%</b><span>Corregido</span></article>" +
+        '<article class="tv-kpi"><b>' + prom + "d</b><span>Aging promedio pendientes</span></article>" +
+        '<article class="tv-kpi' + (maxEdad > 5 ? " rojo" : "") + '"><b>' + maxEdad + "d</b><span>Pendiente más antiguo</span></article>";
+
+      function contar(clave) {
+        var m = {};
+        list.forEach(function (r) {
+          var k = r[clave] || "Sin dato";
+          if (!m[k]) m[k] = { p: 0, c: 0 };
+          if (r.estado === "corregida") m[k].c++; else m[k].p++;
+        });
+        return m;
+      }
+      var porArea = contar("area");
+      var filasArea = AREAS.map(function (a) { var v = porArea[a] || { p: 0, c: 0 }; return { n: a, p: v.p, c: v.c }; });
+      Object.keys(porArea).forEach(function (a) { if (AREAS.indexOf(a) < 0) filasArea.push({ n: a, p: porArea[a].p, c: porArea[a].c }); });
+      var maxA = Math.max.apply(null, filasArea.map(function (x) { return x.p + x.c; }).concat([1]));
+      document.getElementById("tvAreas").innerHTML = list.length ? filasArea.map(function (x) { return barraHtml(x.n, x.p, x.c, maxA); }).join("") : '<p class="tv-vacio">Sin registros en este filtro.</p>';
+
+      var porDueno = contar("dueno");
+      var filasDueno = Object.keys(porDueno).map(function (n) { return { n: n, p: porDueno[n].p, c: porDueno[n].c }; })
+        .sort(function (a, b) { return (b.p + b.c) - (a.p + a.c) || (b.p - a.p) || a.n.localeCompare(b.n, "es"); });
+      var topN = 8;
+      var maxD = Math.max.apply(null, filasDueno.map(function (x) { return x.p + x.c; }).concat([1]));
+      document.getElementById("tvDuenoNota").textContent = filasDueno.length > topN ? "Top " + topN + " de " + filasDueno.length : "";
+      document.getElementById("tvDuenos").innerHTML = filasDueno.length ? filasDueno.slice(0, topN).map(function (x) { return barraHtml(x.n, x.p, x.c, maxD); }).join("") : '<p class="tv-vacio">Sin registros en este filtro.</p>';
+
+      /* por día */
+      var porDia = {};
+      list.forEach(function (r) { var k = claveDia(r.at); porDia[k] = (porDia[k] || 0) + 1; });
+      var ks = Object.keys(porDia).sort();
+      var ini = dd || ks[0];
+      var fin = hh || ks[ks.length - 1];
+      var diasHtml = "";
+      var nota = "";
+      if (ini && fin && ini <= fin) {
+        var dias = [];
+        for (var t = new Date(ini + "T00:00:00Z").getTime(), tf = new Date(fin + "T00:00:00Z").getTime(); t <= tf && dias.length < 400; t += 86400000) {
+          dias.push(new Date(t).toISOString().slice(0, 10));
+        }
+        if (dias.length > 31) { dias = dias.slice(dias.length - 31); nota = "Últimos 31 días del rango"; }
+        var maxDia = Math.max.apply(null, dias.map(function (k) { return porDia[k] || 0; }).concat([1]));
+        diasHtml = '<div class="tv-dias">' + dias.map(function (k) {
+          var n = porDia[k] || 0;
+          return '<div class="tv-dia"><div class="col" style="height:' + (n ? Math.max(6, n * 100 / maxDia * 0.82) : 0) + '%">' + (n ? "<em>" + n + "</em>" : "") + '</div><span class="d">' + k.slice(8, 10) + "</span></div>";
+        }).join("") + "</div>";
+      }
+      document.getElementById("tvDiasNota").textContent = nota;
+      document.getElementById("tvDias").innerHTML = list.length && diasHtml ? diasHtml : '<p class="tv-vacio">Sin registros en este filtro.</p>';
+
+      /* pendientes antiguos */
+      var antiguos = proceso.slice().sort(function (a, b) { return new Date(a.at) - new Date(b.at); }).slice(0, 6);
+      document.getElementById("tvPend").innerHTML = antiguos.length
+        ? "<table><thead><tr><th>Aging</th><th>Área</th><th>Ubicación</th><th>Código</th><th>Descripción</th><th>Dueño</th></tr></thead><tbody>" +
+          antiguos.map(function (r) {
+            return '<tr><td class="aging' + agingClase(r.at) + '">' + agingDias(r.at) + "</td><td>" + esc(r.area) + "</td><td>" + esc(r.ubicacion) + '</td><td class="cod">' + esc(r.codigo) + "</td><td>" + esc(r.descripcion) + "</td><td>" + esc(r.dueno) + "</td></tr>";
+          }).join("") + "</tbody></table>"
+        : '<p class="tv-vacio">No hay registros pendientes.</p>';
+    }
+    function iniciarTv() {
+      if (!tvListo) { tvMesActual(); tvListo = true; }
+      renderTv();
+      if (tvTimer) window.clearInterval(tvTimer);
+      tvTimer = window.setInterval(function () {
+        if (!document.getElementById("view-tv").classList.contains("is-on")) { window.clearInterval(tvTimer); tvTimer = null; return; }
+        renderTv();
+      }, 5000);
+    }
+    ["tvDesde", "tvHasta", "tvDueno"].forEach(function (id) { document.getElementById(id).addEventListener("change", renderTv); });
+    document.getElementById("tvMes").addEventListener("click", function () { tvMesActual(); renderTv(); });
+    document.getElementById("tvTodo").addEventListener("click", function () {
+      document.getElementById("tvDesde").value = "";
+      document.getElementById("tvHasta").value = "";
+      renderTv();
+    });
+    document.getElementById("tvVolver").addEventListener("click", function () {
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+      show("view-admin");
+    });
+    document.getElementById("tvFull").addEventListener("click", function () {
+      if (document.fullscreenElement) { document.exitFullscreen(); return; }
+      var el = document.documentElement;
+      if (el.requestFullscreen) el.requestFullscreen();
+    });
+
+    function textoCelda(r, campo) {
+      var v = r[campo];
+      return v == null || v === "" ? (campo === "area" || campo === "ubicacion" || campo === "codigo" ? "—" : "") : String(v);
+    }
+    function cerrarEditor(cell, r) {
+      var campo = cell.getAttribute("data-edit");
+      cell.className = "edit-cell" + (campo === "codigo" ? " cod" : "") + (campo === "cantidad" ? " num" : "");
+      cell.textContent = textoCelda(r, campo);
+      cell.removeAttribute("data-guardando");
+    }
+    function guardarEdicion(cell) {
+      if (!cell || !cell.classList.contains("is-editing") || cell.getAttribute("data-guardando") === "1") return true;
+      var campo = cell.getAttribute("data-edit");
+      var id = cell.getAttribute("data-id");
+      var control = cell.querySelector("select, textarea, input");
+      if (!control) return true;
+      var valor = String(control.value || "").trim();
+      var list = load();
+      var rec = null;
+      list.forEach(function (r) { if (r.id === id) rec = r; });
+      if (!rec) { renderAdmin(); return false; }
+      var err = "";
+      if (campo === "codigo") { valor = valor.toUpperCase(); if (!CODIGO_RE.test(valor)) err = "Letras y números, mínimo 4."; }
+      else if (campo === "cantidad") {
+        var n = Number(valor);
+        if (valor === "" || !isFinite(n) || n < 0 || Math.floor(n) !== n) err = "Número entero, puede ser 0.";
+        else valor = n;
+      } else if (campo === "pasillo") { if (PASILLOS.indexOf(valor) < 0) err = "Seleccione un número de pasillo."; } else if (campo === "comentario") { if (valor.length < 5) err = "Escriba el comentario."; }
+      else if (campo === "dueno") {
+        var enLista = DUENOS.filter(function (x) { return norm(x) === norm(valor); })[0];
+        if (enLista) valor = enLista; else if (!NOMBRE_RE.test(valor)) err = "Nombre y apellido.";
+      } else if (!valor) err = "Campo requerido.";
+      if (err) {
+        var aviso = cell.querySelector(".edit-err");
+        if (!aviso) { aviso = document.createElement("span"); aviso.className = "edit-err"; cell.appendChild(aviso); }
+        aviso.textContent = err;
+        window.setTimeout(function () { if (cell.classList.contains("is-editing")) control.focus(); }, 0);
+        return false;
+      }
+      if (valor === rec[campo]) { cerrarEditor(cell, rec); return true; }
+      cell.setAttribute("data-guardando", "1");
+      rec[campo] = valor;
+      rec.updatedAt = new Date().toISOString();
+      publicar(list);
+      cerrarEditor(cell, rec);
+      return true;
+    }
+    function abrirEdicion(cell) {
+      if (!cell || cell.classList.contains("is-editing")) return;
+      var abierta = document.querySelector("#adminRows td.is-editing");
+      if (abierta && abierta !== cell && !guardarEdicion(abierta)) return;
+      var campo = cell.getAttribute("data-edit");
+      var rec = null;
+      load().forEach(function (r) { if (r.id === cell.getAttribute("data-id")) rec = r; });
+      if (!rec) return;
+      cell.classList.add("is-editing");
+      var html;
+      if (campo === "area") {
+        html = "<select>" + AREAS.map(function (a) { return "<option" + (a === rec.area ? " selected" : "") + ">" + esc(a) + "</option>"; }).join("") + "</select>";
+      } else if (campo === "pasillo") {
+        html = "<select>" + PASILLOS.map(function (n) { return "<option" + (n === (rec.pasillo || "-") ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "</select>";
+      } else if (campo === "comentario") html = '<textarea maxlength="400">' + esc(rec.comentario || "") + "</textarea>";
+      else if (campo === "cantidad") html = '<input type="number" min="0" step="1" value="' + esc(rec.cantidad) + '">';
+      else if (campo === "dueno") html = '<input type="text" list="listaDuenos" maxlength="60" value="' + esc(rec.dueno || "") + '">';
+      else html = '<input type="text" maxlength="' + (campo === "descripcion" ? 120 : 20) + '" value="' + esc(rec[campo] || "") + '">';
+      cell.innerHTML = html;
+      var control = cell.querySelector("select, textarea, input");
+      control.focus();
+      if (control.select && control.tagName === "INPUT") control.select();
+      control.addEventListener("change", function () { if (control.tagName === "SELECT") guardarEdicion(cell); });
+      control.addEventListener("blur", function () { guardarEdicion(cell); });
+      control.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape") { cell.setAttribute("data-guardando", "1"); cerrarEditor(cell, rec); return; }
+        if (ev.key === "Enter" && control.tagName !== "TEXTAREA") { ev.preventDefault(); control.blur(); }
+      });
+    }
+    document.getElementById("adminRows").addEventListener("click", function (ev) {
+      if (ev.target.closest("select, textarea, input")) return;
+      var del = ev.target.closest("[data-del]");
+      if (del) {
+        if (!window.confirm("¿Eliminar este registro?")) return;
+        var id = del.getAttribute("data-del");
+        nubeDoc.deleted[id] = new Date().toISOString();
+        publicar(load().filter(function (r) { return r.id !== id; }));
+        renderAdmin();
+        return;
+      }
+      var estadoBtn = ev.target.closest("[data-estado]");
+      if (estadoBtn) {
+        var list = load();
+        var marca = new Date().toISOString();
+        list.forEach(function (r) {
+          if (r.id === estadoBtn.getAttribute("data-id")) { r.estado = estadoBtn.getAttribute("data-estado"); r.updatedAt = marca; }
+        });
+        publicar(list);
+        renderAdmin();
+        return;
+      }
+      var cell = ev.target.closest("[data-edit]");
+      if (cell) abrirEdicion(cell);
+    });
+    iniciarVivo();
+    document.body.insertAdjacentHTML("beforeend", '<datalist id="listaDuenos">' + DUENOS.map(function (n) { return '<option value="' + esc(n) + '">'; }).join("") + "</datalist>");
+  </script>
+</body>
+</html>

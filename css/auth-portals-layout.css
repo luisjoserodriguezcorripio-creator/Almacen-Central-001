@@ -279,6 +279,20 @@ body.auth-locked:has(.auth-layout--hub-news) .auth-video-scrim {
   color: #5eead4;
 }
 
+.auth-portal-card--acuracidad .auth-portal-icon--acuracidad,
+.auth-layout--hub.auth-layout--portals-only .auth-portal-card--acuracidad .auth-portal-icon--acuracidad,
+.hub-drawer .auth-portal-card--acuracidad .auth-portal-icon--acuracidad {
+  font-size: 1.05rem !important;
+  letter-spacing: 0.02em;
+  background: linear-gradient(145deg, #064e3b 0%, #059669 55%, #047857 100%);
+  border-color: rgba(52, 211, 153, 0.5);
+  box-shadow: 0 4px 16px rgba(5, 150, 105, 0.28);
+}
+
+.auth-portal-card--acuracidad .auth-portal-cta {
+  color: #6ee7b7;
+}
+
 .auth-portal-card--facturas .auth-portal-icon--facturas,
 .auth-layout--hub.auth-layout--portals-only .auth-portal-card--facturas .auth-portal-icon--facturas,
 .hub-drawer .auth-portal-card--facturas .auth-portal-icon--facturas {

@@ -172,6 +172,8 @@
     .tv-filtros label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #94a3b8; }
     .tv-filtros input, .tv-filtros select { height: 40px; min-width: 10rem; width: auto; background: #0b1220; color: #f8fafc; border: 1px solid #334155; border-radius: 10px; padding: 0 0.6rem; font-size: 0.92rem; font-weight: 600; color-scheme: dark; text-transform: none; letter-spacing: 0; }
     .tv-filtros select { min-width: 15rem; }
+    .tv-todos { margin-top: 0.9rem; }
+    .tv-tabla-todos td, .tv-tabla-todos th { text-align: left; padding: 0.5rem 0.6rem; vertical-align: top; }
     .tv-filtros select#tvPasillo { min-width: 9.5rem; }
     .tv-filtros button { height: 40px; padding: 0 0.9rem; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-weight: 700; cursor: pointer; }
     .tv-filtros .sp { margin-left: auto; display: flex; gap: 0.5rem; }
@@ -338,6 +340,10 @@
         <section class="tv-card"><h2>Registros por día <small id="tvDiasNota"></small></h2><div id="tvDias"></div></section>
         <section class="tv-card"><h2>Pendientes más antiguos <small>Estado: Pendiente</small></h2><div id="tvPend"></div></section>
       </div>
+      <section class="tv-card tv-todos">
+        <h2>Todos los registros <small id="tvTodosNota"></small></h2>
+        <div id="tvTodosTabla" style="overflow-x:auto"></div>
+      </section>
     </div>
   </section>
 
@@ -1315,6 +1321,21 @@
             return '<tr><td class="aging' + agingClase(r.at) + '">' + agingDias(r.at) + "</td><td>" + esc(r.area) + "</td><td>" + esc(r.ubicacion) + '</td><td class="cod">' + esc(r.codigo) + "</td><td>" + esc(r.descripcion) + "</td><td>" + esc(r.dueno) + "</td></tr>";
           }).join("") + "</tbody></table>"
         : '<p class="tv-vacio">No hay registros pendientes.</p>';
+
+      /* todos los registros del filtro */
+      var todosOrd = list.slice().sort(function (a, b) { return new Date(b.at || 0) - new Date(a.at || 0); });
+      document.getElementById("tvTodosNota").textContent = todosOrd.length + (todosOrd.length === 1 ? " registro" : " registros");
+      document.getElementById("tvTodosTabla").innerHTML = todosOrd.length
+        ? '<table class="tv-tabla-todos"><thead><tr><th>#</th><th>Fecha y hora</th><th>Aging</th><th>Área</th><th>Nº Pasillo</th><th>Ubicación</th><th>Código</th><th>Descripción</th><th>Cant.</th><th>Comentario</th><th>Dueño</th><th>Estado</th></tr></thead><tbody>' +
+          todosOrd.map(function (r, i) {
+            var pend = r.estado !== "corregida";
+            return "<tr><td>" + (i + 1) + '</td><td style="white-space:nowrap">' + esc(fechaHoraTxt(r.at)) + "</td>" +
+              "<td" + (pend ? ' class="aging' + agingClase(r.at) + '"' : "") + ">" + (pend ? agingDias(r.at) : "—") + "</td>" +
+              "<td>" + esc(r.area) + "</td><td>" + esc(r.pasillo || "-") + "</td><td>" + esc(r.ubicacion) + '</td><td class="cod">' + esc(r.codigo) + "</td>" +
+              "<td>" + esc(r.descripcion) + "</td><td>" + esc(r.cantidad) + "</td><td>" + esc(r.comentario) + "</td><td>" + esc(r.dueno) + "</td>" +
+              '<td style="font-weight:800;color:' + (pend ? "#f87171" : "#34d399") + '">' + (pend ? "Pendiente" : "Corregida") + "</td></tr>";
+          }).join("") + "</tbody></table>"
+        : '<p class="tv-vacio">Sin registros en este filtro.</p>';
     }
     function iniciarTv() {
       if (!tvListo) { tvMesActual(); tvListo = true; }

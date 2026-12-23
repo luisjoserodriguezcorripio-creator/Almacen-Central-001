@@ -174,8 +174,8 @@
     .tv-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
     .tv-head h1 { margin: 0; font-size: 1.9rem; letter-spacing: -0.01em; }
     .tv-head p { margin: 0.2rem 0 0; color: #94a3b8; font-size: 0.9rem; }
-    .tv-head-acciones { display: flex; align-items: flex-end; gap: 0.7rem; flex-wrap: wrap; }
-    .tv-reloj { font-size: 1rem; font-weight: 700; color: #fff; text-align: right; line-height: 1.1; }
+    .tv-head-acciones { display: flex; align-items: flex-end; gap: 0.7rem; flex-wrap: wrap; margin-left: auto; }
+    .tv-reloj { margin-left: 0.35rem; font-size: 1rem; font-weight: 700; color: #fff; text-align: right; line-height: 1.1; }
     .tv-reloj small { display: block; font-size: 1.6rem; font-weight: 800; color: #fff; margin-bottom: 0.15rem; }
     .tv-filtros-head { display: flex; align-items: flex-end; gap: 0.55rem; flex-wrap: wrap; }
     .tv-filtros-head .etiq { display: block; margin-bottom: 0.22rem; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #94a3b8; }
@@ -370,11 +370,11 @@
             </div>
             <button type="button" id="tvLimpiar">Limpiar</button>
           </div>
-          <div class="tv-reloj"><small id="tvFecha"></small><span id="tvHora">--:--</span></div>
           <div class="sp">
             <button type="button" id="tvFull">Pantalla completa</button>
             <button type="button" id="tvVolver">Volver al admin</button>
           </div>
+          <div class="tv-reloj"><small id="tvFecha"></small><span id="tvHora">--:--</span></div>
         </div>
       </div>
       <div class="tv-kpis" id="tvKpis"></div>

@@ -818,14 +818,38 @@ body.desp-display-mode .desp-lista-present-table {
   border-spacing: 0 !important;
 }
 
+body.desp-display-mode .desp-lista-present-table-head {
+  flex: 0 0 auto;
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: #10284f;
+}
+
+body.desp-display-mode .desp-lista-present-table-wrap--sin-head {
+  scrollbar-gutter: stable;
+}
+
+body.desp-display-mode .desp-lista-present-table-wrap--sin-head thead {
+  display: none;
+}
+
 body.desp-display-mode .desp-lista-present-table th {
   padding: clamp(0.18rem, 0.35vh, 0.28rem) clamp(0.18rem, 0.4vw, 0.45rem) !important;
   position: sticky;
   top: 0;
-  z-index: 4;
+  z-index: 8;
   background: #10284f !important;
   background-clip: padding-box;
-  box-shadow: 0 1px 0 rgba(96, 165, 250, 0.35);
+  box-shadow: 0 1px 0 #10284f, 0 2px 0 rgba(96, 165, 250, 0.35);
+}
+
+body.desp-display-mode .desp-lista-present-table tbody,
+body.desp-display-mode .desp-lista-present-table tbody tr,
+body.desp-display-mode .desp-lista-present-table tbody td {
+  position: relative;
+  z-index: 0;
 }
 
 body.desp-display-mode .desp-lista-present-kpi-lbl {

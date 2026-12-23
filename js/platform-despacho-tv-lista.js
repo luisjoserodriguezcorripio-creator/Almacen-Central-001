@@ -134,7 +134,7 @@
     return parts[2] + '/' + parts[1];
   }
 
-  var TV_BUILD = 'tv34';
+  var TV_BUILD = 'tv35';
   var filtroAbierto = '';
   var filtroBusqueda = {};
   var filtroScroll = 0;
@@ -401,6 +401,23 @@
 
   function filtroCss(valor) {
     return String(valor || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  }
+
+  function fijarEncabezadoTabla() {
+    if (!mountEl) return;
+    var wrap = mountEl.querySelector('.desp-lista-present-table-wrap');
+    var table = wrap && wrap.querySelector('.desp-lista-present-table');
+    var thead = table && table.querySelector('thead');
+    if (!wrap || !table || !thead || !wrap.parentNode) return;
+    var head = document.createElement('table');
+    head.className = table.className + ' desp-lista-present-table-head';
+    head.setAttribute('aria-hidden', 'true');
+    var cols = table.querySelector('colgroup');
+    if (cols) head.appendChild(cols.cloneNode(true));
+    head.appendChild(thead.cloneNode(true));
+    wrap.parentNode.insertBefore(head, wrap);
+    wrap.classList.add('desp-lista-present-table-wrap--sin-head');
+    head.style.width = wrap.clientWidth + 'px';
   }
 
   function capturarFiltroUi() {
@@ -773,6 +790,8 @@
     }
 
     capturarFiltroUi();
+    var wrapPrev = mountEl.querySelector('.desp-lista-present-table-wrap');
+    var scrollTabla = wrapPrev ? wrapPrev.scrollTop : 0;
     data = data || (DS() ? DS().load() : { pedidos: [] });
     var allPedidos = DS() ? DS().getPedidosVisiblesValidador(data.pedidos) : [];
     var scopedPedidos = applyTvDailyScope(allPedidos);
@@ -824,6 +843,9 @@
 
     bindTvFilters(share, data);
     restaurarFiltroUi();
+    fijarEncabezadoTabla();
+    var wrapNow = mountEl.querySelector('.desp-lista-present-table-wrap');
+    if (wrapNow) wrapNow.scrollTop = scrollTabla;
     lastSig = listaSignature(share, scopedPedidos, counts, resumen, data.updatedAt) +
       '::f=' + (filterFechas ? filterFechas.join(',') : 'all') +
       '::e=' + (filterEstados ? filterEstados.join(',') : 'all') +

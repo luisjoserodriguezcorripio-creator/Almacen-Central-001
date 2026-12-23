@@ -134,7 +134,12 @@
     return parts[2] + '/' + parts[1];
   }
 
-  var TV_BUILD = 'tv33';
+  var TV_BUILD = 'tv34';
+  var filtroAbierto = '';
+  var filtroBusqueda = {};
+  var filtroScroll = 0;
+  var filtroFoco = null;
+  var filtroPuntero = false;
 
   /**
    * Primera fecha real de carga (historial → listo_despacho).
@@ -394,6 +399,88 @@
     });
   }
 
+  function filtroCss(valor) {
+    return String(valor || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  }
+
+  function capturarFiltroUi() {
+    filtroFoco = null;
+    if (!mountEl) return;
+    var abierto = mountEl.querySelector('[data-filter-menu]:not([hidden])');
+    filtroAbierto = abierto ? (abierto.getAttribute('data-filter-menu') || '') : '';
+    filtroScroll = abierto ? abierto.scrollTop : 0;
+    mountEl.querySelectorAll('[data-filter-search]').forEach(function (input) {
+      filtroBusqueda[input.getAttribute('data-filter-search')] = input.value;
+    });
+    var active = global.document.activeElement;
+    if (!active || !mountEl.contains(active)) return;
+    if (active.getAttribute('data-filter-search')) {
+      filtroFoco = {
+        tipo: 'search',
+        id: active.getAttribute('data-filter-search'),
+        start: active.selectionStart,
+        end: active.selectionEnd
+      };
+    } else if (active.getAttribute('data-filter-check')) {
+      filtroFoco = {
+        tipo: 'check',
+        id: active.getAttribute('data-filter-check'),
+        value: active.value
+      };
+    } else if (active.getAttribute('data-filter-toggle')) {
+      filtroFoco = { tipo: 'btn', id: active.getAttribute('data-filter-toggle') };
+    }
+  }
+
+  function aplicarBusquedaFiltro(input) {
+    var q = String(input.value || '').trim().toLowerCase();
+    var menu = input.closest('[data-filter-menu]');
+    if (!menu) return;
+    menu.querySelectorAll('.desp-lista-filter-option').forEach(function (opt) {
+      var text = String(opt.getAttribute('data-filter-text') || opt.textContent || '').toLowerCase();
+      var isAll = !!(opt.querySelector('input') && opt.querySelector('input').value === 'all');
+      opt.hidden = !!(q && !isAll && text.indexOf(q) < 0);
+    });
+  }
+
+  function restaurarFiltroUi() {
+    if (!mountEl || !filtroAbierto) return;
+    var menu = mountEl.querySelector('[data-filter-menu="' + filtroCss(filtroAbierto) + '"]');
+    var btn = mountEl.querySelector('[data-filter-toggle="' + filtroCss(filtroAbierto) + '"]');
+    if (!menu) return;
+    menu.hidden = false;
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    var search = mountEl.querySelector('[data-filter-search="' + filtroCss(filtroAbierto) + '"]');
+    if (search && filtroBusqueda[filtroAbierto]) {
+      search.value = filtroBusqueda[filtroAbierto];
+      aplicarBusquedaFiltro(search);
+    }
+    menu.scrollTop = filtroScroll || 0;
+    var foco = null;
+    if (filtroFoco && filtroFoco.tipo === 'search') {
+      foco = mountEl.querySelector('[data-filter-search="' + filtroCss(filtroFoco.id) + '"]');
+    } else if (filtroFoco && filtroFoco.tipo === 'check') {
+      foco = mountEl.querySelector('[data-filter-check="' + filtroCss(filtroFoco.id) + '"][value="' + filtroCss(filtroFoco.value) + '"]');
+    } else if (filtroFoco && filtroFoco.tipo === 'btn') {
+      foco = mountEl.querySelector('[data-filter-toggle="' + filtroCss(filtroFoco.id) + '"]');
+    }
+    if (foco && foco.focus) {
+      try { foco.focus({ preventScroll: true }); } catch (e) { foco.focus(); }
+      if (filtroFoco.tipo === 'search' && foco.setSelectionRange) {
+        var start = filtroFoco.start == null ? foco.value.length : filtroFoco.start;
+        var end = filtroFoco.end == null ? start : filtroFoco.end;
+        foco.setSelectionRange(start, end);
+      }
+    }
+    reservarEspacioMenu();
+  }
+
+  function filtroEscribiendo() {
+    if (filtroPuntero) return true;
+    var active = global.document && global.document.activeElement;
+    return !!(active && mountEl && mountEl.contains(active) && active.getAttribute('data-filter-search'));
+  }
+
   function bindTvFilters(share, data) {
     if (!mountEl) return;
     mountEl.querySelectorAll('[data-filter-toggle]').forEach(function (btn) {
@@ -409,6 +496,10 @@
         if (menu && !open) {
           menu.hidden = false;
           btn.setAttribute('aria-expanded', 'true');
+          filtroAbierto = id;
+        } else {
+          filtroAbierto = '';
+          refreshFromStore();
         }
         reservarEspacioMenu();
       });
@@ -438,16 +529,13 @@
     });
     mountEl.querySelectorAll('[data-filter-search]').forEach(function (input) {
       input.addEventListener('input', function () {
-        var q = String(input.value || '').trim().toLowerCase();
-        var menu = input.closest('[data-filter-menu]');
-        if (!menu) return;
-        menu.querySelectorAll('.desp-lista-filter-option').forEach(function (opt) {
-          var text = String(opt.getAttribute('data-filter-text') || opt.textContent || '').toLowerCase();
-          var isAll = !!(opt.querySelector('input') && opt.querySelector('input').value === 'all');
-          opt.hidden = !!(q && !isAll && text.indexOf(q) < 0);
-        });
+        filtroBusqueda[input.getAttribute('data-filter-search')] = input.value;
+        aplicarBusquedaFiltro(input);
       });
       input.addEventListener('click', function (ev) { ev.stopPropagation(); });
+      input.addEventListener('blur', function () {
+        global.setTimeout(function () { refreshFromStore(); }, 0);
+      });
     });
     reservarEspacioMenu();
   }
@@ -684,6 +772,7 @@
       return;
     }
 
+    capturarFiltroUi();
     data = data || (DS() ? DS().load() : { pedidos: [] });
     var allPedidos = DS() ? DS().getPedidosVisiblesValidador(data.pedidos) : [];
     var scopedPedidos = applyTvDailyScope(allPedidos);
@@ -734,6 +823,7 @@
       '</div></div></div>';
 
     bindTvFilters(share, data);
+    restaurarFiltroUi();
     lastSig = listaSignature(share, scopedPedidos, counts, resumen, data.updatedAt) +
       '::f=' + (filterFechas ? filterFechas.join(',') : 'all') +
       '::e=' + (filterEstados ? filterEstados.join(',') : 'all') +
@@ -750,6 +840,7 @@
       renderMount(null);
       return;
     }
+    if (filtroEscribiendo()) return;
     var data = store.load();
     var share = store.getLiveShareLista ? store.getLiveShareLista(data) : null;
     if (!share || !share.active) {
@@ -817,6 +908,16 @@
     function onUpdate() {
       refreshFromStore();
     }
+
+    global.document.addEventListener('pointerdown', function (ev) {
+      filtroPuntero = !!(mountEl && ev.target && mountEl.contains(ev.target) && ev.target.closest && ev.target.closest('.desp-lista-filter'));
+    });
+    global.document.addEventListener('pointerup', function () {
+      if (!filtroPuntero) return;
+      filtroPuntero = false;
+      global.setTimeout(function () { refreshFromStore(); }, 0);
+    });
+    global.document.addEventListener('pointercancel', function () { filtroPuntero = false; });
 
     global.addEventListener('despacho-updated', onUpdate);
     global.addEventListener('despacho-live-lista', onUpdate);

@@ -134,7 +134,7 @@
     return parts[2] + '/' + parts[1];
   }
 
-  var TV_BUILD = 'tv27';
+  var TV_BUILD = 'tv33';
 
   /**
    * Primera fecha real de carga (historial → listo_despacho).
@@ -522,6 +522,18 @@
     return String(raw || '').trim().toUpperCase().replace(/\s+/g, ' ');
   }
 
+  /** Jaulas cuyo nombre empieza por VALOR 0 (VALOR 0, VALOR 0 1FT, etc.). */
+  function jaulaIniciaValor0(raw) {
+    return jaulaClave(raw).indexOf('VALOR 0') === 0;
+  }
+
+  /** Camiones cargados de la TV: no suma los IDC cargados en jaulas VALOR 0. */
+  function sinCargadosValor0(pedidos) {
+    return (pedidos || []).filter(function (p) {
+      return !(p && p.estado === 'listo_despacho' && jaulaIniciaValor0(p.jaula));
+    });
+  }
+
   /** Jaulas distintas en pendiente y validado. Cargado libera la jaula. */
   function ocupacionJaulas(pedidos) {
     var seen = {};
@@ -571,7 +583,7 @@
     var store = DS();
     if (!store) return '';
     var counts = store.countResumenValidador
-      ? store.countResumenValidador(pedidos || [])
+      ? store.countResumenValidador(sinCargadosValor0(pedidos || []))
       : { total: 0 };
     return '<div class="desp-lista-present-kpis" role="group" aria-label="Totales por estado">' +
       store.VALIDADOR_ESTADOS.map(function (id) {
@@ -677,7 +689,11 @@
     var scopedPedidos = applyTvDailyScope(allPedidos);
     var availableDays = collectAvailableDays(scopedPedidos);
     var pedidos = applyTvFilters(scopedPedidos);
+    var pedidosCargados = sinCargadosValor0(pedidos);
     var counts = DS() && DS().countResumenValidador ? DS().countResumenValidador(pedidos) : null;
+    if (counts && DS().countResumenValidador) {
+      counts.listo_despacho = DS().countResumenValidador(pedidosCargados).listo_despacho || 0;
+    }
     var resumen = DS() && DS().resumenPorValidador ? DS().resumenPorValidador(pedidos) : null;
     var filters = renderTvFilters(availableDays, scopedPedidos);
 
@@ -714,7 +730,7 @@
       '<div class="desp-lista-filter-idc">' + filters.idc + '</div>' +
       '</div>' +
       '</div>' +
-      renderProdSide(pedidos) +
+      renderProdSide(pedidosCargados) +
       '</div></div></div>';
 
     bindTvFilters(share, data);
@@ -743,7 +759,11 @@
     var allPedidos = store.getPedidosVisiblesValidador(data.pedidos);
     var scopedPedidos = applyTvDailyScope(allPedidos);
     var pedidos = applyTvFilters(scopedPedidos);
+    var pedidosCargados = sinCargadosValor0(pedidos);
     var counts = store.countResumenValidador ? store.countResumenValidador(pedidos) : null;
+    if (counts && store.countResumenValidador) {
+      counts.listo_despacho = store.countResumenValidador(pedidosCargados).listo_despacho || 0;
+    }
     var resumen = store.resumenPorValidador ? store.resumenPorValidador(pedidos) : null;
     var sig = listaSignature(share, scopedPedidos, counts, resumen, data.updatedAt) +
       '::f=' + (filterFechas ? filterFechas.join(',') : 'all') +

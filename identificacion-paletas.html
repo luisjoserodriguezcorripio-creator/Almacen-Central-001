@@ -185,7 +185,7 @@ input.code{font-size:22px;font-weight:700}
       <div class="sub">Datos adicionales de la hoja (opcional)</div>
       <div class="row"><div class="fld"><label for="p-lote">Lote</label><input id="p-lote" placeholder="Ej.: 6268435300" autocomplete="off"></div>
       <div class="fld"><label for="p-docorig">Doc. origen</label><input id="p-docorig" placeholder="Ej.: OC-15886" autocomplete="off"></div></div>
-      <div class="row"><div class="fld"><label for="p-valid">Validador</label><input id="p-valid" placeholder="Nombre" autocomplete="off"></div>
+      <div class="row"><div class="fld"><label for="p-valid">Validador</label><input id="p-valid" list="listaValidadores" placeholder="Seleccione o escriba uno nuevo" autocomplete="off" maxlength="60"><datalist id="listaValidadores"></datalist></div>
       <div class="fld"><label for="p-recib">Recibido (fecha, con su QR)</label><div style="display:flex;gap:6px"><input id="p-recib" type="date"><button type="button" class="btn ghost sm" id="p-hoy" title="Poner la fecha de hoy">Hoy</button></div></div></div>
       <div class="fld"><label for="p-mat">Matrícula de la paleta (lo que se escanea)</label><input id="p-mat" class="big" placeholder="0045" autocomplete="off" autocapitalize="characters"><div class="hint"><span>Números y letras · se imprime y se codifica tal cual</span><span id="p-len">0 dígitos</span></div></div>
       <div class="msg" id="p-msg"></div>
@@ -3489,6 +3489,42 @@ fetch('data/sku-base.json?v=2',{cache:'no-store'}).then(function(r){return r.jso
   indexarSkus(doc&&doc.items);
   if($('p-code').value)buscarSku();
 }).catch(function(){$('skuHint').textContent='No se pudo cargar la base de SKU. Escriba el nombre a mano.';});
+
+/* Validadores: lista fija más los que se agreguen. El nuevo queda guardado en este equipo. */
+var VALIDADORES_BASE=['Nelson Flete','Julio Lugo','Anderson Ogando','Miguel Cruz'];
+var VAL_KEY='sip_validadores_v1';
+function normVal(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();}
+function validadoresGuardados(){
+  try{var a=JSON.parse(localStorage.getItem(VAL_KEY)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}
+}
+function listaValidadores(){
+  var vistos={},out=[];
+  VALIDADORES_BASE.concat(validadoresGuardados()).forEach(function(n){
+    n=String(n||'').replace(/\s+/g,' ').trim();
+    var k=normVal(n);
+    if(!k||vistos[k])return;
+    vistos[k]=true;out.push(n);
+  });
+  return out.sort(function(a,b){return a.localeCompare(b,'es',{sensitivity:'base'});});
+}
+function pintarValidadores(){
+  var lista=$('listaValidadores');
+  if(!lista)return;
+  lista.innerHTML=listaValidadores().map(function(n){return '<option value="'+escSku(n)+'">';}).join('');
+}
+function guardarValidadorNuevo(){
+  var nombre=$('p-valid').value.replace(/\s+/g,' ').trim();
+  if(nombre.length<3)return;
+  var ya=listaValidadores().some(function(n){return normVal(n)===normVal(nombre);});
+  if(ya)return;
+  var extra=validadoresGuardados();
+  extra.push(nombre);
+  try{localStorage.setItem(VAL_KEY,JSON.stringify(extra));}catch(e){}
+  pintarValidadores();
+}
+$('p-valid').addEventListener('change',guardarValidadorNuevo);
+$('p-valid').addEventListener('blur',guardarValidadorNuevo);
+pintarValidadores();
 
 applyMargin();renderAll();seg(S.seg);go(S.sec||'home');
 if(['pal','doc','cnt'].includes(S.prt))$('pr-type').value=S.prt;

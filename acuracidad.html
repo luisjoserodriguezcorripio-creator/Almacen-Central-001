@@ -173,18 +173,23 @@
     #view-tv .shell { max-width: none; width: 100%; padding: 1rem 1.4rem 1.4rem; }
     .tv-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
     .tv-head h1 { margin: 0; font-size: 1.9rem; letter-spacing: -0.01em; }
-    .tv-head p { margin: 0; color: #94a3b8; font-size: 0.9rem; }
+    .tv-head p { margin: 0.2rem 0 0; color: #94a3b8; font-size: 0.9rem; }
+    .tv-head-acciones { display: flex; align-items: flex-end; gap: 0.7rem; flex-wrap: wrap; }
     .tv-reloj { font-size: 1rem; font-weight: 700; color: #fff; text-align: right; line-height: 1.1; }
     .tv-reloj small { display: block; font-size: 1.6rem; font-weight: 800; color: #fff; margin-bottom: 0.15rem; }
-    .tv-filtros { display: flex; gap: 0.7rem; align-items: flex-end; flex-wrap: wrap; background: #0f172a; border: 1px solid #1e293b; border-radius: 14px; padding: 0.7rem 0.9rem; margin-bottom: 0.9rem; }
-    .tv-filtros label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #94a3b8; }
-    .tv-filtros input, .tv-filtros select { height: 40px; min-width: 10rem; width: auto; background: #0b1220; color: #f8fafc; border: 1px solid #334155; border-radius: 10px; padding: 0 0.6rem; font-size: 0.92rem; font-weight: 600; color-scheme: dark; text-transform: none; letter-spacing: 0; }
-    .tv-filtros select { min-width: 15rem; }
+    .tv-filtros-head { display: flex; align-items: flex-end; gap: 0.55rem; flex-wrap: wrap; }
+    .tv-filtros-head .etiq { display: block; margin-bottom: 0.22rem; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #94a3b8; }
+    .tv-filtros-head > button, .multi-btn, .tv-head-acciones .sp button { height: 40px; padding: 0 0.95rem; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-weight: 800; cursor: pointer; }
+    .tv-head-acciones .sp { display: flex; gap: 0.5rem; }
+    .multi { position: relative; }
+    .multi-btn { min-width: 9.4rem; text-align: left; background: #0b1220; }
+    .multi-panel { position: absolute; z-index: 30; right: 0; top: calc(100% + 4px); min-width: 12.5rem; max-height: 16rem; overflow: auto; background: #0b1220; border: 1px solid #334155; border-radius: 12px; padding: 0.35rem; box-shadow: 0 16px 32px rgba(0,0,0,.35); }
+    .multi-panel[hidden] { display: none; }
+    .multi-panel label { display: flex; align-items: center; gap: 0.5rem; padding: 0.42rem 0.45rem; border-radius: 8px; color: #e2e8f0; font-size: 0.92rem; font-weight: 700; cursor: pointer; }
+    .multi-panel label:hover { background: #1e293b; }
+    .multi-panel input { width: 1.05rem; height: 1.05rem; accent-color: #14b8a6; }
     .tv-todos { margin-top: 0.9rem; }
     .tv-tabla-todos td, .tv-tabla-todos th { text-align: left; padding: 0.5rem 0.6rem; vertical-align: top; }
-    .tv-filtros select#tvPasillo { min-width: 9.5rem; }
-    .tv-filtros button { height: 40px; padding: 0 0.9rem; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-weight: 700; cursor: pointer; }
-    .tv-filtros .sp { margin-left: auto; display: flex; gap: 0.5rem; }
     .tv-kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.8rem; margin-bottom: 0.9rem; }
     .tv-kpi { background: #0f172a; border: 1px solid #1e293b; border-radius: 16px; padding: 0.9rem 1rem; }
     .tv-kpi b { display: block; font-size: 2.6rem; line-height: 1; font-weight: 800; }
@@ -198,17 +203,22 @@
     .tv-card h2 small { color: #94a3b8; font-weight: 600; font-size: 0.76rem; }
     .tv-leyenda { display: flex; gap: 0.9rem; font-size: 0.74rem; color: #94a3b8; font-weight: 700; }
     .tv-leyenda i { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 3px; margin-right: 0.3rem; vertical-align: -1px; }
-    .tv-barra { display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr 3.2rem; gap: 0.6rem; align-items: center; margin-bottom: 0.45rem; font-size: 0.9rem; }
+    .tv-barra { display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr 4.6rem; gap: 0.6rem; align-items: center; margin-bottom: 0.45rem; font-size: 0.9rem; }
     .tv-barra .nom { color: #e2e8f0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .tv-barra .pista { background: #0b1220; border-radius: 6px; height: 1.15rem; overflow: hidden; display: flex; }
     .tv-barra .seg-p { background: #f87171; }
     .tv-barra .seg-c { background: #10b981; }
-    .tv-barra .tot { text-align: right; font-weight: 800; }
-    .tv-dias { display: flex; align-items: flex-end; gap: 0.3rem; height: 11rem; padding-top: 1rem; }
-    .tv-dia { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
-    .tv-dia .col { width: 100%; background: #14b8a6; border-radius: 5px 5px 0 0; min-height: 2px; position: relative; }
-    .tv-dia .col em { position: absolute; top: -1.1rem; left: 0; right: 0; text-align: center; font-style: normal; font-size: 0.7rem; font-weight: 800; color: #e2e8f0; }
-    .tv-dia .d { margin-top: 0.3rem; font-size: 0.62rem; color: #94a3b8; font-weight: 700; }
+    .tv-barra .tot { text-align: right; font-weight: 800; color: #fff; }
+    .tv-cols { display: flex; align-items: flex-end; gap: 2px; height: 13.6rem; padding-top: 1.35rem; }
+    .tv-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+    .tv-col .stack { width: 100%; display: flex; flex-direction: column-reverse; justify-content: flex-start; border-radius: 4px 4px 0 0; overflow: visible; min-height: 2px; position: relative; }
+    .tv-col .p { background: #f87171; width: 100%; }
+    .tv-col .c { background: #10b981; width: 100%; }
+    .tv-col .stack em { position: absolute; left: 50%; bottom: calc(100% + 3px); transform: translateX(-50%); font-style: normal; color: #fff; font-weight: 800; font-size: 0.74rem; line-height: 1; white-space: nowrap; }
+    .tv-cols.denso { padding-top: 2.15rem; }
+    .tv-cols.denso .stack em { font-size: 0.68rem; bottom: calc(100% + 2px); }
+    .tv-cols.denso .tv-col:nth-child(even) .stack em { bottom: calc(100% + 13px); }
+    .tv-col .d { margin-top: 0.28rem; font-size: 0.52rem; color: #94a3b8; font-weight: 800; line-height: 1; white-space: nowrap; }
     #view-tv table { background: transparent; color: #e2e8f0; border-radius: 0; }
     #view-tv th { background: #0b1220; color: #94a3b8; border-bottom: 1px solid #1e293b; font-size: 0.68rem; }
     #view-tv td { border-bottom: 1px solid #1e293b; font-size: 0.88rem; }
@@ -344,29 +354,37 @@
       <div class="tv-head">
         <div>
           <h1>Cíclico de Acuracidad · Indicadores</h1>
+          <p id="tvSubtitulo">Este mes</p>
         </div>
-        <div class="tv-reloj"><small id="tvFecha"></small><span id="tvHora">--:--</span></div>
-      </div>
-      <div class="tv-filtros">
-        <label>Desde <input type="date" id="tvDesde"></label>
-        <label>Hasta <input type="date" id="tvHasta"></label>
-        <label>Dueño del pasillo <select id="tvDueno"></select></label>
-        <label>Nº de pasillo <select id="tvPasillo"></select></label>
-        <button type="button" id="tvMes">Este mes</button>
-        <button type="button" id="tvTodo">Todo el historial</button>
-        <div class="sp">
-          <button type="button" id="tvFull">Pantalla completa</button>
-          <button type="button" id="tvVolver">Volver al admin</button>
+        <div class="tv-head-acciones">
+          <div class="tv-filtros-head">
+            <div class="multi" id="multiMes">
+              <span class="etiq">Mes</span>
+              <button type="button" class="multi-btn" id="btnMes" aria-expanded="false" aria-controls="panelMes">Diciembre</button>
+              <div class="multi-panel" id="panelMes" hidden></div>
+            </div>
+            <div class="multi" id="multiAnio">
+              <span class="etiq">Año</span>
+              <button type="button" class="multi-btn" id="btnAnio" aria-expanded="false" aria-controls="panelAnio">2026</button>
+              <div class="multi-panel" id="panelAnio" hidden></div>
+            </div>
+            <button type="button" id="tvLimpiar">Limpiar</button>
+          </div>
+          <div class="tv-reloj"><small id="tvFecha"></small><span id="tvHora">--:--</span></div>
+          <div class="sp">
+            <button type="button" id="tvFull">Pantalla completa</button>
+            <button type="button" id="tvVolver">Volver al admin</button>
+          </div>
         </div>
       </div>
       <div class="tv-kpis" id="tvKpis"></div>
       <div class="tv-grid">
-        <section class="tv-card"><h2>Registros por área <span class="tv-leyenda"><span><i style="background:#f87171"></i>Pendiente</span><span><i style="background:#10b981"></i>Corregidas</span></span></h2><div id="tvAreas"></div></section>
+        <section class="tv-card"><h2>Registros por área <span class="tv-leyenda"><span><i style="background:#f87171"></i>Pendiente</span><span><i style="background:#10b981"></i>Corregida</span></span></h2><div id="tvAreas"></div></section>
         <section class="tv-card"><h2>Por dueño del pasillo <small id="tvDuenoNota"></small></h2><div id="tvDuenos"></div></section>
       </div>
       <div class="tv-grid">
-        <section class="tv-card"><h2>Registros por día <small id="tvDiasNota"></small></h2><div id="tvDias"></div></section>
-        <section class="tv-card"><h2>Pendientes más antiguos <small>Estado: Pendiente</small></h2><div id="tvPend"></div></section>
+        <section class="tv-card"><h2>Registros por pasillo <span class="tv-leyenda"><span><i style="background:#f87171"></i>Pendiente</span><span><i style="background:#10b981"></i>Corregida</span></span></h2><div id="tvPasillos"></div></section>
+        <section class="tv-card"><h2>Registros por día <span class="tv-leyenda"><span><i style="background:#f87171"></i>Pendiente</span><span><i style="background:#10b981"></i>Corregida</span></span></h2><div id="tvDias"></div></section>
       </div>
       <section class="tv-card tv-todos">
         <h2>Todos los registros <small id="tvTodosNota"></small></h2>
@@ -948,9 +966,6 @@
     document.getElementById("goDash").addEventListener("click", function () {
       tvOrigen = "home";
       document.getElementById("tvVolver").textContent = "Volver";
-      document.getElementById("tvDueno").value = "";
-      document.getElementById("tvPasillo").value = "";
-      tvMesActual();
       show("view-tv");
     });
     document.getElementById("qrBack").addEventListener("click", function () { show("view-home"); });
@@ -1343,24 +1358,75 @@
     /* ---------- TV · indicadores ---------- */
     var tvTimer = null;
     var tvListo = false;
+    var tvMesOn = {};
+    var tvAnioOn = {};
+    var MESES_TV = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
     function hoyClave() { return claveDia(new Date().toISOString()); }
-    function tvMesActual() {
-      var h = hoyClave();
-      document.getElementById("tvDesde").value = h.slice(0, 8) + "01";
-      document.getElementById("tvHasta").value = h;
+    function tvMarcados(mapa) {
+      return Object.keys(mapa).filter(function (k) { return mapa[k]; }).sort();
+    }
+    function tvTextoFiltro(mapa, nombres) {
+      var ids = tvMarcados(mapa);
+      if (!ids.length) return "Todos";
+      if (ids.length === 1) return nombres ? nombres(ids[0]) : ids[0];
+      return ids.length + " seleccionados";
+    }
+    function tvPintarPanel(panelId, opciones, mapa) {
+      var panel = document.getElementById(panelId);
+      var firma = opciones.map(function (op) { return op.v; }).join("|");
+      if (panel.getAttribute("data-listo") === "1" && (panel.getAttribute("data-firma") === firma || !panel.hidden)) {
+        panel.querySelectorAll("input").forEach(function (inp) { inp.checked = !!mapa[inp.value]; });
+        return;
+      }
+      panel.innerHTML = opciones.map(function (op) {
+        return '<label><input type="checkbox" value="' + esc(op.v) + '"' + (mapa[op.v] ? " checked" : "") + "> " + esc(op.t) + "</label>";
+      }).join("");
+      panel.setAttribute("data-listo", "1");
+      panel.setAttribute("data-firma", firma);
+    }
+    function tvActualizarBotones() {
+      document.getElementById("btnMes").textContent = tvTextoFiltro(tvMesOn, function (v) { return MESES_TV[Number(v) - 1]; });
+      document.getElementById("btnAnio").textContent = tvTextoFiltro(tvAnioOn, null);
+    }
+    function tvLlenarFiltros(items) {
+      var actual = hoyClave();
+      if (!tvListo) {
+        tvMesOn[actual.slice(5, 7)] = true;
+        tvAnioOn[actual.slice(0, 4)] = true;
+        tvListo = true;
+      }
+      var years = {};
+      years[actual.slice(0, 4)] = true;
+      items.forEach(function (r) {
+        var k = r && claveDia(r.at);
+        if (k) years[k.slice(0, 4)] = true;
+      });
+      tvPintarPanel("panelMes", MESES_TV.map(function (m, i) {
+        return { v: String(i + 1).padStart(2, "0"), t: m };
+      }), tvMesOn);
+      tvPintarPanel("panelAnio", Object.keys(years).sort().map(function (y) {
+        return { v: y, t: y };
+      }), tvAnioOn);
+      tvActualizarBotones();
+    }
+    function tvAbrirPanel(cual) {
+      var mes = document.getElementById("panelMes");
+      var anio = document.getElementById("panelAnio");
+      var abrirMes = cual === "mes" ? mes.hidden : false;
+      var abrirAnio = cual === "anio" ? anio.hidden : false;
+      mes.hidden = !abrirMes;
+      anio.hidden = !abrirAnio;
+      document.getElementById("btnMes").setAttribute("aria-expanded", abrirMes ? "true" : "false");
+      document.getElementById("btnAnio").setAttribute("aria-expanded", abrirAnio ? "true" : "false");
     }
     function filtrarTv(list) {
-      var desde = document.getElementById("tvDesde").value;
-      var hasta = document.getElementById("tvHasta").value;
-      var dueno = document.getElementById("tvDueno").value;
-      var pasillo = document.getElementById("tvPasillo").value;
+      var mesesSel = tvMarcados(tvMesOn);
+      var aniosSel = tvMarcados(tvAnioOn);
       return list.filter(function (r) {
-        if (pasillo && (r.pasillo || "-") !== pasillo) return false;
         var k = claveDia(r.at);
         if (!k) return false;
-        if (desde && k < desde) return false;
-        if (hasta && k > hasta) return false;
-        if (dueno && norm(r.dueno) !== norm(dueno)) return false;
+        if (aniosSel.length && aniosSel.indexOf(k.slice(0, 4)) < 0) return false;
+        if (mesesSel.length && mesesSel.indexOf(k.slice(5, 7)) < 0) return false;
         return true;
       });
     }
@@ -1368,21 +1434,45 @@
       if (!k) return "";
       return k.slice(8, 10) + "-" + MESES[Number(k.slice(5, 7)) - 1] + "-" + k.slice(2, 4);
     }
+    function cantidadAfuera(p, c) {
+      if (p && c) return p + " · " + c;
+      return String(p + c);
+    }
     function barraHtml(nombre, p, c, max) {
-      var t = p + c;
       var wp = max ? (p * 100 / max) : 0;
       var wc = max ? (c * 100 / max) : 0;
-      return '<div class="tv-barra"><span class="nom" title="' + esc(nombre) + '">' + esc(nombre) + '</span><span class="pista"><i class="seg-p" style="width:' + wp + '%"></i><i class="seg-c" style="width:' + wc + '%"></i></span><span class="tot">' + t + "</span></div>";
+      return '<div class="tv-barra"><span class="nom" title="' + esc(nombre) + '">' + esc(nombre) + '</span><span class="pista"><i class="seg-p" style="width:' + wp + '%"></i><i class="seg-c" style="width:' + wc + '%"></i></span><span class="tot">' + cantidadAfuera(p, c) + "</span></div>";
+    }
+    function etiquetaPasillo(n) {
+      if (n.indexOf("ME") === 0) return "M" + n.slice(2);
+      if (n.charAt(0) === "P") return n.slice(1);
+      return n;
+    }
+    function columnasHtml(filas, max) {
+      return '<div class="tv-cols">' + filas.map(function (x) {
+        var t = x.p + x.c;
+        var alto = t ? Math.max(8, t * 100 / max * 0.82) : 0;
+        var hp = t ? (x.p * 100 / t) : 0;
+        var hc = t ? (x.c * 100 / t) : 0;
+        return '<div class="tv-col" title="' + esc(x.n) + ": " + t + " · pendiente " + x.p + " · corregida " + x.c + '"><div class="stack" style="height:' + alto + '%">' +
+          (t ? "<em>" + cantidadAfuera(x.p, x.c) + "</em>" : "") +
+          '<i class="p" style="height:' + hp + '%"></i><i class="c" style="height:' + hc + '%"></i></div><span class="d">' + esc(x.etiq) + "</span></div>";
+      }).join("") + "</div>";
     }
     function renderTv() {
       var reloj = new Intl.DateTimeFormat("es-DO", { timeZone: "America/Santo_Domingo", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date());
       document.getElementById("tvHora").textContent = reloj;
       document.getElementById("tvFecha").textContent = textoFecha(hoyClave());
       var todos = load();
-      llenarDuenos("tvDueno", todos);
+      tvLlenarFiltros(todos);
       var list = filtrarTv(todos);
-      var dd = document.getElementById("tvDesde").value;
-      var hh = document.getElementById("tvHasta").value;
+      var mesesSel = tvMarcados(tvMesOn);
+      var aniosSel = tvMarcados(tvAnioOn);
+      var etiqueta = (!mesesSel.length && !aniosSel.length) ? "Todo el historial" : (
+        (mesesSel.length ? mesesSel.map(function (m) { return MESES_TV[Number(m) - 1]; }).join(", ") : "Todos los meses") +
+        (aniosSel.length ? " " + aniosSel.join(", ") : "")
+      );
+      document.getElementById("tvSubtitulo").textContent = etiqueta;
       var proceso = list.filter(function (r) { return r.estado === "proceso"; });
       var corregidas = list.filter(function (r) { return r.estado === "corregida"; });
       var pct = list.length ? Math.round(corregidas.length * 100 / list.length) : 0;
@@ -1420,37 +1510,56 @@
       document.getElementById("tvDuenoNota").textContent = filasDueno.length > topN ? "Top " + topN + " de " + filasDueno.length : "";
       document.getElementById("tvDuenos").innerHTML = filasDueno.length ? filasDueno.slice(0, topN).map(function (x) { return barraHtml(x.n, x.p, x.c, maxD); }).join("") : '<p class="tv-vacio">Sin registros en este filtro.</p>';
 
-      /* por día */
-      var porDia = {};
-      list.forEach(function (r) { var k = claveDia(r.at); porDia[k] = (porDia[k] || 0) + 1; });
-      var ks = Object.keys(porDia).sort();
-      var ini = dd || ks[0];
-      var fin = hh || ks[ks.length - 1];
-      var diasHtml = "";
-      var nota = "";
-      if (ini && fin && ini <= fin) {
+      var porPas = contar("pasillo");
+      var filasPas = PASILLOS.filter(function (n) { return n !== "-"; }).map(function (n) {
+        var v = porPas[n] || { p: 0, c: 0 };
+        return { n: n, etiq: etiquetaPasillo(n), p: v.p, c: v.c };
+      });
+      if (porPas["-"]) filasPas.push({ n: "Sin pasillo", etiq: "-", p: porPas["-"].p, c: porPas["-"].c });
+      var maxP = Math.max.apply(null, filasPas.map(function (x) { return x.p + x.c; }).concat([1]));
+      document.getElementById("tvPasillos").innerHTML = columnasHtml(filasPas, maxP).replace("tv-cols", "tv-cols denso");
+
+      var filasDia;
+      if (!mesesSel.length && !aniosSel.length) {
+        var porDiaMes = {};
+        for (var d = 1; d <= 31; d++) porDiaMes[d] = { p: 0, c: 0 };
+        list.forEach(function (r) {
+          var dia = Number(claveDia(r.at).slice(8, 10));
+          if (!porDiaMes[dia]) return;
+          if (r.estado === "corregida") porDiaMes[dia].c++; else porDiaMes[dia].p++;
+        });
+        filasDia = [];
+        for (d = 1; d <= 31; d++) {
+          filasDia.push({ n: "Día " + d, etiq: String(d).padStart(2, "0"), p: porDiaMes[d].p, c: porDiaMes[d].c });
+        }
+      } else {
+        var porDia = {};
+        list.forEach(function (r) {
+          var k = claveDia(r.at);
+          if (!porDia[k]) porDia[k] = { p: 0, c: 0 };
+          if (r.estado === "corregida") porDia[k].c++; else porDia[k].p++;
+        });
+        var hoy = hoyClave();
+        var claves = Object.keys(porDia).sort();
+        var ini = claves[0] || hoy;
+        var fin = claves[claves.length - 1] || hoy;
+        if (aniosSel.length === 1 && mesesSel.length === 1) {
+          ini = aniosSel[0] + "-" + mesesSel[0] + "-01";
+          var ultimo = new Date(Date.UTC(Number(aniosSel[0]), Number(mesesSel[0]), 0)).toISOString().slice(0, 10);
+          fin = ultimo < hoy ? ultimo : hoy;
+        }
         var dias = [];
-        for (var t = new Date(ini + "T00:00:00Z").getTime(), tf = new Date(fin + "T00:00:00Z").getTime(); t <= tf && dias.length < 400; t += 86400000) {
+        for (var t = new Date(ini + "T12:00:00Z").getTime(), tf = new Date(fin + "T12:00:00Z").getTime(); t <= tf && dias.length < 400; t += 86400000) {
           dias.push(new Date(t).toISOString().slice(0, 10));
         }
-        if (dias.length > 31) { dias = dias.slice(dias.length - 31); nota = "Últimos 31 días del rango"; }
-        var maxDia = Math.max.apply(null, dias.map(function (k) { return porDia[k] || 0; }).concat([1]));
-        diasHtml = '<div class="tv-dias">' + dias.map(function (k) {
-          var n = porDia[k] || 0;
-          return '<div class="tv-dia"><div class="col" style="height:' + (n ? Math.max(6, n * 100 / maxDia * 0.82) : 0) + '%">' + (n ? "<em>" + n + "</em>" : "") + '</div><span class="d">' + k.slice(8, 10) + "</span></div>";
-        }).join("") + "</div>";
+        if (dias.length > 31) dias = dias.slice(dias.length - 31);
+        filasDia = dias.map(function (k) {
+          var v = porDia[k] || { p: 0, c: 0 };
+          return { n: k, etiq: k.slice(8, 10), p: v.p, c: v.c };
+        });
       }
-      document.getElementById("tvDiasNota").textContent = nota;
-      document.getElementById("tvDias").innerHTML = list.length && diasHtml ? diasHtml : '<p class="tv-vacio">Sin registros en este filtro.</p>';
-
-      /* pendientes antiguos */
-      var antiguos = proceso.slice().sort(function (a, b) { return new Date(a.at) - new Date(b.at); }).slice(0, 6);
-      document.getElementById("tvPend").innerHTML = antiguos.length
-        ? "<table><thead><tr><th>Aging</th><th>Área</th><th>Ubicación</th><th>Código</th><th>Descripción</th><th>Motivo</th><th>Dueño</th></tr></thead><tbody>" +
-          antiguos.map(function (r) {
-            return '<tr><td class="aging' + agingClase(r.at) + '">' + agingDias(r.at) + "</td><td>" + esc(r.area) + "</td><td>" + esc(r.ubicacion) + '</td><td class="cod">' + esc(r.codigo) + "</td><td>" + esc(r.descripcion) + "</td><td>" + esc(r.motivo || "—") + "</td><td>" + esc(r.dueno) + "</td></tr>";
-          }).join("") + "</tbody></table>"
-        : '<p class="tv-vacio">No hay registros pendientes.</p>';
+      var maxDia = Math.max.apply(null, filasDia.map(function (x) { return x.p + x.c; }).concat([1]));
+      document.getElementById("tvDias").innerHTML = list.length ? columnasHtml(filasDia, maxDia) : '<p class="tv-vacio">Sin registros en este filtro.</p>';
 
       /* todos los registros del filtro */
       var todosOrd = list.slice().sort(function (a, b) { return new Date(b.at || 0) - new Date(a.at || 0); });
@@ -1468,7 +1577,6 @@
         : '<p class="tv-vacio">Sin registros en este filtro.</p>';
     }
     function iniciarTv() {
-      if (!tvListo) { tvMesActual(); tvListo = true; }
       renderTv();
       if (tvTimer) window.clearInterval(tvTimer);
       tvTimer = window.setInterval(function () {
@@ -1476,14 +1584,42 @@
         renderTv();
       }, 5000);
     }
-    document.getElementById("tvPasillo").innerHTML = '<option value="">Todos los pasillos</option>' + PASILLOS.map(function (n) {
-      return '<option value="' + esc(n) + '">' + (n === "-" ? "Sin pasillo (-)" : esc(n)) + "</option>";
-    }).join("");
-    ["tvDesde", "tvHasta", "tvDueno", "tvPasillo"].forEach(function (id) { document.getElementById(id).addEventListener("change", renderTv); });
-    document.getElementById("tvMes").addEventListener("click", function () { tvMesActual(); renderTv(); });
-    document.getElementById("tvTodo").addEventListener("click", function () {
-      document.getElementById("tvDesde").value = "";
-      document.getElementById("tvHasta").value = "";
+    document.getElementById("btnMes").addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      tvAbrirPanel("mes");
+    });
+    document.getElementById("btnAnio").addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      tvAbrirPanel("anio");
+    });
+    document.getElementById("panelMes").addEventListener("mousedown", function (ev) { ev.stopPropagation(); });
+    document.getElementById("panelAnio").addEventListener("mousedown", function (ev) { ev.stopPropagation(); });
+    document.getElementById("panelMes").addEventListener("click", function (ev) { ev.stopPropagation(); });
+    document.getElementById("panelAnio").addEventListener("click", function (ev) { ev.stopPropagation(); });
+    document.getElementById("panelMes").addEventListener("change", function (ev) {
+      var inp = ev.target;
+      if (!inp || inp.type !== "checkbox") return;
+      tvMesOn[inp.value] = inp.checked;
+      tvActualizarBotones();
+      renderTv();
+      inp.focus();
+    });
+    document.getElementById("panelAnio").addEventListener("change", function (ev) {
+      var inp = ev.target;
+      if (!inp || inp.type !== "checkbox") return;
+      tvAnioOn[inp.value] = inp.checked;
+      tvActualizarBotones();
+      renderTv();
+      inp.focus();
+    });
+    document.addEventListener("pointerdown", function (ev) {
+      if (ev.target.closest && (ev.target.closest(".multi") || ev.target.closest("#tvLimpiar"))) return;
+      if (document.getElementById("view-tv").classList.contains("is-on")) tvAbrirPanel("");
+    });
+    document.getElementById("tvLimpiar").addEventListener("click", function () {
+      tvMesOn = {};
+      tvAnioOn = {};
+      tvAbrirPanel("");
       renderTv();
     });
     document.getElementById("tvVolver").addEventListener("click", function () {

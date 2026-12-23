@@ -237,7 +237,7 @@
         <button type="button" class="choice report" id="goQr">
           <span class="ico" aria-hidden="true">AC</span>
           <b>Reporte de Acuracidad</b>
-          <span>Registra las ubicaciones que están erradas físicamente: área, ubicación, código, descripción, cantidad y comentario.</span>
+          <span>Registra las ubicaciones que están erradas físicamente: área, ubicación, código, motivo, descripción, cantidad y comentario.</span>
           <em>Abrir reporte →</em>
         </button>
         <button type="button" class="choice dash" id="goDash">
@@ -289,6 +289,14 @@
           </label>
           <label class="field"><span>Cantidad</span>
             <input id="cantidad" type="number" inputmode="numeric" min="0" step="1" placeholder="Puede ser 0">
+          </label>
+          <label class="field"><span>Motivo del error</span>
+            <select id="motivo">
+              <option value="">Seleccione el motivo</option>
+              <option>Agregar</option>
+              <option>Borrar</option>
+              <option>Reemplazar</option>
+            </select>
           </label>
         </div>
         <label class="field"><span>Descripción del material</span>
@@ -430,7 +438,7 @@
           <thead>
             <tr>
               <th>Fecha y hora</th><th class="aging">Aging</th><th>Área</th><th class="num">Nº Pasillo</th><th>Ubicación</th><th>Código</th>
-              <th>Descripción</th><th class="num">Cantidad</th><th>Comentario</th><th>Dueño del pasillo</th><th>Seguimiento</th>
+              <th>Descripción</th><th class="num">Cantidad</th><th>Motivo</th><th>Comentario</th><th>Dueño del pasillo</th><th>Seguimiento</th>
             </tr>
           </thead>
           <tbody id="adminRows"></tbody>
@@ -510,6 +518,7 @@
     var adminOn = false;
     var NOMBRE_RE = /^[A-Za-zÁÉÍÓÚáéíóúÑñ]{2,}(?:\s+[A-Za-zÁÉÍÓÚáéíóúÑñ]{2,})+$/;
     var CODIGO_RE = /^[A-Za-z0-9]{4,}$/;
+    var MOTIVOS = ["Agregar", "Borrar", "Reemplazar"];
 
     function esc(s) {
       return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -1002,15 +1011,17 @@
       var codigo = document.getElementById("codigo").value.trim().toUpperCase();
       var cantidadTxt = document.getElementById("cantidad").value.trim();
       var descripcion = document.getElementById("descripcion").value.trim();
+      var motivo = document.getElementById("motivo").value;
       var comentario = document.getElementById("comentario").value.trim();
       var dueno = comboInput.value.replace(/\s+/g, " ").trim();
       var cantidad = Number(cantidadTxt);
-      if (!ubicacion && !codigo && cantidadTxt === "" && !descripcion && !comentario) return { vacio: true };
+      if (!ubicacion && !codigo && cantidadTxt === "" && !descripcion && !motivo && !comentario) return { vacio: true };
       if (!area) return { error: "Seleccione el área." };
       if (PASILLOS.indexOf(pasillo) < 0) return { error: "Seleccione el número de pasillo." };
       if (ubicacion.length < 2) return { error: "Escriba la ubicación." };
       if (!CODIGO_RE.test(codigo)) return { error: "El código lleva letras y números, mínimo 4 caracteres." };
       if (descripcion.length < 3) return { error: "Escriba la descripción del material." };
+      if (MOTIVOS.indexOf(motivo) < 0) return { error: "Seleccione el motivo del error." };
       if (cantidadTxt === "" || !isFinite(cantidad) || cantidad < 0 || Math.floor(cantidad) !== cantidad) {
         return { error: "Escriba la cantidad (un número entero, puede ser 0)." };
       }
@@ -1018,7 +1029,7 @@
       var enLista = DUENOS.filter(function (n) { return norm(n) === norm(dueno); })[0];
       if (enLista) dueno = enLista;
       else if (!NOMBRE_RE.test(dueno)) return { error: "Seleccione el dueño del pasillo o escriba nombre y apellido." };
-      return { rec: { area: area, pasillo: pasillo, ubicacion: ubicacion, codigo: codigo, descripcion: descripcion, cantidad: cantidad, comentario: comentario, dueno: dueno } };
+      return { rec: { area: area, pasillo: pasillo, ubicacion: ubicacion, codigo: codigo, descripcion: descripcion, cantidad: cantidad, motivo: motivo, comentario: comentario, dueno: dueno } };
     }
     var editando = "";
     function enLista(rec, exceptoTmp) {
@@ -1026,10 +1037,10 @@
       return borrador.some(function (r) { return r.tmp !== exceptoTmp && firma(r) === f; });
     }
     function firma(rec) {
-      return [rec.area, rec.pasillo, rec.ubicacion, rec.codigo, rec.descripcion, rec.cantidad, rec.comentario, rec.dueno].join("\u0001");
+      return [rec.area, rec.pasillo, rec.ubicacion, rec.codigo, rec.descripcion, rec.cantidad, rec.motivo, rec.comentario, rec.dueno].join("\u0001");
     }
     function limpiarRegistro() {
-      ["ubicacion", "codigo", "cantidad", "descripcion", "comentario"].forEach(function (id) { document.getElementById(id).value = ""; });
+      ["ubicacion", "codigo", "cantidad", "descripcion", "motivo", "comentario"].forEach(function (id) { document.getElementById(id).value = ""; });
       prefijoActual = "";
       aplicarPrefijo(prefijoDe(document.getElementById("pasillo").value));
       ocultarSkus();
@@ -1049,12 +1060,12 @@
       var filas = borrador.map(function (r, i) {
         return '<tr' + (r.tmp === editando ? ' class="editando"' : '') + '><td class="n">' + (i + 1) + '</td><td class="fecha">' + fechaDosLineas(r.at) + '</td><td>' + esc(r.area) + '</td><td class="cant">' + esc(r.pasillo || "-") + '</td><td>' + esc(r.ubicacion) +
           '</td><td class="cod">' + esc(r.codigo) + '</td><td class="txt">' + esc(r.descripcion) + '</td><td class="cant">' + esc(r.cantidad) +
-          '</td><td class="txt">' + esc(r.comentario) + '</td><td>' + esc(r.dueno) + '</td>' +
+          '</td><td>' + esc(r.motivo || "—") + '</td><td class="txt">' + esc(r.comentario) + '</td><td>' + esc(r.dueno) + '</td>' +
           '<td><div class="acc-col"><button type="button" class="status-btn del" data-quitar="' + esc(r.tmp) + '">Quitar</button>' +
           '<button type="button" class="status-btn edit" data-editar="' + esc(r.tmp) + '">Editar</button></div></td></tr>';
       }).join("");
       caja.innerHTML = '<div class="tabla-wrap"><table class="tabla-reg"><thead><tr><th class="num">#</th><th>Fecha y hora</th><th>Área</th><th class="num">Nº Pasillo</th><th>Ubicación</th><th>Código</th>' +
-        '<th>Descripción</th><th class="num">Cantidad</th><th>Comentario</th><th>Dueño del pasillo</th><th></th></tr></thead><tbody>' + filas + '</tbody></table></div>';
+        '<th>Descripción</th><th class="num">Cantidad</th><th>Motivo</th><th>Comentario</th><th>Dueño del pasillo</th><th></th></tr></thead><tbody>' + filas + '</tbody></table></div>';
     }
     function salirEdicion() {
       editando = "";
@@ -1071,6 +1082,7 @@
       document.getElementById("codigo").value = rec.codigo;
       document.getElementById("cantidad").value = rec.cantidad;
       document.getElementById("descripcion").value = rec.descripcion;
+      document.getElementById("motivo").value = MOTIVOS.indexOf(rec.motivo) >= 0 ? rec.motivo : "";
       document.getElementById("comentario").value = rec.comentario;
       comboInput.value = rec.dueno;
       document.getElementById("editTexto").textContent = "Editando el registro #" + n + ". Corrija lo necesario y presione “Actualizar registro”.";
@@ -1137,7 +1149,7 @@
         if (tmpEdit) {
           var orig = borrador.filter(function (x) { return x.tmp === tmpEdit; })[0];
           if (orig) {
-            ["area", "pasillo", "ubicacion", "codigo", "descripcion", "cantidad", "comentario", "dueno"].forEach(function (k) { orig[k] = r.rec[k]; });
+            ["area", "pasillo", "ubicacion", "codigo", "descripcion", "cantidad", "motivo", "comentario", "dueno"].forEach(function (k) { orig[k] = r.rec[k]; });
             orig.editadoAt = new Date().toISOString();
           }
           salirEdicion();
@@ -1190,7 +1202,7 @@
           var marca = new Date(base + i).toISOString();
           list.unshift({
             id: "a" + base + "-" + i + "-" + Math.random().toString(36).slice(2, 6), lote: lote, at: rec.at || marca, enviadoAt: marca, updatedAt: marca, area: rec.area, pasillo: rec.pasillo || "-", ubicacion: rec.ubicacion,
-            codigo: rec.codigo, descripcion: rec.descripcion, cantidad: rec.cantidad, comentario: rec.comentario,
+            codigo: rec.codigo, descripcion: rec.descripcion, cantidad: rec.cantidad, motivo: rec.motivo, comentario: rec.comentario,
             dueno: rec.dueno, estado: "proceso"
           });
         });
@@ -1288,13 +1300,14 @@
         return '<tr><td class="fecha">' + fechaHora(r.at) + '</td><td class="aging' + agingClase(r.at) + '">' + agingDias(r.at) + "</td>" +
           celda("area", esc(r.area || "—")) + celda("pasillo", esc(r.pasillo || "-"), " num") + celda("ubicacion", esc(r.ubicacion || "—")) + celda("codigo", esc(r.codigo || "—"), " cod") +
           celda("descripcion", esc(r.descripcion || "")) + celda("cantidad", esc(r.cantidad), " num") +
+          celda("motivo", esc(r.motivo || "—")) +
           celda("comentario", esc(r.comentario || "")) + celda("dueno", esc(r.dueno || "")) +
           '<td><div class="row-actions">' +
           '<button type="button" class="status-btn wait' + (r.estado === "proceso" ? " is-on" : "") + '" data-id="' + esc(r.id) + '" data-estado="proceso">Pendiente</button>' +
           '<button type="button" class="status-btn ok' + (r.estado === "corregida" ? " is-on" : "") + '" data-id="' + esc(r.id) + '" data-estado="corregida">Corregida</button>' +
           '<button type="button" class="status-btn del" data-del="' + esc(r.id) + '">Eliminar</button>' +
           "</div></td></tr>";
-      }).join("") : '<tr><td colspan="11">Sin registros con ese filtro.</td></tr>';
+      }).join("") : '<tr><td colspan="12">Sin registros con ese filtro.</td></tr>';
     }
     ["adminMes", "adminAnio", "adminArea", "adminEstado", "adminDesde", "adminHasta", "adminDueno"].forEach(function (id) {
       document.getElementById(id).addEventListener("change", renderAdmin);
@@ -1433,9 +1446,9 @@
       /* pendientes antiguos */
       var antiguos = proceso.slice().sort(function (a, b) { return new Date(a.at) - new Date(b.at); }).slice(0, 6);
       document.getElementById("tvPend").innerHTML = antiguos.length
-        ? "<table><thead><tr><th>Aging</th><th>Área</th><th>Ubicación</th><th>Código</th><th>Descripción</th><th>Dueño</th></tr></thead><tbody>" +
+        ? "<table><thead><tr><th>Aging</th><th>Área</th><th>Ubicación</th><th>Código</th><th>Descripción</th><th>Motivo</th><th>Dueño</th></tr></thead><tbody>" +
           antiguos.map(function (r) {
-            return '<tr><td class="aging' + agingClase(r.at) + '">' + agingDias(r.at) + "</td><td>" + esc(r.area) + "</td><td>" + esc(r.ubicacion) + '</td><td class="cod">' + esc(r.codigo) + "</td><td>" + esc(r.descripcion) + "</td><td>" + esc(r.dueno) + "</td></tr>";
+            return '<tr><td class="aging' + agingClase(r.at) + '">' + agingDias(r.at) + "</td><td>" + esc(r.area) + "</td><td>" + esc(r.ubicacion) + '</td><td class="cod">' + esc(r.codigo) + "</td><td>" + esc(r.descripcion) + "</td><td>" + esc(r.motivo || "—") + "</td><td>" + esc(r.dueno) + "</td></tr>";
           }).join("") + "</tbody></table>"
         : '<p class="tv-vacio">No hay registros pendientes.</p>';
 
@@ -1443,13 +1456,13 @@
       var todosOrd = list.slice().sort(function (a, b) { return new Date(b.at || 0) - new Date(a.at || 0); });
       document.getElementById("tvTodosNota").textContent = todosOrd.length + (todosOrd.length === 1 ? " registro" : " registros");
       document.getElementById("tvTodosTabla").innerHTML = todosOrd.length
-        ? '<table class="tv-tabla-todos"><thead><tr><th>#</th><th>Fecha y hora</th><th>Aging</th><th>Área</th><th>Nº Pasillo</th><th>Ubicación</th><th>Código</th><th>Descripción</th><th>Cant.</th><th>Comentario</th><th>Dueño</th><th>Estado</th></tr></thead><tbody>' +
+        ? '<table class="tv-tabla-todos"><thead><tr><th>#</th><th>Fecha y hora</th><th>Aging</th><th>Área</th><th>Nº Pasillo</th><th>Ubicación</th><th>Código</th><th>Descripción</th><th>Cant.</th><th>Motivo</th><th>Comentario</th><th>Dueño</th><th>Estado</th></tr></thead><tbody>' +
           todosOrd.map(function (r, i) {
             var pend = r.estado !== "corregida";
             return "<tr><td>" + (i + 1) + '</td><td style="white-space:nowrap">' + esc(fechaHoraTxt(r.at)) + "</td>" +
               "<td" + (pend ? ' class="aging' + agingClase(r.at) + '"' : "") + ">" + (pend ? agingDias(r.at) : "—") + "</td>" +
               "<td>" + esc(r.area) + "</td><td>" + esc(r.pasillo || "-") + "</td><td>" + esc(r.ubicacion) + '</td><td class="cod">' + esc(r.codigo) + "</td>" +
-              "<td>" + esc(r.descripcion) + "</td><td>" + esc(r.cantidad) + "</td><td>" + esc(r.comentario) + "</td><td>" + esc(r.dueno) + "</td>" +
+              "<td>" + esc(r.descripcion) + "</td><td>" + esc(r.cantidad) + "</td><td>" + esc(r.motivo || "—") + "</td><td>" + esc(r.comentario) + "</td><td>" + esc(r.dueno) + "</td>" +
               '<td style="font-weight:800;color:' + (pend ? "#f87171" : "#34d399") + '">' + (pend ? "Pendiente" : "Corregida") + "</td></tr>";
           }).join("") + "</tbody></table>"
         : '<p class="tv-vacio">Sin registros en este filtro.</p>';
@@ -1485,7 +1498,7 @@
 
     function textoCelda(r, campo) {
       var v = r[campo];
-      return v == null || v === "" ? (campo === "area" || campo === "ubicacion" || campo === "codigo" ? "—" : "") : String(v);
+      return v == null || v === "" ? (campo === "area" || campo === "ubicacion" || campo === "codigo" || campo === "motivo" ? "—" : "") : String(v);
     }
     function cerrarEditor(cell, r) {
       var campo = cell.getAttribute("data-edit");
@@ -1510,7 +1523,7 @@
         var n = Number(valor);
         if (valor === "" || !isFinite(n) || n < 0 || Math.floor(n) !== n) err = "Número entero, puede ser 0.";
         else valor = n;
-      } else if (campo === "pasillo") { if (PASILLOS.indexOf(valor) < 0) err = "Seleccione un número de pasillo."; } else if (campo === "comentario") { if (valor.length < 5) err = "Escriba el comentario."; }
+      } else if (campo === "pasillo") { if (PASILLOS.indexOf(valor) < 0) err = "Seleccione un número de pasillo."; } else if (campo === "motivo") { if (MOTIVOS.indexOf(valor) < 0) err = "Seleccione el motivo."; } else if (campo === "comentario") { if (valor.length < 5) err = "Escriba el comentario."; }
       else if (campo === "dueno") {
         var enLista = DUENOS.filter(function (x) { return norm(x) === norm(valor); })[0];
         if (enLista) valor = enLista; else if (!NOMBRE_RE.test(valor)) err = "Nombre y apellido.";
@@ -1544,6 +1557,8 @@
         html = "<select>" + AREAS.map(function (a) { return "<option" + (a === rec.area ? " selected" : "") + ">" + esc(a) + "</option>"; }).join("") + "</select>";
       } else if (campo === "pasillo") {
         html = "<select>" + PASILLOS.map(function (n) { return "<option" + (n === (rec.pasillo || "-") ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "</select>";
+      } else if (campo === "motivo") {
+        html = '<select><option value="">Seleccione el motivo</option>' + MOTIVOS.map(function (m) { return "<option" + (m === rec.motivo ? " selected" : "") + ">" + esc(m) + "</option>"; }).join("") + "</select>";
       } else if (campo === "comentario") html = '<textarea maxlength="400">' + esc(rec.comentario || "") + "</textarea>";
       else if (campo === "cantidad") html = '<input type="number" min="0" step="1" value="' + esc(rec.cantidad) + '">';
       else if (campo === "dueno") html = '<input type="text" list="listaDuenos" maxlength="60" value="' + esc(rec.dueno || "") + '">';

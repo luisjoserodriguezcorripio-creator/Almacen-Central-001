@@ -686,6 +686,12 @@
         if (claveCat === 'jose p' || claveCat.indexOf('polanco') >= 0) return VALIDADORES_ASIGNABLES[i];
       }
     }
+    // El login es "Kelvin" y el catálogo de piso es "Kelvin P.".
+    if (clave === 'kelvin' || clave.indexOf('kelvin') === 0) {
+      for (i = 0; i < VALIDADORES_ASIGNABLES.length; i++) {
+        if (normValidadorClave(VALIDADORES_ASIGNABLES[i]) === 'kelvin p') return VALIDADORES_ASIGNABLES[i];
+      }
+    }
     var unicos = [];
     for (i = 0; i < VALIDADORES_ASIGNABLES.length; i++) {
       var name = VALIDADORES_ASIGNABLES[i];

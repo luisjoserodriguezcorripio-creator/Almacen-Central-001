@@ -331,7 +331,13 @@
     return /polanco/i.test(String(name || ''));
   }
 
-  /** Camiones que Jose Polanco marcó cargados ese día (1 por IDC si no hay cantidad). */
+  /** Quien marca cargado en Despacho: Polanco o Kelvin, cada uno con su usuario. */
+  function marcaCamionCargado(name) {
+    var n = String(name || '');
+    return isPolanco(n) || /kelvin/i.test(n);
+  }
+
+  /** Camiones marcados cargados ese día por Polanco o Kelvin (1 por IDC si no hay cantidad). */
   function camionesOnDay(dayKey) {
     var total = 0;
     (state.pedidos || []).forEach(function (p) {
@@ -343,7 +349,7 @@
       hist.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
       var first = hist[0];
       if (dayKeyRD(first.at) !== dayKey) return;
-      if (!isPolanco(first.usuario)) return;
+      if (!marcaCamionCargado(first.usuario)) return;
       var unidades = 0;
       (p.cargasEquipo || []).forEach(function (c) {
         unidades += (c && c.camiones) || 0;

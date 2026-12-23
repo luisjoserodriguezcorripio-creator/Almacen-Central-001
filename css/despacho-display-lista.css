@@ -813,11 +813,19 @@ body.desp-display-mode .desp-lista-present-table td {
   line-height: 1.15;
 }
 
+body.desp-display-mode .desp-lista-present-table {
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+}
+
 body.desp-display-mode .desp-lista-present-table th {
   padding: clamp(0.18rem, 0.35vh, 0.28rem) clamp(0.18rem, 0.4vw, 0.45rem) !important;
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 4;
+  background: #10284f !important;
+  background-clip: padding-box;
+  box-shadow: 0 1px 0 rgba(96, 165, 250, 0.35);
 }
 
 body.desp-display-mode .desp-lista-present-kpi-lbl {

@@ -41,6 +41,9 @@
     .choice .ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; margin-bottom: 0.75rem; color: #fff; }
     .choice.report .ico { background: linear-gradient(145deg, #115e59, #0d9488); }
     .choice.admin .ico { background: linear-gradient(145deg, #1e3a8a, #2563eb); }
+    .choice.dash .ico { background: linear-gradient(145deg, #7c2d12, #ea580c); }
+    .home-col { display: flex; flex-direction: column; gap: 1rem; }
+    .choice.admin { align-self: start; }
     .choice b { display: block; font-size: 1.2rem; margin-bottom: 0.35rem; }
     .choice span { color: #cbd5e1; font-size: 0.92rem; line-height: 1.4; }
     .choice em { display: block; margin-top: 0.9rem; font-style: normal; font-weight: 800; color: #f5c451; }
@@ -229,12 +232,20 @@
         <button type="button" class="ghost" id="backMenu">Menú</button>
       </div>
       <div class="split">
+        <div class="home-col">
         <button type="button" class="choice report" id="goQr">
           <span class="ico" aria-hidden="true">AC</span>
           <b>Reporte de Acuracidad</b>
           <span>Registra las ubicaciones que están erradas físicamente: área, ubicación, código, descripción, cantidad y comentario.</span>
           <em>Abrir reporte →</em>
         </button>
+        <button type="button" class="choice dash" id="goDash">
+          <span class="ico" aria-hidden="true">DB</span>
+          <b>Ver Dashboard</b>
+          <span>Indicadores del equipo: pendientes, corregidas, áreas, dueños y el avance de los reportes. No pide clave.</span>
+          <em>Ver dashboard →</em>
+        </button>
+        </div>
         <button type="button" class="choice admin" id="goAdmin">
           <span class="ico" aria-hidden="true">AD</span>
           <b>Admin · seguimiento</b>
@@ -922,6 +933,14 @@
 
     document.getElementById("backMenu").addEventListener("click", function () { location.href = "index.html"; });
     document.getElementById("goQr").addEventListener("click", function () { show("view-qr"); });
+    document.getElementById("goDash").addEventListener("click", function () {
+      tvOrigen = "home";
+      document.getElementById("tvVolver").textContent = "Volver";
+      document.getElementById("tvDueno").value = "";
+      document.getElementById("tvPasillo").value = "";
+      tvMesActual();
+      show("view-tv");
+    });
     document.getElementById("qrBack").addEventListener("click", function () { show("view-home"); });
     document.getElementById("goAdmin").addEventListener("click", function () { show(adminOn ? "view-admin" : "view-login"); });
     document.getElementById("loginBack").addEventListener("click", function () { show("view-home"); });
@@ -1282,7 +1301,12 @@
       document.getElementById("adminHasta").value = "";
       renderAdmin();
     });
-    document.getElementById("goTv").addEventListener("click", function () { show("view-tv"); });
+    var tvOrigen = "admin";
+    document.getElementById("goTv").addEventListener("click", function () {
+      tvOrigen = "admin";
+      document.getElementById("tvVolver").textContent = "Volver al admin";
+      show("view-tv");
+    });
 
     /* ---------- Utilidades de filtro ---------- */
     function claveDia(iso) {
@@ -1448,7 +1472,7 @@
     });
     document.getElementById("tvVolver").addEventListener("click", function () {
       if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
-      show("view-admin");
+      show(tvOrigen === "home" ? "view-home" : "view-admin");
     });
     document.getElementById("tvFull").addEventListener("click", function () {
       if (document.fullscreenElement) { document.exitFullscreen(); return; }

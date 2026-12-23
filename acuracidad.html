@@ -85,8 +85,9 @@
     .combo-list li.vacio:hover { background: transparent; }
     .combo-list mark { background: #fde68a; color: inherit; border-radius: 3px; }
     .sku-wrap { position: relative; }
-    .sku-wrap .combo-list { top: auto; }
-    .sku-wrap .combo-list li b { display: block; font-size: 0.78rem; color: #0f766e; letter-spacing: 0.02em; }
+    .sku-box { position: relative; }
+    .sku-box .combo-list { top: calc(100% + 4px); }
+    .sku-box .combo-list li b { display: block; font-size: 0.78rem; color: #0f766e; letter-spacing: 0.02em; }
     .sku-hint { margin: 0.3rem 0 0; font-size: 0.78rem; color: var(--muted); min-height: 1rem; }
     .err { color: #b91c1c; font-size: 0.85rem; min-height: 1.1rem; margin: 0 0 0.4rem; }
     .ok-panel { text-align: center; padding: 2rem 1rem; }
@@ -280,8 +281,10 @@
             <input id="ubicacion" type="text" placeholder="Ejemplo: A-12-03" maxlength="20" autocomplete="off">
           </label>
           <label class="field sku-wrap"><span>Código</span>
-            <input id="codigo" type="text" placeholder="Últimos 4 o el código completo" maxlength="20" autocomplete="off" autocapitalize="characters">
-            <ul id="skuList" class="combo-list" hidden></ul>
+            <div class="sku-box">
+              <input id="codigo" type="text" placeholder="Últimos 4 o el código completo" maxlength="20" autocomplete="off" autocapitalize="characters">
+              <ul id="skuList" class="combo-list" hidden></ul>
+            </div>
             <p class="sku-hint" id="skuHint">Escriba los últimos 4 del código para ver el material.</p>
           </label>
           <label class="field"><span>Cantidad</span>
@@ -834,7 +837,7 @@
     document.getElementById("codigo").addEventListener("blur", function () {
       window.setTimeout(ocultarSkus, 120);
     });
-    fetch("data/sku-base.json?v=1", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (doc) {
+    fetch("data/sku-base.json?v=2", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (doc) {
       indexarSkus(doc && doc.items);
       if (document.getElementById("codigo").value) buscarSku();
     }).catch(function () {

@@ -171,17 +171,18 @@
     .btn-tv { background: #0f172a; color: #fff; border: 1px solid #0f172a; border-radius: 10px; padding: 0.55rem 0.95rem; font-weight: 800; font-size: 0.9rem; cursor: pointer; }
     #view-tv { background: #070b14; color: #f8fafc; }
     #view-tv .shell { max-width: none; width: 100%; padding: 1rem 1.4rem 1.4rem; }
-    .tv-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
-    .tv-head h1 { margin: 0; font-size: 1.9rem; letter-spacing: -0.01em; }
-    .tv-head p { margin: 0.2rem 0 0; color: #94a3b8; font-size: 0.9rem; }
-    .tv-head-acciones { display: flex; align-items: flex-end; gap: 0.7rem; flex-wrap: wrap; margin-left: auto; }
+    .tv-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.7rem; }
+    .tv-titulo { display: flex; align-items: baseline; gap: 0.7rem; min-width: 0; }
+    .tv-head h1 { margin: 0; font-size: 1.55rem; letter-spacing: -0.01em; white-space: nowrap; }
+    .tv-head p { margin: 0; color: #94a3b8; font-size: 0.9rem; white-space: nowrap; }
+    .tv-head-acciones { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; margin-left: auto; }
     .tv-reloj { margin-left: 0.35rem; font-size: 1rem; font-weight: 700; color: #fff; text-align: right; line-height: 1.1; }
-    .tv-reloj small { display: block; font-size: 1.6rem; font-weight: 800; color: #fff; margin-bottom: 0.15rem; }
-    .tv-filtros-head { display: flex; align-items: flex-end; gap: 0.55rem; flex-wrap: wrap; }
-    .tv-filtros-head .etiq { display: block; margin-bottom: 0.22rem; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #94a3b8; }
+    .tv-reloj small { display: block; font-size: 1.35rem; font-weight: 800; color: #fff; margin-bottom: 0.1rem; }
+    .tv-filtros-head { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+    .tv-filtros-head .etiq { display: block; margin: 0; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: #94a3b8; }
     .tv-filtros-head > button, .multi-btn, .tv-head-acciones .sp button { height: 40px; padding: 0 0.95rem; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-weight: 800; cursor: pointer; }
     .tv-head-acciones .sp { display: flex; gap: 0.5rem; }
-    .multi { position: relative; }
+    .multi { position: relative; display: flex; align-items: center; gap: 0.4rem; }
     .multi-btn { min-width: 9.4rem; text-align: left; background: #0b1220; }
     .multi-panel { position: absolute; z-index: 30; right: 0; top: calc(100% + 4px); min-width: 12.5rem; max-height: 16rem; overflow: auto; background: #0b1220; border: 1px solid #334155; border-radius: 12px; padding: 0.35rem; box-shadow: 0 16px 32px rgba(0,0,0,.35); }
     .multi-panel[hidden] { display: none; }
@@ -352,7 +353,7 @@
   <section class="view" id="view-tv">
     <div class="shell">
       <div class="tv-head">
-        <div>
+        <div class="tv-titulo">
           <h1>Cíclico de Acuracidad · Indicadores</h1>
           <p id="tvSubtitulo">Este mes</p>
         </div>

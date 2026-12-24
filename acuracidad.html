@@ -174,7 +174,6 @@
     .tv-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.7rem; }
     .tv-titulo { display: flex; align-items: baseline; gap: 0.7rem; min-width: 0; }
     .tv-head h1 { margin: 0; font-size: 1.55rem; letter-spacing: -0.01em; white-space: nowrap; }
-    .tv-head p { margin: 0; color: #94a3b8; font-size: 0.9rem; white-space: nowrap; }
     .tv-head-acciones { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; margin-left: auto; }
     .tv-reloj { margin-left: 0.35rem; font-size: 1rem; font-weight: 700; color: #fff; text-align: right; line-height: 1.1; }
     .tv-reloj small { display: block; font-size: 1.35rem; font-weight: 800; color: #fff; margin-bottom: 0.1rem; }
@@ -355,7 +354,6 @@
       <div class="tv-head">
         <div class="tv-titulo">
           <h1>Cíclico de Acuracidad · Indicadores</h1>
-          <p id="tvSubtitulo">Este mes</p>
         </div>
         <div class="tv-head-acciones">
           <div class="tv-filtros-head">
@@ -1469,11 +1467,6 @@
       var list = filtrarTv(todos);
       var mesesSel = tvMarcados(tvMesOn);
       var aniosSel = tvMarcados(tvAnioOn);
-      var etiqueta = (!mesesSel.length && !aniosSel.length) ? "Todo el historial" : (
-        (mesesSel.length ? mesesSel.map(function (m) { return MESES_TV[Number(m) - 1]; }).join(", ") : "Todos los meses") +
-        (aniosSel.length ? " " + aniosSel.join(", ") : "")
-      );
-      document.getElementById("tvSubtitulo").textContent = etiqueta;
       var proceso = list.filter(function (r) { return r.estado === "proceso"; });
       var corregidas = list.filter(function (r) { return r.estado === "corregida"; });
       var pct = list.length ? Math.round(corregidas.length * 100 / list.length) : 0;

@@ -1025,6 +1025,7 @@ body.desp-display-mode .desp-lista-side-col .desp-lista-filter-pair {
 }
 
 body.desp-display-mode .desp-lista-side-col .desp-lista-filter-fecha,
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter-entrega,
 body.desp-display-mode .desp-lista-side-col .desp-lista-filter-estado,
 body.desp-display-mode .desp-lista-side-col .desp-lista-filter-jaula,
 body.desp-display-mode .desp-lista-side-col .desp-lista-filter-idc {
@@ -1034,10 +1035,33 @@ body.desp-display-mode .desp-lista-side-col .desp-lista-filter-idc {
 }
 
 body.desp-display-mode .desp-lista-side-col .desp-lista-filter-fecha .desp-lista-filter,
+body.desp-display-mode .desp-lista-side-col .desp-lista-filter-entrega .desp-lista-filter,
 body.desp-display-mode .desp-lista-side-col .desp-lista-filter-estado .desp-lista-filter,
 body.desp-display-mode .desp-lista-side-col .desp-lista-filter-jaula .desp-lista-filter,
 body.desp-display-mode .desp-lista-side-col .desp-lista-filter-idc .desp-lista-filter {
   height: auto;
+}
+
+body.desp-display-mode .desp-lista-filter-pair-fechas {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+body.desp-display-mode .desp-lista-filter-pair-fechas .desp-lista-filter-summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.desp-display-mode .desp-lista-filter-entrega .desp-lista-filter-menu {
+  left: auto;
+  right: 0;
+  min-width: 12.5rem;
+}
+
+body.desp-display-mode .desp-lista-filter-fecha .desp-lista-filter-menu {
+  left: 0;
+  right: auto;
+  min-width: 12.5rem;
 }
 
 body.desp-display-mode .desp-lista-filter-pair {

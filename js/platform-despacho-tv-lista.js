@@ -21,6 +21,8 @@
   var filterJaulas = null;
   /** null = todos; array de IDC formateados */
   var filterIdcs = null;
+  /** null = todas; array de YYYY-MM-DD o "-" sin fecha de entrega */
+  var filterEntregas = null;
 
   var ETAPA_LABELS = {
     pendiente_carga: 'Pend. por validar',
@@ -134,7 +136,7 @@
     return parts[2] + '/' + parts[1];
   }
 
-  var TV_BUILD = 'tv35';
+  var TV_BUILD = 'tv36';
   var filtroAbierto = '';
   var filtroBusqueda = {};
   var filtroScroll = 0;
@@ -230,6 +232,9 @@
       if (filterIdcs) {
         var idc = idcClave(p);
         if (filterIdcs.indexOf(idc) < 0) return false;
+      }
+      if (filterEntregas) {
+        if (filterEntregas.indexOf(entregaClave(p)) < 0) return false;
       }
       return true;
     });
@@ -339,6 +344,25 @@
         ? filterIdcs[0]
         : (filterIdcs.length ? 'Seleccionado' : 'Ninguno'));
 
+    var entregas = collectEntregas(pedidosAlcance);
+    var entregaItems = [{
+      value: 'all',
+      label: 'Seleccionar todos',
+      checked: !filterEntregas
+    }];
+    entregas.forEach(function (d) {
+      entregaItems.push({
+        value: d,
+        label: d === '-' ? '-' : labelFechaTv(d),
+        checked: !filterEntregas || filterEntregas.indexOf(d) >= 0
+      });
+    });
+    var entregaSummary = !filterEntregas
+      ? 'Seleccionar todos'
+      : (filterEntregas.length === 1
+        ? (filterEntregas[0] === '-' ? '-' : labelFechaTv(filterEntregas[0]))
+        : (filterEntregas.length ? 'Seleccionado' : 'Ninguno'));
+
     return {
       fecha: renderFilterDropdown({
         id: 'fecha',
@@ -365,8 +389,40 @@
         items: idcItems,
         search: true,
         searchPlaceholder: 'Buscar IDC…'
+      }),
+      entrega: renderFilterDropdown({
+        id: 'entrega',
+        title: 'Entrega',
+        summary: entregaSummary,
+        items: entregaItems
       })
     };
+  }
+
+  function entregaClave(p) {
+    var store = DS();
+    var raw = store && store.formatFechaEntrega
+      ? store.formatFechaEntrega(p && p.fechaEntrega)
+      : String((p && p.fechaEntrega) || '').trim();
+    var m = /^(\d{2})-([A-Za-z]{3})-(\d{2})$/.exec(raw);
+    if (!m) return '-';
+    var meses = { Ene: '01', Feb: '02', Mar: '03', Abr: '04', May: '05', Jun: '06', Jul: '07', Ago: '08', Sep: '09', Oct: '10', Nov: '11', Dic: '12' };
+    var mes = meses[m[2]];
+    if (!mes) return '-';
+    return '20' + m[3] + '-' + mes + '-' + m[1];
+  }
+
+  function collectEntregas(pedidos) {
+    var map = {};
+    var sinFecha = false;
+    (pedidos || []).forEach(function (p) {
+      var k = entregaClave(p);
+      if (k === '-') sinFecha = true;
+      else map[k] = true;
+    });
+    var dias = Object.keys(map).sort().reverse();
+    if (sinFecha) dias.push('-');
+    return dias;
   }
 
   function idcClave(p) {
@@ -540,6 +596,7 @@
         if (id === 'estado') filterEstados = next;
         if (id === 'jaula') filterJaulas = next;
         if (id === 'idc') filterIdcs = next;
+        if (id === 'entrega') filterEntregas = next;
         lastSig = '';
         renderMount(share, data);
       });
@@ -591,7 +648,7 @@
 
   function renderTableRows(pedidos) {
     if (!pedidos.length) {
-      var vacio = (filterFechas || filterEstados || filterJaulas || filterIdcs)
+      var vacio = (filterFechas || filterEstados || filterJaulas || filterIdcs || filterEntregas)
         ? 'Sin IDC con ese filtro.'
         : 'Sin IDC registrados todavía.';
       return '<tr><td colspan="8" class="desp-lista-present-empty">' + vacio + '</td></tr>';
@@ -831,7 +888,10 @@
       '</table></div></div>' +
       '<div class="desp-lista-side-col">' +
       '<div class="desp-lista-filters-stack">' +
+      '<div class="desp-lista-filter-pair desp-lista-filter-pair-fechas">' +
       '<div class="desp-lista-filter-fecha">' + filters.fecha + '</div>' +
+      '<div class="desp-lista-filter-entrega">' + filters.entrega + '</div>' +
+      '</div>' +
       '<div class="desp-lista-filter-estado">' + filters.estado + '</div>' +
       '<div class="desp-lista-filter-pair">' +
       '<div class="desp-lista-filter-jaula">' + filters.jaula + '</div>' +
@@ -851,6 +911,7 @@
       '::e=' + (filterEstados ? filterEstados.join(',') : 'all') +
       '::j=' + (filterJaulas ? filterJaulas.join(',') : 'all') +
       '::i=' + (filterIdcs ? filterIdcs.join(',') : 'all') +
+      '::n=' + (filterEntregas ? filterEntregas.join(',') : 'all') +
       '::hoy=' + todayKeyDespacho() +
       '::age=' + String(Math.floor(Date.now() / 3600000));
   }
@@ -883,6 +944,7 @@
       '::e=' + (filterEstados ? filterEstados.join(',') : 'all') +
       '::j=' + (filterJaulas ? filterJaulas.join(',') : 'all') +
       '::i=' + (filterIdcs ? filterIdcs.join(',') : 'all') +
+      '::n=' + (filterEntregas ? filterEntregas.join(',') : 'all') +
       '::hoy=' + todayKeyDespacho() +
       '::age=' + String(Math.floor(Date.now() / 3600000));
     if (sig === lastSig) return;

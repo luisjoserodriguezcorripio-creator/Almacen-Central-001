@@ -3327,7 +3327,7 @@ html[data-theme="light"] .desp-cloud-banner--warn {
 .desp-val-board-head,
 .desp-val-board-row {
   display: grid;
-  grid-template-columns: minmax(168px, 1.15fr) minmax(168px, 1fr) minmax(168px, 1fr) minmax(168px, 1fr) minmax(168px, 1fr) 128px 156px;
+  grid-template-columns: minmax(168px, 1.15fr) minmax(168px, 1fr) minmax(168px, 1fr) minmax(168px, 1fr) minmax(188px, 1.15fr) minmax(148px, 0.9fr) 156px;
   gap: 0.55rem;
   align-items: stretch;
   min-width: 1180px;
@@ -3352,31 +3352,55 @@ html[data-theme="light"] .desp-cloud-banner--warn {
   border-bottom: 0;
 }
 
-.desp-val-board-head span:nth-child(1),
-.desp-val-board-head span:nth-child(5),
-.desp-val-board-head span:nth-child(6) {
-  text-align: center;
+.desp-val-board-id,
+.desp-val-board-row .desp-carga-equipo-cell,
+.desp-val-board-row .desp-dt,
+.desp-val-board-row .desp-val-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  text-align: left;
 }
 
 .desp-val-board-id,
-.desp-val-board-row .desp-carga-equipo-cell,
 .desp-val-board-row .desp-dt {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+  justify-self: center;
 }
 
-.desp-val-board-row .desp-carga-equipo,
+.desp-val-board-row .desp-carga-equipo-cell {
+  width: auto;
+  min-width: 0;
+  align-items: center;
+}
+
+.desp-val-board-row .desp-carga-equipo {
+  width: 12rem;
+  max-width: 100%;
+  text-align: left;
+}
+
 .desp-val-board-row .desp-carga-equipo-list,
-.desp-val-board-row .desp-carga-equipo-foot,
-.desp-val-board-row .desp-carga-equipo-add {
+.desp-val-board-row .desp-carga-equipo-foot {
   width: 100%;
 }
 
 .desp-val-board-row .desp-carga-equipo-add {
-  justify-content: center;
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.desp-val-board-row .desp-carga-equipo-add .desp-val-equipo-add {
+  flex: 1 1 8.2rem;
+  width: auto;
+  min-width: 0;
+}
+
+.desp-val-board-row .desp-val-actions {
+  align-items: stretch;
 }
 
 .desp-val-board-row .desp-dt small {

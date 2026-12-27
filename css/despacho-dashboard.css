@@ -3352,6 +3352,37 @@ html[data-theme="light"] .desp-cloud-banner--warn {
   border-bottom: 0;
 }
 
+.desp-val-board-head span:nth-child(1),
+.desp-val-board-head span:nth-child(5),
+.desp-val-board-head span:nth-child(6) {
+  text-align: center;
+}
+
+.desp-val-board-id,
+.desp-val-board-row .desp-carga-equipo-cell,
+.desp-val-board-row .desp-dt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.desp-val-board-row .desp-carga-equipo,
+.desp-val-board-row .desp-carga-equipo-list,
+.desp-val-board-row .desp-carga-equipo-foot,
+.desp-val-board-row .desp-carga-equipo-add {
+  width: 100%;
+}
+
+.desp-val-board-row .desp-carga-equipo-add {
+  justify-content: center;
+}
+
+.desp-val-board-row .desp-dt small {
+  display: block;
+}
+
 .desp-val-board-meta {
   margin-top: 0.18rem;
   font-size: 0.82rem;

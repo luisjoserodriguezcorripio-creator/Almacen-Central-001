@@ -3363,7 +3363,14 @@ html[data-theme="light"] .desp-cloud-banner--warn {
   text-align: left;
 }
 
-.desp-val-board-id,
+.desp-val-board-id {
+  width: 100%;
+  margin-inline: 0;
+  justify-self: stretch;
+  align-items: flex-start;
+  text-align: left;
+}
+
 .desp-val-board-row .desp-dt {
   width: max-content;
   max-width: 100%;

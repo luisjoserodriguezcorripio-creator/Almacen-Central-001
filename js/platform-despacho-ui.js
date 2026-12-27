@@ -1416,7 +1416,7 @@
       '</div>' +
       '<div class="desp-val-board" id="despValTable">' +
       '<div class="desp-val-board-head" aria-hidden="true">' +
-      '<span>IDC · Cliente · Jaula</span><span>Estado</span><span></span><span>Asignado</span><span>Entrega</span><span>Carga por validador</span><span>Fecha y hora</span><span>Acción</span>' +
+      '<span>IDC · Cliente · Jaula</span><span>Estado</span><span>Asignado</span><span>Entrega</span><span>Carga por validador</span><span>Fecha y hora</span><span>Acción</span>' +
       '</div>' +
       (pageRows.length ? pageRows.map(function (p) { return renderValidadorRow(p, opts); }).join('') :
         '<p class="desp-empty-row">No hay IDC en seguimiento validador' +
@@ -1486,7 +1486,6 @@
         : '') +
       '</div>' +
       '<div class="desp-val-board-box desp-val-board-box--estado"><span class="desp-val-board-k">Estado</span>' + estadoBadge(p.estado) + '</div>' +
-      '<div class="desp-val-board-split" aria-hidden="true"></div>' +
       '<div class="desp-val-board-box desp-val-board-box--asignado"><span class="desp-val-board-k">Asignado</span>' +
       '<div class="desp-validador-asignado">' + renderValidadorAsignadoCell(p, canValidate) + '</div></div>' +
       '<div class="desp-val-board-box desp-val-board-box--entrega"><span class="desp-val-board-k">Entrega</span>' +

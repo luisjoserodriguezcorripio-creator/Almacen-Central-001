@@ -655,6 +655,26 @@ html[data-theme="light"] .desp-kpi--estado.desp-kpi--yellow .desp-estado-icon {
   color: var(--muted);
 }
 
+.desp-panel--val .desp-filters input,
+.desp-panel--val .desp-filters select,
+.desp-panel--val .desp-filter-fecha-row input[type="date"] {
+  height: 42px;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 0 0.75rem;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  line-height: 42px;
+}
+
+.desp-panel--val .desp-fecha-chip {
+  height: 42px;
+  min-height: 42px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+}
+
 .desp-pager {
   display: flex;
   align-items: center;
@@ -3307,9 +3327,9 @@ html[data-theme="light"] .desp-cloud-banner--warn {
 .desp-val-board-head,
 .desp-val-board-row {
   display: grid;
-  grid-template-columns: minmax(168px, 1.15fr) 132px 14px 148px minmax(148px, 0.95fr) minmax(168px, 1fr) 128px 156px;
+  grid-template-columns: minmax(168px, 1.15fr) minmax(168px, 1fr) minmax(168px, 1fr) minmax(168px, 1fr) minmax(168px, 1fr) 128px 156px;
   gap: 0.55rem;
-  align-items: center;
+  align-items: stretch;
   min-width: 1180px;
   padding: 0.8rem 0.85rem;
 }
@@ -3351,13 +3371,15 @@ html[data-theme="light"] .desp-cloud-banner--warn {
 }
 
 .desp-val-board-box {
-  min-height: 4.5rem;
+  min-height: 7.4rem;
+  height: 100%;
   border-radius: 14px;
-  padding: 0.5rem 0.6rem;
+  padding: 0.55rem 0.65rem;
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 0.28rem;
+  box-sizing: border-box;
 }
 
 .desp-val-board-k {
@@ -3368,26 +3390,11 @@ html[data-theme="light"] .desp-cloud-banner--warn {
   color: var(--muted);
 }
 
-.desp-val-board-box--estado {
-  background: rgba(239, 68, 68, 0.08);
-  border: 1px solid rgba(239, 68, 68, 0.22);
-}
-
-.desp-val-board-box--asignado {
-  background: rgba(148, 163, 184, 0.08);
-  border: 1px solid var(--border);
-}
-
+.desp-val-board-box--estado,
+.desp-val-board-box--asignado,
 .desp-val-board-box--entrega {
   background: rgba(59, 130, 246, 0.06);
   border: 1px solid rgba(59, 130, 246, 0.18);
-}
-
-.desp-val-board-split {
-  width: 1px;
-  height: 3.4rem;
-  background: var(--border);
-  justify-self: center;
 }
 
 .desp-val-board-fecha {
@@ -3471,9 +3478,6 @@ html[data-theme="light"] .desp-val-board-head {
   }
   .desp-val-board-row {
     grid-template-columns: 1fr 1fr;
-  }
-  .desp-val-board-split {
-    display: none;
   }
   .desp-val-board-id {
     grid-column: 1 / -1;

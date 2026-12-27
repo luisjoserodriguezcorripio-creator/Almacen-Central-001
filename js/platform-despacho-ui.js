@@ -69,6 +69,8 @@
   /** True si el operador está en el formulario (focus, pegado Ctrl+V, tecleo reciente). */
   function isFormBusy(host) {
     if (Date.now() < formBusyUntil) return true;
+    var edit = host && host.querySelector('#despEditOverlay');
+    if (edit && !edit.hidden) return true;
     return isTypingInDespForm(host);
   }
 
@@ -1389,7 +1391,7 @@
       '<header class="desp-panel-head">' +
       '<div><span class="desp-eyebrow">Validador</span>' +
       '<h3 id="despValTitle">Seguimiento validador</h3>' +
-      '<p class="desp-panel-sub">Marque estados y registre la carga: <strong>nombre + camiones</strong> por cada validador que trabajó el IDC.</p></div>' +
+      '<p class="desp-panel-sub">Marque estados y registre la carga. Puede actualizar IDC, cliente, jaula y fecha de entrega; queda el usuario de la sesión.</p></div>' +
       '<span class="desp-live-badge" title="Sincronización activa"><span class="desp-live-dot"></span> En vivo</span>' +
       '</header>' +
       '<div class="desp-filters">' +
@@ -1412,19 +1414,14 @@
       '<button type="button" class="btn btn-ghost desp-fecha-chip' + (!filterFecha ? ' is-active' : '') + '" id="despFilterFechaTodos">Todos</button>' +
       '</div></label>' +
       '</div>' +
-      '<div class="desp-table-wrap">' +
-      '<table class="desp-table" id="despValTable">' +
-      '<colgroup><col><col><col><col><col><col class="desp-col-carga"><col>' +
-      (canValidate ? '<col><col>' : '<col>') + '</colgroup>' +
-      '<thead><tr>' +
-      '<th>IDC</th><th>Cliente</th><th>Jaula</th><th>Estado</th><th>Asignado</th><th>Carga por validador</th><th>Fecha y hora</th>' +
-      (canValidate ? '<th>Acción</th>' : '') +
-      '<th></th>' +
-      '</tr></thead><tbody>' +
+      '<div class="desp-val-board" id="despValTable">' +
+      '<div class="desp-val-board-head" aria-hidden="true">' +
+      '<span>IDC · Cliente · Jaula</span><span>Estado</span><span></span><span>Asignado</span><span>Entrega</span><span>Carga por validador</span><span>Fecha y hora</span><span>Acción</span>' +
+      '</div>' +
       (pageRows.length ? pageRows.map(function (p) { return renderValidadorRow(p, opts); }).join('') :
-        '<tr><td colspan="' + (canValidate ? 9 : 8) + '" class="desp-empty-row">No hay IDC en seguimiento validador' +
-        (tieneFiltro ? ' con este filtro' : ' — el operador debe enviarlos desde su panel') + '.</td></tr>') +
-      '</tbody></table></div>' +
+        '<p class="desp-empty-row">No hay IDC en seguimiento validador' +
+        (tieneFiltro ? ' con este filtro' : ' — el operador debe enviarlos desde su panel') + '.</p>') +
+      '</div>' +
       pager +
       renderRegistroArchivados(archivados, canValidate) +
       '</section>';
@@ -1458,22 +1455,54 @@
       '</tbody></table></div></section>';
   }
 
+  function ultimoHistorial(p, prefijo) {
+    var hist = (p && p.historial) || [];
+    var i;
+    for (i = 0; i < hist.length; i++) {
+      if (String(hist[i] && hist[i].nota || '').indexOf(prefijo) === 0) return hist[i];
+    }
+    return null;
+  }
+
   function renderValidadorRow(p, opts) {
     var canValidate = opts && opts.canValidate;
     var userName = (opts && opts.userName) || '';
-    return '<tr data-pedido-id="' + esc(p.id) + '">' +
-      '<td><strong class="desp-idc">' + esc(formatIdc(p.idc)) + '</strong></td>' +
-      '<td class="desp-cliente">' + esc(fmtCliente(p)) + '</td>' +
-      '<td>' + esc(p.jaula) + '</td>' +
-      '<td>' + estadoBadge(p.estado) + '</td>' +
-      '<td class="desp-validador-asignado">' + renderValidadorAsignadoCell(p, canValidate) + '</td>' +
-      '<td class="desp-carga-equipo-cell">' + renderCargaEquipoCell(p, canValidate, userName) + '</td>' +
-      '<td class="desp-dt">' + esc(fmtDt(p.createdAt || p.updatedAt)) + '<br><small>' + esc(p.updatedBy) + '</small></td>' +
-      '<td class="desp-val-actions">' + renderValidadorEstadoBtns(p, canValidate, false) +
-      (canValidate ? ' <button type="button" class="btn btn-ghost desp-btn-archive" data-pedido-id="' + esc(p.id) + '" data-idc="' + esc(formatIdc(p.idc)) + '" data-pasillo="' + esc(p.jaula || '') + '" title="Quitar del seguimiento validador">Quitar</button>' : '') +
-      '</td>' +
-      '<td><button type="button" class="btn btn-ghost desp-btn-hist" data-pedido-id="' + esc(p.id) + '">Historial</button></td>' +
-      '</tr>';
+    var datosCambio = ultimoHistorial(p, 'Datos actualizados:');
+    var entregaCambio = ultimoHistorial(p, 'Fecha de entrega:');
+    var entrega = fmtFechaEntrega(p);
+    var datosBy = datosCambio
+      ? 'Cambió ' + (datosCambio.usuario || '—') + ' · ' + fmtDt(datosCambio.at)
+      : 'Datos originales';
+    var entregaBy = entregaCambio
+      ? 'Cambió ' + (entregaCambio.usuario || '—') + ' · ' + fmtDt(entregaCambio.at)
+      : (entrega !== '-' ? 'Registrada al enviar el IDC' : 'Sin fecha de entrega');
+    return '<article class="desp-val-board-row" data-pedido-id="' + esc(p.id) + '">' +
+      '<div class="desp-val-board-id">' +
+      '<strong class="desp-idc">' + esc(formatIdc(p.idc)) + '</strong>' +
+      '<div class="desp-val-board-meta">' + esc(fmtCliente(p)) + ' <span>·</span> Jaula ' + esc(p.jaula || '—') + '</div>' +
+      '<div class="desp-val-board-by">' + esc(datosBy) + '</div>' +
+      (canValidate
+        ? '<button type="button" class="btn btn-ghost desp-btn-edit-datos" data-pedido-id="' + esc(p.id) + '">Cambiar datos</button>'
+        : '') +
+      '</div>' +
+      '<div class="desp-val-board-box desp-val-board-box--estado"><span class="desp-val-board-k">Estado</span>' + estadoBadge(p.estado) + '</div>' +
+      '<div class="desp-val-board-split" aria-hidden="true"></div>' +
+      '<div class="desp-val-board-box desp-val-board-box--asignado"><span class="desp-val-board-k">Asignado</span>' +
+      '<div class="desp-validador-asignado">' + renderValidadorAsignadoCell(p, canValidate) + '</div></div>' +
+      '<div class="desp-val-board-box desp-val-board-box--entrega"><span class="desp-val-board-k">Entrega</span>' +
+      '<strong class="desp-val-board-fecha' + (entrega === '-' ? ' is-empty' : '') + '">' + esc(entrega) + '</strong>' +
+      '<div class="desp-val-board-by">' + esc(entregaBy) + '</div>' +
+      (canValidate
+        ? '<button type="button" class="btn btn-ghost desp-btn-edit-entrega" data-pedido-id="' + esc(p.id) + '">Cambiar fecha</button>'
+        : '') +
+      '</div>' +
+      '<div class="desp-carga-equipo-cell">' + renderCargaEquipoCell(p, canValidate, userName) + '</div>' +
+      '<div class="desp-dt">' + esc(fmtDt(p.createdAt || p.updatedAt)) + '<br><small>' + esc(p.updatedBy) + '</small></div>' +
+      '<div class="desp-val-actions">' + renderValidadorEstadoBtns(p, canValidate, false) +
+      '<button type="button" class="btn btn-ghost desp-btn-hist" data-pedido-id="' + esc(p.id) + '">Historial</button>' +
+      (canValidate ? '<button type="button" class="btn btn-ghost desp-btn-archive" data-pedido-id="' + esc(p.id) + '" data-idc="' + esc(formatIdc(p.idc)) + '" data-pasillo="' + esc(p.jaula || '') + '" title="Quitar del seguimiento validador">Quitar</button>' : '') +
+      '</div>' +
+      '</article>';
   }
 
   function renderHistorial(pedido) {
@@ -1489,6 +1518,7 @@
       '<header class="desp-hist-head">' +
       '<h4>Pedido ' + esc(formatIdc(pedido.idc)) + ' · Cliente ' + esc(fmtCliente(pedido)) +
       ' · Jaula ' + esc(pedido.archivadoPasillo != null ? pedido.archivadoPasillo : pedido.jaula) +
+      ' · Entrega ' + esc(fmtFechaEntrega(pedido)) +
       ' · Camiones ' + esc(String(totalCamionesPedido(pedido))) + '</h4>' +
       '<p>Estado actual: ' + estadoBadge(pedido.estado) + ' · Carga: ' +
       esc(DS.formatCargasEquipoResumen ? DS.formatCargasEquipoResumen(pedido, { fullName: true, withTotal: true }) : '—') + '</p></header>' +
@@ -1560,6 +1590,10 @@
       '<div class="desp-hist-dialog" role="dialog" aria-labelledby="despHistTitle">' +
       '<button type="button" class="desp-hist-close" id="despHistClose" aria-label="Cerrar">×</button>' +
       '<div id="despHistBody"></div></div></div>' +
+      '<div class="desp-hist-overlay" id="despEditOverlay" hidden aria-hidden="true">' +
+      '<div class="desp-hist-dialog desp-edit-dialog" role="dialog" aria-labelledby="despEditTitle">' +
+      '<button type="button" class="desp-hist-close" id="despEditClose" aria-label="Cerrar">×</button>' +
+      '<div id="despEditBody"></div></div></div>' +
       '</div>';
 
     bindEvents(host, data, opts, userName);
@@ -1666,6 +1700,124 @@
         ev.preventDefault();
         handleArchiveClick(host, archBtn, ctx.userName, ctx.opts);
       }
+    });
+  }
+
+  function pedidoPorId(data, id) {
+    var pedido = ((data && data.pedidos) || []).find(function (p) { return p.id === id; });
+    if (!pedido && DS && DS.load) {
+      pedido = (DS.load().pedidos || []).find(function (p) { return p.id === id; });
+    }
+    return pedido || null;
+  }
+
+  function cerrarEditOverlay(host) {
+    var overlay = host.querySelector('#despEditOverlay');
+    if (!overlay) return;
+    overlay.hidden = true;
+    overlay.setAttribute('aria-hidden', 'true');
+  }
+
+  function bindEditPedido(host, data, opts, userName) {
+    var overlay = host.querySelector('#despEditOverlay');
+    var body = host.querySelector('#despEditBody');
+    var closeBtn = host.querySelector('#despEditClose');
+    if (!overlay || !body) return;
+
+    function abrirDatos(pedido) {
+      body.innerHTML =
+        '<h4 id="despEditTitle">Cambiar IDC, cliente y jaula</h4>' +
+        '<p class="desp-edit-sub">' + esc(formatIdc(pedido.idc)) + ' · ' + esc(fmtCliente(pedido)) + ' · Jaula ' + esc(pedido.jaula || '—') + '</p>' +
+        '<form id="despEditDatosForm" class="desp-edit-form" autocomplete="off">' +
+        '<label class="desp-field"><span>IDC</span><input type="text" id="despEditIdc" value="' + esc(formatIdc(pedido.idc)) + '"></label>' +
+        '<label class="desp-field"><span>Cliente</span><input type="text" id="despEditCliente" value="' + esc(pedido.cliente || '') + '"></label>' +
+        '<label class="desp-field"><span>Jaula</span><input type="text" id="despEditJaula" value="' + esc(pedido.jaula || '') + '"></label>' +
+        '<p class="desp-edit-user">Usuario en sesión: <strong>' + esc(userName || '—') + '</strong></p>' +
+        '<p class="desp-edit-error" id="despEditError"></p>' +
+        '<div class="desp-edit-actions">' +
+        '<button type="button" class="btn btn-ghost" id="despEditCancel">Cancelar</button>' +
+        '<button type="submit" class="btn btn-primary">Guardar datos</button>' +
+        '</div></form>';
+      overlay.hidden = false;
+      overlay.setAttribute('aria-hidden', 'false');
+      var form = body.querySelector('#despEditDatosForm');
+      var cancel = body.querySelector('#despEditCancel');
+      if (cancel) cancel.addEventListener('click', function () { cerrarEditOverlay(host); });
+      if (form) {
+        form.addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          var res = DS.actualizarDatosPedido(pedido.id, {
+            idc: (body.querySelector('#despEditIdc') || {}).value,
+            cliente: (body.querySelector('#despEditCliente') || {}).value,
+            jaula: (body.querySelector('#despEditJaula') || {}).value
+          }, userName);
+          if (!res.ok) {
+            var err = body.querySelector('#despEditError');
+            if (err) err.textContent = res.error;
+            toast(res.error, 'warn');
+            return;
+          }
+          toast(res.unchanged ? 'Sin cambios' : 'Datos actualizados', res.unchanged ? 'info' : 'success');
+          render(host, res.data, opts);
+        });
+      }
+      var idcInput = body.querySelector('#despEditIdc');
+      if (idcInput) idcInput.focus();
+    }
+
+    function abrirEntrega(pedido) {
+      body.innerHTML =
+        '<h4 id="despEditTitle">Cambiar fecha de entrega</h4>' +
+        '<p class="desp-edit-sub">' + esc(formatIdc(pedido.idc)) + ' · ' + esc(fmtCliente(pedido)) + ' · Solicitud del cliente</p>' +
+        '<form id="despEditEntregaForm" class="desp-edit-form" autocomplete="off">' +
+        '<label class="desp-field"><span>Fecha actual</span><input type="text" value="' + esc(fmtFechaEntrega(pedido)) + '" readonly></label>' +
+        '<label class="desp-field"><span>Nueva fecha</span><input type="text" id="despEditFecha" placeholder="08-Dic-26" maxlength="11" spellcheck="false"></label>' +
+        '<p class="desp-edit-user">Motivo: <strong>Solicitud del cliente</strong></p>' +
+        '<p class="desp-edit-user">Usuario en sesión: <strong>' + esc(userName || '—') + '</strong></p>' +
+        '<p class="desp-edit-error" id="despEditError"></p>' +
+        '<div class="desp-edit-actions">' +
+        '<button type="button" class="btn btn-ghost" id="despEditCancel">Cancelar</button>' +
+        '<button type="submit" class="btn btn-primary">Guardar cambio</button>' +
+        '</div></form>';
+      overlay.hidden = false;
+      overlay.setAttribute('aria-hidden', 'false');
+      var form = body.querySelector('#despEditEntregaForm');
+      var cancel = body.querySelector('#despEditCancel');
+      if (cancel) cancel.addEventListener('click', function () { cerrarEditOverlay(host); });
+      if (form) {
+        form.addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          var fecha = (body.querySelector('#despEditFecha') || {}).value;
+          var res = DS.actualizarFechaEntrega(pedido.id, fecha, userName);
+          if (!res.ok) {
+            var err = body.querySelector('#despEditError');
+            if (err) err.textContent = res.error;
+            toast(res.error, 'warn');
+            return;
+          }
+          toast(res.unchanged ? 'La fecha ya estaba así' : 'Fecha de entrega actualizada', res.unchanged ? 'info' : 'success');
+          render(host, res.data, opts);
+        });
+      }
+      var fechaInput = body.querySelector('#despEditFecha');
+      if (fechaInput) fechaInput.focus();
+    }
+
+    host.querySelectorAll('.desp-btn-edit-datos').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var pedido = pedidoPorId(data, btn.getAttribute('data-pedido-id'));
+        if (pedido) abrirDatos(pedido);
+      });
+    });
+    host.querySelectorAll('.desp-btn-edit-entrega').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var pedido = pedidoPorId(data, btn.getAttribute('data-pedido-id'));
+        if (pedido) abrirEntrega(pedido);
+      });
+    });
+    if (closeBtn) closeBtn.addEventListener('click', function () { cerrarEditOverlay(host); });
+    overlay.addEventListener('click', function (ev) {
+      if (ev.target === overlay) cerrarEditOverlay(host);
     });
   }
 
@@ -2084,6 +2236,8 @@
         }
       });
     });
+
+    bindEditPedido(host, data, opts, userName);
 
     var closeHist = host.querySelector('#despHistClose');
     var overlay = host.querySelector('#despHistOverlay');

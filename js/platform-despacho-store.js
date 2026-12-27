@@ -984,6 +984,81 @@
     return { ok: true, data: data, pedido: pedido };
   }
 
+  function actualizarFechaEntrega(pedidoId, fechaEntrega, usuario) {
+    var fechaEscrita = String(fechaEntrega || '').trim();
+    var fecha = formatFechaEntrega(fechaEscrita);
+    if (!fecha) return { ok: false, error: 'Use el formato de fecha 08-Dic-26.' };
+    var data = load();
+    var idx = (data.pedidos || []).findIndex(function (p) { return p.id === pedidoId; });
+    if (idx < 0) return { ok: false, error: 'Pedido no encontrado.' };
+    var pedido = data.pedidos[idx];
+    if (!pedido.seguimientoValidador || pedido.visibleValidador === false) {
+      return { ok: false, error: 'Solo puede cambiar la entrega de un IDC en seguimiento activo.' };
+    }
+    var prev = String(pedido.fechaEntrega || '').trim();
+    if (prev === fecha) return { ok: true, data: data, pedido: pedido, unchanged: true };
+    var ts = nowIso();
+    pedido.fechaEntrega = fecha;
+    pedido.updatedAt = ts;
+    pedido.updatedBy = usuario || '—';
+    pushHistorial(pedido, {
+      at: ts,
+      usuario: usuario || '—',
+      panel: 'validador',
+      desde: null,
+      hacia: null,
+      nota: 'Fecha de entrega: ' + (prev || '-') + ' → ' + fecha + ' · Solicitud del cliente'
+    });
+    save(data, { estadoPush: true });
+    return { ok: true, data: data, pedido: pedido };
+  }
+
+  function actualizarDatosPedido(pedidoId, datos, usuario) {
+    datos = datos || {};
+    var idc = formatIdc(datos.idc);
+    var jaula = String(datos.jaula || '').trim();
+    var cliente = String(datos.cliente || '').trim();
+    if (!idc) return { ok: false, error: 'Ingrese el ID del pedido (IDC).' };
+    if (!jaula) return { ok: false, error: 'Ingrese la jaula.' };
+    var data = load();
+    var idx = (data.pedidos || []).findIndex(function (p) { return p.id === pedidoId; });
+    if (idx < 0) return { ok: false, error: 'Pedido no encontrado.' };
+    var pedido = data.pedidos[idx];
+    if (!pedido.seguimientoValidador || pedido.visibleValidador === false) {
+      return { ok: false, error: 'Solo puede cambiar IDC, cliente o jaula en seguimiento activo.' };
+    }
+    var otro = findByIdc(data.pedidos, idc);
+    if (otro >= 0 && data.pedidos[otro].id !== pedido.id) {
+      return { ok: false, error: 'El IDC ' + idc + ' ya está registrado.' };
+    }
+    var prevIdc = formatIdc(pedido.idc);
+    var prevJaula = String(pedido.jaula || '').trim();
+    var prevCliente = String(pedido.cliente || '').trim();
+    if (prevIdc === idc && prevJaula === jaula && prevCliente === cliente) {
+      return { ok: true, data: data, pedido: pedido, unchanged: true };
+    }
+    var partes = [];
+    if (prevIdc !== idc) partes.push('IDC ' + (prevIdc || '—') + ' → ' + idc);
+    if (prevCliente !== cliente) partes.push('Cliente ' + (prevCliente || '—') + ' → ' + (cliente || '—'));
+    if (prevJaula !== jaula) partes.push('Jaula ' + (prevJaula || '—') + ' → ' + jaula);
+    var ts = nowIso();
+    pedido.idc = idc;
+    pedido.jaula = jaula;
+    pedido.cliente = cliente;
+    pedido.updatedAt = ts;
+    pedido.updatedBy = usuario || '—';
+    pushHistorial(pedido, {
+      at: ts,
+      usuario: usuario || '—',
+      panel: 'validador',
+      desde: null,
+      hacia: null,
+      nota: 'Datos actualizados: ' + partes.join(' · ')
+    });
+    save(data, { estadoPush: true });
+    return { ok: true, data: data, pedido: pedido };
+  }
+
   function actualizarCamionesValidador(pedidoId, validadorNombre, camiones, usuario) {
     validadorNombre = canonValidadorNombre(String(validadorNombre || '').trim());
     camiones = normalizeCantidadCamiones(camiones);
@@ -1235,6 +1310,7 @@
 
   function formatHistorialEntry(h) {
     if (!h) return '—';
+    if (!h.desde && !h.hacia) return h.nota || '—';
     var desde = h.desde ? (ESTADOS[h.desde] ? ESTADOS[h.desde].short : h.desde) : '—';
     var hacia = h.hacia ? (ESTADOS[h.hacia] ? ESTADOS[h.hacia].short : h.hacia) : '—';
     return desde + ' → ' + hacia;
@@ -1947,6 +2023,8 @@
     enviarASeguimientoValidador: enviarASeguimientoValidador,
     cambiarEstado: cambiarEstado,
     asignarValidador: asignarValidador,
+    actualizarFechaEntrega: actualizarFechaEntrega,
+    actualizarDatosPedido: actualizarDatosPedido,
     actualizarCantidadCamiones: actualizarCantidadCamiones,
     actualizarCamionesValidador: actualizarCamionesValidador,
     agregarValidadorTrabajo: agregarValidadorTrabajo,

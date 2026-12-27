@@ -442,6 +442,14 @@
       n.indexOf('salió de la carga') >= 0;
   }
 
+  function notaFechaEntrega(h) {
+    return String(h && h.nota || '').indexOf('Fecha de entrega:') === 0;
+  }
+
+  function notaDatosPedido(h) {
+    return String(h && h.nota || '').indexOf('Datos actualizados:') === 0;
+  }
+
   function mergePedidoPair(a, b) {
     if (!a) return b;
     if (!b) return a;
@@ -463,7 +471,22 @@
       var asigSrc = bAsig > aAsig ? b : a;
       out.validadorAsignado = asigSrc.validadorAsignado;
     }
-    if (!out.fechaEntrega) out.fechaEntrega = newer.fechaEntrega || older.fechaEntrega || '';
+    var aEnt = historialLatestAt(a, notaFechaEntrega);
+    var bEnt = historialLatestAt(b, notaFechaEntrega);
+    if (aEnt !== bEnt) {
+      var entSrc = bEnt > aEnt ? b : a;
+      out.fechaEntrega = entSrc.fechaEntrega || '';
+    } else if (!out.fechaEntrega) {
+      out.fechaEntrega = newer.fechaEntrega || older.fechaEntrega || '';
+    }
+    var aDat = historialLatestAt(a, notaDatosPedido);
+    var bDat = historialLatestAt(b, notaDatosPedido);
+    if (aDat !== bDat) {
+      var datSrc = bDat > aDat ? b : a;
+      out.idc = datSrc.idc;
+      out.cliente = datSrc.cliente;
+      out.jaula = datSrc.jaula;
+    }
     return out;
   }
 
@@ -571,7 +594,7 @@
     var histN = asPedidoList(p.historial).length;
     return String(p.id) + ':' + String(p.estado) + '@' + String(p.updatedAt || '') +
       '~' + String(p.validadorAsignado || '') + '~' + String(p.fechaEntrega || '') + '~' + cargas +
-      '~' + String(p.jaula || '') + '~' + String(p.cliente || '') +
+      '~' + String(p.idc || '') + '~' + String(p.jaula || '') + '~' + String(p.cliente || '') +
       '~h' + histN;
   }
 

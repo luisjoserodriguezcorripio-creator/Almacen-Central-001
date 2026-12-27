@@ -3390,8 +3390,16 @@ html[data-theme="light"] .desp-cloud-banner--warn {
   color: var(--muted);
 }
 
-.desp-val-board-box--estado,
-.desp-val-board-box--asignado,
+.desp-val-board-box--estado {
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.22);
+}
+
+.desp-val-board-box--asignado {
+  background: rgba(148, 163, 184, 0.08);
+  border: 1px solid var(--border);
+}
+
 .desp-val-board-box--entrega {
   background: rgba(59, 130, 246, 0.06);
   border: 1px solid rgba(59, 130, 246, 0.18);

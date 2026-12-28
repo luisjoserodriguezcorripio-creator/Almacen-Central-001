@@ -215,6 +215,24 @@
     .admin-filters input[type="date"] { width: auto; min-width: 9.5rem; height: 42px; font-size: 0.92rem; font-weight: 600; text-transform: none; letter-spacing: 0; padding: 0 0.6rem; }
     .admin-filters select:disabled { opacity: 0.45; cursor: not-allowed; }
     .admin-filters .ghost { height: 42px; padding: 0 0.85rem; font-weight: 700; cursor: pointer; }
+    .admin-filters .btn-pdf {
+      height: 42px; border: 0; border-radius: 10px; padding: 0 0.9rem;
+      background: #0f766e; color: #fff; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+    .admin-filters .btn-pdf:disabled { opacity: 0.65; cursor: wait; }
+    #pdfAcuracidadHoja {
+      position: fixed; left: 0; top: 0; z-index: 80; width: 1400px;
+      background: #fff; color: #0f172a; padding: 18px 16px 14px;
+      font-family: "DM Sans", sans-serif;
+    }
+    #pdfAcuracidadHoja h1 { margin: 0; font-size: 22px; }
+    #pdfAcuracidadHoja p { margin: 4px 0 10px; color: #475569; font-size: 13px; font-weight: 700; }
+    #pdfAcuracidadHoja table { width: 100%; border-collapse: collapse; }
+    #pdfAcuracidadHoja th, #pdfAcuracidadHoja td {
+      border: 1px solid #e2e8f0; padding: 5px 6px; font-size: 11px; text-align: left; vertical-align: top;
+    }
+    #pdfAcuracidadHoja th { background: #f8fafc; color: #475569; font-size: 10px; text-transform: uppercase; }
+    #pdfAcuracidadHoja td.num { text-align: center; white-space: nowrap; }
     .top-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
     .btn-tv { background: #0f172a; color: #fff; border: 1px solid #0f172a; border-radius: 10px; padding: 0.55rem 0.95rem; font-weight: 800; font-size: 0.9rem; cursor: pointer; }
     #view-tv { background: #070b14; color: #f8fafc; }
@@ -497,6 +515,7 @@
             <option value="corregida">Corregida</option>
           </select>
         </label>
+        <button type="button" class="btn-pdf" id="adminPdf">Descargar PDF</button>
       </div>
       <div class="card" style="padding:0;overflow:auto">
         <table>
@@ -1469,8 +1488,144 @@
         abrirFiltroAdmin(btn, base);
       };
     }
+    function nombrePdfAcuracidad() {
+      var p = partesSD(new Date().toISOString());
+      if (!p) {
+        var d = new Date();
+        function z(n) { return (n < 10 ? "0" : "") + n; }
+        return "Acuracidad " + z(d.getDate()) + "-" + z(d.getMonth() + 1) + "-" + d.getFullYear() + ".pdf";
+      }
+      return "Acuracidad " + p.day + "-" + p.month + "-" + p.year + ".pdf";
+    }
+    function cargarScriptAcuracidad(src) {
+      return new Promise(function (resolve, reject) {
+        var existente = document.querySelector('script[src="' + src + '"]');
+        if (existente) {
+          if (existente.getAttribute("data-listo") === "1") resolve();
+          else existente.addEventListener("load", function () { resolve(); });
+          return;
+        }
+        var s = document.createElement("script");
+        s.src = src;
+        s.onload = function () { s.setAttribute("data-listo", "1"); resolve(); };
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    function asegurarLibreriasPdfAcuracidad() {
+      var htmlListo = typeof window.html2canvas === "function"
+        ? Promise.resolve()
+        : cargarScriptAcuracidad("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js");
+      return htmlListo.then(function () {
+        if (window.jspdf && window.jspdf.jsPDF) return;
+        return cargarScriptAcuracidad("https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js");
+      });
+    }
+    function listaAdminVisible() {
+      return filtrarAdmin(load()).filter(pasaColumnas);
+    }
+    function filaPdfAcuracidad(r) {
+      return "<tr>" +
+        "<td>" + esc(fechaHoraPlano(r.at)) + "</td>" +
+        '<td class="num">' + esc(agingDias(r.at)) + "</td>" +
+        "<td>" + esc(r.area || "—") + "</td>" +
+        '<td class="num">' + esc(r.pasillo || "-") + "</td>" +
+        "<td>" + esc(r.ubicacion || "—") + "</td>" +
+        "<td>" + esc(r.codigo || "—") + "</td>" +
+        "<td>" + esc(r.descripcion || "") + "</td>" +
+        '<td class="num">' + esc(r.cantidad == null ? "" : r.cantidad) + "</td>" +
+        "<td>" + esc(r.motivo || "—") + "</td>" +
+        "<td>" + esc(r.comentario || "") + "</td>" +
+        "<td>" + esc(r.dueno || "") + "</td>" +
+        "<td>" + esc(r.estado === "corregida" ? "Corregida" : "Pendiente") + "</td>" +
+        "<td>" + esc(r.notaSeguimiento || "") + "</td>" +
+        "</tr>";
+    }
+    function hojaPdfAcuracidad(list, pagina, totalPaginas) {
+      var cabeza = ADMIN_COLS.map(function (c) { return "<th>" + esc(c.label) + "</th>"; }).join("");
+      var filas = list.length ? list.map(filaPdfAcuracidad).join("") : '<tr><td colspan="13">Sin registros con ese filtro.</td></tr>';
+      var hoja = document.createElement("div");
+      hoja.id = "pdfAcuracidadHoja";
+      hoja.innerHTML = "<h1>Acuracidad</h1>" +
+        "<p>" + esc(nombrePdfAcuracidad().replace(/\.pdf$/, "")) + " · " + list.length + " registros en esta página · página " + pagina + " de " + totalPaginas + "</p>" +
+        "<table><thead><tr>" + cabeza + "</tr></thead><tbody>" + filas + "</tbody></table>";
+      return hoja;
+    }
+    function descargarPdfAcuracidad(btn) {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.textContent = "Preparando…";
+      var menu = document.getElementById("adminFiltroMenu");
+      if (menu) menu.hidden = true;
+      adminFiltroAbierto = "";
+      var list = listaAdminVisible();
+      var porPagina = 18;
+      var paginas = [];
+      if (!list.length) paginas.push([]);
+      else {
+        for (var i = 0; i < list.length; i += porPagina) paginas.push(list.slice(i, i + porPagina));
+      }
+      asegurarLibreriasPdfAcuracidad().then(function () {
+        if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) throw new Error("librerias");
+        var doc = null;
+        var cadena = Promise.resolve();
+        paginas.forEach(function (trozo, idx) {
+          cadena = cadena.then(function () {
+            var hoja = hojaPdfAcuracidad(trozo, idx + 1, paginas.length);
+            if (!list.length) hoja.querySelector("p").textContent = nombrePdfAcuracidad().replace(/\.pdf$/, "") + " · 0 registros";
+            else if (idx === 0) hoja.querySelector("p").textContent = nombrePdfAcuracidad().replace(/\.pdf$/, "") + " · " + list.length + " registros";
+            document.body.appendChild(hoja);
+            var ancho = Math.ceil(hoja.scrollWidth);
+            var alto = Math.ceil(hoja.scrollHeight);
+            return window.html2canvas(hoja, {
+              backgroundColor: "#ffffff",
+              scale: 2,
+              useCORS: true,
+              logging: false,
+              scrollX: 0,
+              scrollY: 0,
+              width: ancho,
+              height: alto,
+              windowWidth: ancho,
+              windowHeight: alto
+            }).then(function (canvas) {
+              if (hoja.parentNode) hoja.parentNode.removeChild(hoja);
+              var img = canvas.toDataURL("image/jpeg", 0.92);
+              if (!doc) {
+                doc = new window.jspdf.jsPDF({
+                  orientation: "landscape",
+                  unit: "px",
+                  format: [canvas.width, canvas.height],
+                  hotfixes: ["px_scaling"]
+                });
+              } else {
+                doc.addPage([canvas.width, canvas.height], "landscape");
+              }
+              doc.addImage(img, "JPEG", 0, 0, canvas.width, canvas.height);
+            }, function (err) {
+              if (hoja.parentNode) hoja.parentNode.removeChild(hoja);
+              throw err;
+            });
+          });
+        });
+        return cadena.then(function () {
+          doc.save(nombrePdfAcuracidad());
+        });
+      }).catch(function () {
+        var hoja = document.getElementById("pdfAcuracidadHoja");
+        if (hoja && hoja.parentNode) hoja.parentNode.removeChild(hoja);
+        btn.textContent = "No se pudo";
+        window.setTimeout(function () { btn.textContent = "Descargar PDF"; }, 1800);
+      }).then(function () {
+        btn.disabled = false;
+        if (btn.textContent === "Preparando…") btn.textContent = "Descargar PDF";
+      });
+    }
     ["adminMes", "adminAnio", "adminArea", "adminEstado", "adminDesde", "adminHasta", "adminDueno"].forEach(function (id) {
       document.getElementById(id).addEventListener("change", renderAdmin);
+    });
+    document.getElementById("adminPdf").addEventListener("click", function () {
+      descargarPdfAcuracidad(this);
     });
     document.getElementById("adminLimpiarFechas").addEventListener("click", function () {
       document.getElementById("adminDesde").value = "";

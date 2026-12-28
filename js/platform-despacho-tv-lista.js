@@ -140,7 +140,7 @@
     return parts[2] + '/' + parts[1];
   }
 
-  var TV_BUILD = 'tv39';
+  var TV_BUILD = 'tv40';
   var filtroAbierto = '';
   var filtroBusqueda = {};
   var filtroScroll = 0;
@@ -865,12 +865,29 @@
           title = num + ' IDC cargados (solo hoy)';
         }
         return '<div class="desp-lista-present-kpi desp-lista-present-kpi--' + esc(kpiCls) + '">' +
+          '<div class="desp-lista-present-kpi-tot">' +
           (icon ? '<span class="desp-lista-present-kpi-iconbox" aria-hidden="true">' + icon + '</span>' : '') +
           '<span class="desp-lista-present-kpi-num" title="' + esc(title) + '">' + esc(String(num)) + '</span>' +
-          '<span class="desp-lista-present-kpi-lbl" title="' + esc(title) + '">' + esc(lbl) + '</span></div>';
+          '<span class="desp-lista-present-kpi-lbl" title="' + esc(title) + '">' + esc(lbl) + '</span></div>' +
+          listaCamionKpi(pedidos, id) +
+          '</div>';
       }).join('') +
       renderJaulaPie(ocupacionJaulas(jaulaPedidos || pedidos)) +
       '</div>';
+  }
+
+  /** T1, T2, T4 y - dentro del indicador. Cuenta los IDC de ese estado que se están viendo. */
+  function listaCamionKpi(pedidos, estado) {
+    var cuenta = { T1: 0, T2: 0, T4: 0, '-': 0 };
+    (pedidos || []).forEach(function (p) {
+      if (!p || p.estado !== estado) return;
+      if (estado === 'listo_despacho' && jaulaIniciaValor0(p.jaula)) return;
+      cuenta[camionClave(p)] += 1;
+    });
+    return '<span class="desp-lista-kpi-camiones">' + ['T1', 'T2', 'T4', '-'].map(function (t) {
+      return '<span class="desp-lista-kpi-camion desp-lista-kpi-camion--' + (t === '-' ? 'sin' : t.toLowerCase()) + '">' +
+        '<i>' + t + '</i><b>' + esc(String(cuenta[t])) + '</b></span>';
+    }).join('') + '</span>';
   }
 
   function renderProdCamionBar(r, max) {

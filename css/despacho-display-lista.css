@@ -1342,3 +1342,58 @@ body.desp-display-mode .desp-lista-jaula-used {
   color: #cbd5e1;
   font-size: clamp(0.68rem, 1.15vmin, 0.86rem);
 }
+
+/* Lista de T1, T2, T4 y - dentro del indicador. El cuadro conserva su alto. */
+body.desp-display-mode .desp-lista-present-kpi {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: clamp(0.35rem, 0.7vw, 0.7rem);
+  padding-left: clamp(0.35rem, 0.6vw, 0.6rem) !important;
+  padding-right: clamp(0.4rem, 0.7vw, 0.75rem) !important;
+}
+
+body.desp-display-mode .desp-lista-present-kpi-tot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.12rem, 0.3vh, 0.28rem);
+  min-width: 0;
+}
+
+body.desp-display-mode .desp-lista-kpi-camiones {
+  display: grid;
+  row-gap: 0.05rem;
+  padding-left: clamp(0.35rem, 0.6vw, 0.65rem);
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+body.desp-display-mode .desp-lista-kpi-camion {
+  display: grid;
+  grid-template-columns: 1.5em 1.6em;
+  column-gap: 0.35em;
+  align-items: baseline;
+  line-height: 1.15;
+}
+
+body.desp-display-mode .desp-lista-kpi-camion i {
+  font-style: normal;
+  font-size: clamp(0.68rem, 1.15vmin, 0.92rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+body.desp-display-mode .desp-lista-kpi-camion b {
+  text-align: right;
+  color: #f8fafc;
+  font-size: clamp(0.92rem, 1.7vmin, 1.35rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+body.desp-display-mode .desp-lista-kpi-camion--t1 i { color: #38bdf8; }
+body.desp-display-mode .desp-lista-kpi-camion--t2 i { color: #c084fc; }
+body.desp-display-mode .desp-lista-kpi-camion--t4 i { color: #fb923c; }
+body.desp-display-mode .desp-lista-kpi-camion--sin i,
+body.desp-display-mode .desp-lista-kpi-camion--sin b { color: #94a3b8; }

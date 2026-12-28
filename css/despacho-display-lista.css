@@ -1071,6 +1071,34 @@ body.desp-display-mode .desp-lista-filter-pair {
   min-width: 0;
 }
 
+body.desp-display-mode .desp-lista-filter-trio {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+body.desp-display-mode .desp-lista-filter-trio .desp-lista-filter-label {
+  white-space: nowrap;
+  letter-spacing: 0.04em;
+}
+
+body.desp-display-mode .desp-lista-filter-trio .desp-lista-filter-menu {
+  left: 0;
+  right: auto;
+  min-width: 100%;
+  width: max-content;
+}
+
+body.desp-display-mode .desp-lista-filter-cliente .desp-lista-filter-menu {
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 13rem;
+  max-width: 18rem;
+}
+
+body.desp-display-mode .desp-lista-filter-camion .desp-lista-filter-menu {
+  left: auto;
+  right: 0;
+}
+
 body.desp-display-mode .desp-lista-filter-pair .desp-lista-filter-summary {
   overflow: hidden;
   text-overflow: ellipsis;

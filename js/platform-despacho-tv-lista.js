@@ -23,6 +23,10 @@
   var filterIdcs = null;
   /** null = todas; array de YYYY-MM-DD o "-" sin fecha de entrega */
   var filterEntregas = null;
+  /** null = todos; array de claves de cliente (mayúsculas) o "—" sin cliente */
+  var filterClientes = null;
+  /** null = todos; array de T1, T2, T4 o "-" sin tipo */
+  var filterCamiones = null;
 
   var ETAPA_LABELS = {
     pendiente_carga: 'Pend. por validar',
@@ -76,7 +80,7 @@
       var etapas = store && store.fechasEtapasValidador
         ? store.fechasEtapasValidador(p)
         : {};
-      return [p.idc, p.cliente, p.jaula, p.estado, p.validadorAsignado, p.fechaEntrega || '',
+      return [p.idc, p.cliente, p.jaula, p.estado, p.validadorAsignado, p.fechaEntrega || '', p.tipoCamion || '',
         (p.cargasEquipo || []).map(function (c) { return c.validador + ':' + c.camiones; }).join(','),
         etapas.pendiente_carga, etapas.en_validacion, etapas.listo_despacho].join(':');
     }).join('|');
@@ -136,7 +140,7 @@
     return parts[2] + '/' + parts[1];
   }
 
-  var TV_BUILD = 'tv36';
+  var TV_BUILD = 'tv37';
   var filtroAbierto = '';
   var filtroBusqueda = {};
   var filtroScroll = 0;
@@ -236,6 +240,8 @@
       if (filterEntregas) {
         if (filterEntregas.indexOf(entregaClave(p)) < 0) return false;
       }
+      if (filterClientes && filterClientes.indexOf(clienteClave(p)) < 0) return false;
+      if (filterCamiones && filterCamiones.indexOf(camionClave(p)) < 0) return false;
       return true;
     });
   }
@@ -363,6 +369,34 @@
         ? (filterEntregas[0] === '-' ? '-' : labelFechaTv(filterEntregas[0]))
         : (filterEntregas.length ? 'Seleccionado' : 'Ninguno'));
 
+    var clienteItems = [{ value: 'all', label: 'Todos', checked: !filterClientes }];
+    collectClientes(pedidosAlcance).forEach(function (c) {
+      clienteItems.push({
+        value: c,
+        label: c === '—' ? 'Sin cliente' : c,
+        checked: !filterClientes || filterClientes.indexOf(c) >= 0
+      });
+    });
+    var clienteSummary = !filterClientes
+      ? 'Todos'
+      : (filterClientes.length === 1
+        ? (filterClientes[0] === '—' ? 'Sin cliente' : filterClientes[0])
+        : (filterClientes.length ? 'Seleccionado' : 'Ninguno'));
+
+    var camionItems = [{ value: 'all', label: 'Todos', checked: !filterCamiones }];
+    ((store && store.TIPOS_CAMION) || []).concat('-').forEach(function (t) {
+      camionItems.push({
+        value: t,
+        label: t === '-' ? 'Sin tipo' : t,
+        checked: !filterCamiones || filterCamiones.indexOf(t) >= 0
+      });
+    });
+    var camionSummary = !filterCamiones
+      ? 'Todos'
+      : (filterCamiones.length
+        ? filterCamiones.map(function (t) { return t === '-' ? 'Sin tipo' : t; }).join(', ')
+        : 'Ninguno');
+
     return {
       fecha: renderFilterDropdown({
         id: 'fecha',
@@ -395,6 +429,20 @@
         title: 'Entrega',
         summary: entregaSummary,
         items: entregaItems
+      }),
+      cliente: renderFilterDropdown({
+        id: 'cliente',
+        title: 'Cliente',
+        summary: clienteSummary,
+        items: clienteItems,
+        search: true,
+        searchPlaceholder: 'Buscar cliente…'
+      }),
+      camion: renderFilterDropdown({
+        id: 'camion',
+        title: 'Tipo de camión',
+        summary: camionSummary,
+        items: camionItems
       })
     };
   }
@@ -423,6 +471,26 @@
     var dias = Object.keys(map).sort().reverse();
     if (sinFecha) dias.push('-');
     return dias;
+  }
+
+  /** "gramoS", "Gramos" y "GRAMOS" son el mismo cliente en el filtro. */
+  function clienteClave(p) {
+    return String((p && p.cliente) || '').trim().toUpperCase().replace(/\s+/g, ' ') || '—';
+  }
+
+  function collectClientes(pedidos) {
+    var map = {};
+    (pedidos || []).forEach(function (p) { map[clienteClave(p)] = true; });
+    return Object.keys(map).sort(function (a, b) {
+      if (a === '—') return 1;
+      if (b === '—') return -1;
+      return a.localeCompare(b, 'es', { numeric: true });
+    });
+  }
+
+  function camionClave(p) {
+    var store = DS();
+    return (store && store.normalizeTipoCamion ? store.normalizeTipoCamion(p && p.tipoCamion) : '') || '-';
   }
 
   function idcClave(p) {
@@ -597,6 +665,8 @@
         if (id === 'jaula') filterJaulas = next;
         if (id === 'idc') filterIdcs = next;
         if (id === 'entrega') filterEntregas = next;
+        if (id === 'cliente') filterClientes = next;
+        if (id === 'camion') filterCamiones = next;
         lastSig = '';
         renderMount(share, data);
       });
@@ -648,7 +718,8 @@
 
   function renderTableRows(pedidos) {
     if (!pedidos.length) {
-      var vacio = (filterFechas || filterEstados || filterJaulas || filterIdcs || filterEntregas)
+      var vacio = (filterFechas || filterEstados || filterJaulas || filterIdcs || filterEntregas ||
+        filterClientes || filterCamiones)
         ? 'Sin IDC con ese filtro.'
         : 'Sin IDC registrados todavía.';
       return '<tr><td colspan="8" class="desp-lista-present-empty">' + vacio + '</td></tr>';
@@ -892,7 +963,11 @@
       '<div class="desp-lista-filter-fecha">' + filters.fecha + '</div>' +
       '<div class="desp-lista-filter-entrega">' + filters.entrega + '</div>' +
       '</div>' +
+      '<div class="desp-lista-filter-pair desp-lista-filter-trio">' +
       '<div class="desp-lista-filter-estado">' + filters.estado + '</div>' +
+      '<div class="desp-lista-filter-cliente">' + filters.cliente + '</div>' +
+      '<div class="desp-lista-filter-camion">' + filters.camion + '</div>' +
+      '</div>' +
       '<div class="desp-lista-filter-pair">' +
       '<div class="desp-lista-filter-jaula">' + filters.jaula + '</div>' +
       '<div class="desp-lista-filter-idc">' + filters.idc + '</div>' +
@@ -912,6 +987,8 @@
       '::j=' + (filterJaulas ? filterJaulas.join(',') : 'all') +
       '::i=' + (filterIdcs ? filterIdcs.join(',') : 'all') +
       '::n=' + (filterEntregas ? filterEntregas.join(',') : 'all') +
+      '::c=' + (filterClientes ? filterClientes.join(',') : 'all') +
+      '::t=' + (filterCamiones ? filterCamiones.join(',') : 'all') +
       '::hoy=' + todayKeyDespacho() +
       '::age=' + String(Math.floor(Date.now() / 3600000));
   }
@@ -945,6 +1022,8 @@
       '::j=' + (filterJaulas ? filterJaulas.join(',') : 'all') +
       '::i=' + (filterIdcs ? filterIdcs.join(',') : 'all') +
       '::n=' + (filterEntregas ? filterEntregas.join(',') : 'all') +
+      '::c=' + (filterClientes ? filterClientes.join(',') : 'all') +
+      '::t=' + (filterCamiones ? filterCamiones.join(',') : 'all') +
       '::hoy=' + todayKeyDespacho() +
       '::age=' + String(Math.floor(Date.now() / 3600000));
     if (sig === lastSig) return;

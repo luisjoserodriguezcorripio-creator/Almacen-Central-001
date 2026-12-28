@@ -108,6 +108,7 @@
       jaula: snap.jaula || (prepDraft && prepDraft.jaula) || '',
       cliente: snap.cliente || (prepDraft && prepDraft.cliente) || '',
       fechaEntrega: snap.fechaEntrega || (prepDraft && prepDraft.fechaEntrega) || '',
+      tipoCamion: snap.tipoCamion,
       validadorAsignado: snap.validadorAsignado || (prepDraft && prepDraft.validadorAsignado) || '',
       estado: snap.estado || (prepDraft && prepDraft.estado) || ''
     };
@@ -616,6 +617,24 @@
     return raw;
   }
 
+  function tipoCamionDe(p) {
+    return DS && DS.normalizeTipoCamion ? DS.normalizeTipoCamion(p && p.tipoCamion) : '';
+  }
+
+  function opcionesTipoCamion(selected, vacio) {
+    return '<option value="">' + esc(vacio) + '</option>' +
+      ((DS && DS.TIPOS_CAMION) || []).map(function (t) {
+        return '<option value="' + esc(t) + '"' + (t === selected ? ' selected' : '') + '>' + esc(t) + '</option>';
+      }).join('');
+  }
+
+  /** Lista para poner o cambiar el tipo en un IDC ya registrado. */
+  function renderTipoCamionSelect(p) {
+    return '<select class="desp-tipo-camion-select" data-pedido-id="' + esc(p.id) + '" ' +
+      'aria-label="Tipo de camión para ' + esc(formatIdc(p.idc)) + '">' +
+      opcionesTipoCamion(tipoCamionDe(p), '-') + '</select>';
+  }
+
   function fmtValidador(p) {
     var n = p && p.validadorAsignado ? String(p.validadorAsignado).trim() : '';
     if (!n) return '—';
@@ -838,6 +857,8 @@
       '<input type="text" id="despCliente" name="cliente" placeholder="Nombre del cliente" autocomplete="off" autocorrect="off" spellcheck="false"></label>' +
       '<label class="desp-field"><span>Fecha de entrega</span>' +
       '<input type="text" id="despFechaEntrega" name="fechaEntrega" placeholder="08-Dic-26" maxlength="11" autocomplete="off" spellcheck="false"></label>' +
+      '<label class="desp-field"><span>Tipo de camión</span>' +
+      '<select id="despTipoCamion" name="tipoCamion">' + opcionesTipoCamion('', 'Seleccione tipo…') + '</select></label>' +
       renderValidadorAsignadoField('') +
       renderPrepEstadoField('prepEstado') +
       '</div>' +
@@ -866,7 +887,7 @@
       '<div class="desp-table-wrap">' +
       '<table class="desp-table desp-table--registro-envios">' +
       '<thead><tr>' +
-      '<th>IDC</th><th>Cliente</th><th>Jaula</th><th>Fecha de entrega</th><th>Operador</th><th>Validador</th><th>Estado validador</th><th>Vista</th><th>Registro</th><th></th>' +
+      '<th>IDC</th><th>Cliente</th><th>Jaula</th><th>Fecha de entrega</th><th>Tipo de camión</th><th>Operador</th><th>Validador</th><th>Estado validador</th><th>Vista</th><th>Registro</th><th></th>' +
       '</tr></thead><tbody>' +
       (pedidos.length ? pedidos.map(function (p) {
         var activo = p.visibleValidador !== false;
@@ -880,6 +901,7 @@
           '<td class="desp-cliente">' + esc(fmtCliente(p)) + '</td>' +
           '<td>' + esc(pasillo || '—') + '</td>' +
           '<td class="desp-fecha-entrega">' + esc(fmtFechaEntrega(p)) + '</td>' +
+          '<td>' + renderTipoCamionSelect(p) + '</td>' +
           '<td>' + estadoBadge(opEstado) + '</td>' +
           '<td class="desp-validador-asignado">' + esc(fmtValidador(p)) + '</td>' +
           '<td>' + estadoBadge(p.estado) + '</td>' +
@@ -888,7 +910,7 @@
           '<td><button type="button" class="btn btn-ghost desp-btn-hist" data-pedido-id="' + esc(p.id) + '">Historial</button></td>' +
           '</tr>';
       }).join('') :
-        '<tr><td colspan="10" class="desp-empty-row">Aún no hay IDC enviados al validador.</td></tr>') +
+        '<tr><td colspan="11" class="desp-empty-row">Aún no hay IDC enviados al validador.</td></tr>') +
       '</tbody></table></div></section>';
   }
 
@@ -1135,6 +1157,7 @@
       jaula: pasilloValueFromField(jaula),
       cliente: cliente ? cliente.value : '',
       fechaEntrega: entrega ? String(entrega.value || '').trim() : '',
+      tipoCamion: (host.querySelector('#despTipoCamion') || {}).value || '',
       validadorAsignado: validador ? String(validador.value || '').trim() : '',
       estado: prepEstadoValue(host, 'prepEstado')
     };
@@ -1152,6 +1175,8 @@
     if (idc) idc.value = snap.idc || '';
     if (cliente) cliente.value = snap.cliente || '';
     if (entrega) entrega.value = snap.fechaEntrega || '';
+    var camion = host.querySelector('#despTipoCamion');
+    if (camion) camion.value = snap.tipoCamion || '';
     if (validador) validador.value = snap.validadorAsignado || '';
     if (jaula) jaula.value = snap.jaula || '';
     if (snap.estado) {
@@ -1270,6 +1295,7 @@
       jaula: pasilloValueFromField(pasilloEl),
       cliente: clienteEl ? clienteEl.value : '',
       fechaEntrega: entregaEl ? String(entregaEl.value || '').trim() : '',
+      tipoCamion: (host.querySelector('#despTipoCamion') || {}).value || '',
       validadorAsignado: validadorEl ? String(validadorEl.value || '').trim() : '',
       estado: prepEstadoValue(host, 'prepEstado')
     };
@@ -1336,7 +1362,8 @@
           return '<li><strong class="desp-idc">' + esc(formatIdc(p.idc)) + '</strong> ' +
             '<span class="desp-cliente-inline">' + esc(fmtCliente(p)) + '</span> ' +
             estadoBadge(p.estado) + '<br><small class="desp-muted">' +
-            esc(fmtValidador(p)) + ' · ' + esc(fmtDt(p.createdAt || p.updatedAt)) + '</small></li>';
+            esc(fmtValidador(p)) + ' · ' + esc(fmtDt(p.createdAt || p.updatedAt)) + '</small>' +
+            '<label class="desp-jaula-camion"><span>Tipo de camión</span>' + renderTipoCamionSelect(p) + '</label></li>';
         }).join('') + '</ul></article>';
     }).join('') + '</div>';
   }
@@ -1480,6 +1507,7 @@
       '<div class="desp-val-board-id">' +
       '<strong class="desp-idc">' + esc(formatIdc(p.idc)) + '</strong>' +
       '<div class="desp-val-board-meta">' + esc(fmtCliente(p)) + ' <span>·</span> Jaula ' + esc(p.jaula || '—') + '</div>' +
+      '<div class="desp-val-board-meta"><span>Tipo de camión:</span> ' + esc(tipoCamionDe(p) || '-') + '</div>' +
       '<div class="desp-val-board-by">' + esc(datosBy) + '</div>' +
       (canValidate
         ? '<button type="button" class="btn btn-ghost desp-btn-edit-datos" data-pedido-id="' + esc(p.id) + '">Cambiar datos</button>'
@@ -1518,6 +1546,7 @@
       '<h4>Pedido ' + esc(formatIdc(pedido.idc)) + ' · Cliente ' + esc(fmtCliente(pedido)) +
       ' · Jaula ' + esc(pedido.archivadoPasillo != null ? pedido.archivadoPasillo : pedido.jaula) +
       ' · Entrega ' + esc(fmtFechaEntrega(pedido)) +
+      ' · Tipo de camión ' + esc(tipoCamionDe(pedido) || '-') +
       ' · Camiones ' + esc(String(totalCamionesPedido(pedido))) + '</h4>' +
       '<p>Estado actual: ' + estadoBadge(pedido.estado) + ' · Carga: ' +
       esc(DS.formatCargasEquipoResumen ? DS.formatCargasEquipoResumen(pedido, { fullName: true, withTotal: true }) : '—') + '</p></header>' +
@@ -1725,12 +1754,14 @@
 
     function abrirDatos(pedido) {
       body.innerHTML =
-        '<h4 id="despEditTitle">Cambiar IDC, cliente y jaula</h4>' +
+        '<h4 id="despEditTitle">Cambiar IDC, cliente, jaula y tipo de camión</h4>' +
         '<p class="desp-edit-sub">' + esc(formatIdc(pedido.idc)) + ' · ' + esc(fmtCliente(pedido)) + ' · Jaula ' + esc(pedido.jaula || '—') + '</p>' +
         '<form id="despEditDatosForm" class="desp-edit-form" autocomplete="off">' +
         '<label class="desp-field"><span>IDC</span><input type="text" id="despEditIdc" value="' + esc(formatIdc(pedido.idc)) + '"></label>' +
         '<label class="desp-field"><span>Cliente</span><input type="text" id="despEditCliente" value="' + esc(pedido.cliente || '') + '"></label>' +
         '<label class="desp-field"><span>Jaula</span><input type="text" id="despEditJaula" value="' + esc(pedido.jaula || '') + '"></label>' +
+        '<label class="desp-field"><span>Tipo de camión</span><select id="despEditCamion" class="desp-estado-select">' +
+        opcionesTipoCamion(tipoCamionDe(pedido), 'Sin tipo') + '</select></label>' +
         '<p class="desp-edit-user">Usuario en sesión: <strong>' + esc(userName || '—') + '</strong></p>' +
         '<p class="desp-edit-error" id="despEditError"></p>' +
         '<div class="desp-edit-actions">' +
@@ -1748,7 +1779,8 @@
           var res = DS.actualizarDatosPedido(pedido.id, {
             idc: (body.querySelector('#despEditIdc') || {}).value,
             cliente: (body.querySelector('#despEditCliente') || {}).value,
-            jaula: (body.querySelector('#despEditJaula') || {}).value
+            jaula: (body.querySelector('#despEditJaula') || {}).value,
+            tipoCamion: (body.querySelector('#despEditCamion') || {}).value
           }, userName);
           if (!res.ok) {
             var err = body.querySelector('#despEditError');
@@ -1874,7 +1906,7 @@
         btnUpdate.addEventListener('click', function () {
           rememberPrepDraft(host);
           var vals = getPrepFormValues(host);
-          var res = DS.registrarPedido(vals.idc, vals.jaula, vals.estado, userName, vals.cliente, vals.validadorAsignado, vals.fechaEntrega);
+          var res = DS.registrarPedido(vals.idc, vals.jaula, vals.estado, userName, vals.cliente, vals.validadorAsignado, vals.fechaEntrega, vals.tipoCamion);
           if (!res.ok) {
             toast(res.error, 'warn');
             return;
@@ -2097,6 +2129,21 @@
         rerenderFilters();
       });
     }
+
+    host.querySelectorAll('.desp-tipo-camion-select').forEach(function (sel) {
+      sel.addEventListener('change', function () {
+        var res = DS.actualizarTipoCamion(sel.getAttribute('data-pedido-id'), sel.value, userName, 'preparador');
+        if (!res.ok) {
+          toast(res.error, 'warn');
+          return;
+        }
+        if (!res.unchanged) {
+          toast(formatIdc(res.pedido.idc) + ' · Tipo de camión: ' + (res.pedido.tipoCamion || 'sin tipo'), 'success');
+        }
+        rememberPrepDraft(host);
+        render(host, res.data, opts);
+      });
+    });
 
     host.querySelectorAll('.desp-validador-asignado-select').forEach(function (sel) {
       sel.addEventListener('change', function () {

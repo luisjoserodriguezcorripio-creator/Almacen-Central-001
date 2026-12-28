@@ -2561,8 +2561,32 @@ body.desp-controller-mode .desp-live-present-lista {
 }
 
 .desp-panel--registro .desp-form-grid {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: end;
+}
+
+.desp-tipo-camion-select {
+  min-height: 32px;
+  min-width: 4.2rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.desp-jaula-camion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--muted);
 }
 
 .desp-panel--registro .desp-form-grid .desp-field input[type="text"],

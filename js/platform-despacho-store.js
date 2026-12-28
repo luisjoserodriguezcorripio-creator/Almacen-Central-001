@@ -432,6 +432,7 @@
       createdBy: p.createdBy || '—',
       validadorAsignado: formatNombreValidador(p.validadorAsignado),
       fechaEntrega: formatFechaEntrega(p.fechaEntrega),
+      tipoCamion: normalizeTipoCamion(p.tipoCamion),
       cargasEquipo: [],
       cantidadCamiones: 0,
       validadoresTrabajo: [],
@@ -800,7 +801,50 @@
     return (dia < 10 ? '0' : '') + dia + '-' + MESES_ENTREGA[mes] + '-' + anio;
   }
 
-  function registrarPedido(idc, jaula, estado, usuario, cliente, validadorAsignado, fechaEntrega) {
+  var TIPOS_CAMION = ['T1', 'T2', 'T4'];
+
+  function normalizeTipoCamion(raw) {
+    var v = String(raw || '').trim().toUpperCase();
+    return TIPOS_CAMION.indexOf(v) >= 0 ? v : '';
+  }
+
+  /** Cambia el tipo de camión y lo deja en el historial. Devuelve false si ya estaba igual. */
+  function aplicarTipoCamion(pedido, tipo, usuario, panel, ts) {
+    var prev = normalizeTipoCamion(pedido.tipoCamion);
+    if (prev === tipo) return false;
+    pedido.tipoCamion = tipo;
+    pedido.updatedAt = ts;
+    pedido.updatedBy = usuario || '—';
+    pushHistorial(pedido, {
+      at: ts,
+      usuario: usuario || '—',
+      panel: panel,
+      desde: null,
+      hacia: null,
+      nota: 'Tipo de camión: ' + (prev || '-') + ' → ' + (tipo || '-')
+    });
+    return true;
+  }
+
+  /** Sirve para cualquier IDC ya registrado, activo o retirado. */
+  function actualizarTipoCamion(pedidoId, tipoCamion, usuario, panel) {
+    var tipo = normalizeTipoCamion(tipoCamion);
+    if (String(tipoCamion || '').trim() && !tipo) {
+      return { ok: false, error: 'Seleccione T1, T2 o T4.' };
+    }
+    var data = load();
+    var idx = (data.pedidos || []).findIndex(function (p) { return p.id === pedidoId; });
+    if (idx < 0) return { ok: false, error: 'Pedido no encontrado.' };
+    var pedido = data.pedidos[idx];
+    if (!aplicarTipoCamion(pedido, tipo, usuario, panel || 'preparador', nowIso())) {
+      return { ok: true, data: data, pedido: pedido, unchanged: true };
+    }
+    save(data, { estadoPush: true });
+    return { ok: true, data: data, pedido: pedido };
+  }
+
+  function registrarPedido(idc, jaula, estado, usuario, cliente, validadorAsignado, fechaEntrega, tipoCamion) {
+    tipoCamion = normalizeTipoCamion(tipoCamion);
     idc = formatIdc(idc);
     jaula = String(jaula || '').trim();
     cliente = String(cliente || '').trim();
@@ -836,6 +880,7 @@
       existing.validadorAsignado = validadorAsignado;
       existing.fechaEntrega = fechaEntrega;
       existing.visibleValidador = true;
+      if (tipoCamion) aplicarTipoCamion(existing, tipoCamion, usuario, 'preparador', ts);
       promoverASeguimientoValidador(existing, estado, usuario, ts);
       if (wasArchived) {
         existing.historial[0].nota = 'Reactivado · ' + existing.historial[0].nota;
@@ -851,6 +896,7 @@
       cliente: cliente,
       validadorAsignado: validadorAsignado,
       fechaEntrega: fechaEntrega,
+      tipoCamion: tipoCamion,
       cargasEquipo: [],
       cantidadCamiones: 0,
       validadoresTrabajo: [],
@@ -875,7 +921,8 @@
       desde: null,
       hacia: 'pendiente_carga',
       nota: 'Registro operador (' + opLabel + ') → validador ' + validadorAsignado +
-        (fechaEntrega ? ' · entrega ' + fechaEntrega : '')
+        (fechaEntrega ? ' · entrega ' + fechaEntrega : '') +
+        (tipoCamion ? ' · camión ' + tipoCamion : '')
     });
     data.pedidos.unshift(pedido);
     save(data);
@@ -1034,14 +1081,18 @@
     var prevIdc = formatIdc(pedido.idc);
     var prevJaula = String(pedido.jaula || '').trim();
     var prevCliente = String(pedido.cliente || '').trim();
+    var ts = nowIso();
+    var cambioCamion = datos.tipoCamion != null &&
+      aplicarTipoCamion(pedido, normalizeTipoCamion(datos.tipoCamion), usuario, 'validador', ts);
     if (prevIdc === idc && prevJaula === jaula && prevCliente === cliente) {
-      return { ok: true, data: data, pedido: pedido, unchanged: true };
+      if (!cambioCamion) return { ok: true, data: data, pedido: pedido, unchanged: true };
+      save(data, { estadoPush: true });
+      return { ok: true, data: data, pedido: pedido };
     }
     var partes = [];
     if (prevIdc !== idc) partes.push('IDC ' + (prevIdc || '—') + ' → ' + idc);
     if (prevCliente !== cliente) partes.push('Cliente ' + (prevCliente || '—') + ' → ' + (cliente || '—'));
     if (prevJaula !== jaula) partes.push('Jaula ' + (prevJaula || '—') + ' → ' + jaula);
-    var ts = nowIso();
     pedido.idc = idc;
     pedido.jaula = jaula;
     pedido.cliente = cliente;
@@ -2025,6 +2076,9 @@
     asignarValidador: asignarValidador,
     actualizarFechaEntrega: actualizarFechaEntrega,
     actualizarDatosPedido: actualizarDatosPedido,
+    TIPOS_CAMION: TIPOS_CAMION,
+    normalizeTipoCamion: normalizeTipoCamion,
+    actualizarTipoCamion: actualizarTipoCamion,
     actualizarCantidadCamiones: actualizarCantidadCamiones,
     actualizarCamionesValidador: actualizarCamionesValidador,
     agregarValidadorTrabajo: agregarValidadorTrabajo,

@@ -450,6 +450,10 @@
     return String(h && h.nota || '').indexOf('Datos actualizados:') === 0;
   }
 
+  function notaTipoCamion(h) {
+    return String(h && h.nota || '').indexOf('Tipo de camión:') === 0;
+  }
+
   function mergePedidoPair(a, b) {
     if (!a) return b;
     if (!b) return a;
@@ -486,6 +490,14 @@
       out.idc = datSrc.idc;
       out.cliente = datSrc.cliente;
       out.jaula = datSrc.jaula;
+    }
+    var aCam = historialLatestAt(a, notaTipoCamion);
+    var bCam = historialLatestAt(b, notaTipoCamion);
+    if (aCam !== bCam) {
+      out.tipoCamion = (bCam > aCam ? b : a).tipoCamion || '';
+    } else if (!out.tipoCamion) {
+      // Un equipo con la versión anterior abierta no conoce este dato: no dejar que lo borre
+      out.tipoCamion = newer.tipoCamion || older.tipoCamion || '';
     }
     return out;
   }
@@ -593,7 +605,7 @@
     }).sort().join('+');
     var histN = asPedidoList(p.historial).length;
     return String(p.id) + ':' + String(p.estado) + '@' + String(p.updatedAt || '') +
-      '~' + String(p.validadorAsignado || '') + '~' + String(p.fechaEntrega || '') + '~' + cargas +
+      '~' + String(p.validadorAsignado || '') + '~' + String(p.fechaEntrega || '') + '~' + String(p.tipoCamion || '') + '~' + cargas +
       '~' + String(p.idc || '') + '~' + String(p.jaula || '') + '~' + String(p.cliente || '') +
       '~h' + histN;
   }

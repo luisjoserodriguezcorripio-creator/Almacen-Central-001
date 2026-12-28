@@ -1416,6 +1416,24 @@
       menu.hidden = false;
       menu.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 262)) + "px";
       menu.style.top = Math.min(rect.bottom + 4, window.innerHeight - 80) + "px";
+      var busca = menu.querySelector("input[data-buscar]");
+      if (busca) busca.focus();
+    }
+    function aplicarBusquedaAdmin(input) {
+      if (!adminFiltroAbierto || !input) return;
+      var q = String(input.value || "").trim().toLowerCase();
+      var base = filtrarAdmin(load());
+      var opts = opcionesColumna(adminFiltroAbierto, base);
+      if (!q) {
+        adminColFiltros[adminFiltroAbierto] = null;
+      } else {
+        var visibles = opts.filter(function (v) { return v.toLowerCase().indexOf(q) >= 0; });
+        if (!visibles.length) return;
+        adminColFiltros[adminFiltroAbierto] = visibles.length === opts.length ? null : visibles;
+      }
+      document.getElementById("adminFiltroMenu").hidden = true;
+      adminFiltroAbierto = "";
+      renderAdmin();
     }
     function renderAdmin() {
       var todos = load();
@@ -1861,10 +1879,25 @@
         return;
       }
       var keep = adminFiltroAbierto;
+      var busca = document.querySelector("#adminFiltroMenu input[data-buscar]");
+      var q = busca ? busca.value : "";
       renderAdmin();
       adminFiltroAbierto = "";
       var btn = document.querySelector('#adminHeads [data-col="' + keep + '"]');
-      if (btn) abrirFiltroAdmin(btn, filtrarAdmin(load()));
+      if (btn) {
+        abrirFiltroAdmin(btn, filtrarAdmin(load()));
+        var otra = document.querySelector("#adminFiltroMenu input[data-buscar]");
+        if (otra && q) {
+          otra.value = q;
+          otra.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      }
+    });
+    document.getElementById("adminFiltroMenu").addEventListener("keydown", function (ev) {
+      if (ev.key !== "Enter" || ev.isComposing) return;
+      if (!ev.target.getAttribute("data-buscar")) return;
+      ev.preventDefault();
+      aplicarBusquedaAdmin(ev.target);
     });
     document.addEventListener("click", function (ev) {
       if (ev.target.closest("#adminFiltroMenu") || ev.target.closest("#adminHeads [data-col]")) return;

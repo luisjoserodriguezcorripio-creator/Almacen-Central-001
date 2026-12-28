@@ -116,6 +116,49 @@
     .status-btn.is-on.wait { background: #fff7ed; color: #9a3412; border-color: #fdba74; }
     .status-btn.is-on.ok { background: #ecfdf5; color: #047857; border-color: #6ee7b7; }
     .status-btn.del { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    #view-admin th, #view-admin td { text-align: left; padding: 0.5rem 0.45rem; vertical-align: middle; }
+    #view-admin td.aging, #view-admin th.aging { text-align: center; width: 3.3rem; padding-left: 0.2rem; padding-right: 0.2rem; }
+    #view-admin th.area, #view-admin td.area { width: 4.6rem; padding-left: 0.3rem; padding-right: 0.3rem; text-align: center; }
+    #view-admin th.pasillo, #view-admin td.pasillo { width: 3.6rem; padding-left: 0.2rem; padding-right: 0.2rem; text-align: center; }
+    #view-admin th.cant, #view-admin td.cant { width: 3.8rem; padding-left: 0.2rem; padding-right: 0.2rem; text-align: center; }
+    #view-admin th.ubic, #view-admin td.ubic, #view-admin th.motivo, #view-admin td.motivo, #view-admin th.coment, #view-admin td.coment { text-align: center; }
+    #view-admin .row-actions { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 0.22rem; align-items: stretch; width: 6.3rem; }
+    #view-admin .row-actions .status-btn { width: 100%; padding: 0.28rem 0.4rem; }
+    #view-admin td.seg, #view-admin th.seg { width: 7.1rem; }
+    #view-admin th.nueva, #view-admin td.nueva { width: 9.2rem; min-width: 8.4rem; }
+    #view-admin .nota-seg {
+      display: block; width: 100%; min-height: 5.4rem; border: 1px solid #cbd5e1; border-radius: 8px;
+      padding: 0.35rem 0.45rem; font-size: 0.86rem; background: #fff; color: var(--ink); resize: vertical;
+    }
+    #view-admin .nota-seg:focus { outline: 2px solid #99f6e4; border-color: var(--teal); }
+    #view-admin .filtro-btn {
+      display: inline-flex; align-items: center; gap: 0.25rem; max-width: 100%;
+      border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; padding: 0;
+      text-align: left; justify-content: flex-start;
+    }
+    #view-admin .filtro-btn.is-on { color: #0f766e; }
+    #view-admin .filtro-btn i { font-style: normal; font-size: 0.68rem; }
+    #view-admin th.area .filtro-btn, #view-admin th.pasillo .filtro-btn, #view-admin th.cant .filtro-btn, #view-admin th.aging .filtro-btn,
+    #view-admin th.ubic .filtro-btn, #view-admin th.motivo .filtro-btn, #view-admin th.coment .filtro-btn {
+      white-space: normal; line-height: 1.15; justify-content: center; text-align: center; width: 100%;
+    }
+    #adminFiltroMenu {
+      position: fixed; z-index: 40; width: 250px; max-height: 300px; overflow: auto;
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 12px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16); padding: 0.5rem;
+    }
+    #adminFiltroMenu[hidden] { display: none; }
+    #adminFiltroMenu input[type="search"] {
+      width: 100%; height: 36px; border: 1px solid #cbd5e1; border-radius: 8px;
+      padding: 0 0.55rem; margin-bottom: 0.4rem; font-size: 0.86rem;
+    }
+    #adminFiltroMenu label {
+      display: flex; gap: 0.45rem; align-items: flex-start; padding: 0.32rem 0.2rem;
+      font-size: 0.84rem; font-weight: 600; color: var(--ink); cursor: pointer;
+      text-transform: none; letter-spacing: 0;
+    }
+    #adminFiltroMenu label[hidden] { display: none; }
     td.edit-cell { cursor: pointer; }
     td.edit-cell:hover { background: #f0fdfa; box-shadow: inset 0 0 0 1px #14b8a6; }
     td.edit-cell.is-editing { cursor: default; background: #fff; }
@@ -453,16 +496,15 @@
       <div class="card" style="padding:0;overflow:auto">
         <table>
           <thead>
-            <tr>
-              <th>Fecha y hora</th><th class="aging">Aging</th><th>Área</th><th class="num">Nº Pasillo</th><th>Ubicación</th><th>Código</th>
-              <th>Descripción</th><th class="num">Cantidad</th><th>Motivo</th><th>Comentario</th><th>Dueño del pasillo</th><th>Seguimiento</th>
-            </tr>
+            <tr id="adminHeads"></tr>
           </thead>
           <tbody id="adminRows"></tbody>
         </table>
       </div>
     </div>
   </section>
+
+  <div id="adminFiltroMenu" hidden></div>
 
   <div class="modal" id="modal" hidden>
     <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="modalTitulo" aria-describedby="modalTexto">
@@ -600,7 +642,7 @@
     }
     function firmaDe(doc) {
       return ((doc && doc.items) || []).map(function (r) {
-        return r.id + "|" + (r.estado || "") + "|" + (r.updatedAt || r.at || "");
+        return r.id + "|" + (r.estado || "") + "|" + (r.notaSeguimiento || "") + "|" + (r.updatedAt || r.at || "");
       }).sort().join("~");
     }
     var sinConfirmar = false;   // hay cambios locales que la nube aún no confirma
@@ -653,7 +695,9 @@
       firmaNube = sig;
       save(m.items);
       if (document.getElementById("view-admin").classList.contains("is-on") &&
-          !document.querySelector("#adminRows td.is-editing")) renderAdmin();
+          !document.querySelector("#adminRows td.is-editing") &&
+          !(document.activeElement && document.activeElement.classList.contains("nota-seg")) &&
+          document.getElementById("adminFiltroMenu").hidden) renderAdmin();
       if (document.getElementById("view-tv").classList.contains("is-on")) renderTv();
     }
     function empujar(doc) {
@@ -1297,31 +1341,110 @@
         return true;
       });
     }
+    var ADMIN_COLS = [
+      { id: "fecha", label: "Fecha y hora" },
+      { id: "aging", label: "Aging", cls: "aging" },
+      { id: "area", label: "Área", cls: "area" },
+      { id: "pasillo", label: "Nº Pasillo", cls: "pasillo num" },
+      { id: "ubicacion", label: "Ubicación", cls: "ubic" },
+      { id: "codigo", label: "Código" },
+      { id: "descripcion", label: "Descripción" },
+      { id: "cantidad", label: "Cantidad", cls: "cant num" },
+      { id: "motivo", label: "Motivo", cls: "motivo" },
+      { id: "comentario", label: "Comentario", cls: "coment" },
+      { id: "dueno", label: "Dueño del pasillo" },
+      { id: "seguimiento", label: "Seguimiento", cls: "seg" },
+      { id: "nota", label: "Comentarios", cls: "nueva" }
+    ];
+    var adminColFiltros = {};
+    var adminFiltroAbierto = "";
+    function fechaHoraPlano(iso) {
+      var p = partesSD(iso);
+      if (!p) return "—";
+      return p.day + "-" + MESES[Number(p.month) - 1] + "-" + String(p.year).slice(-2) + " " + p.hour + ":" + p.minute;
+    }
+    function valorAdmin(r, id) {
+      if (id === "fecha") return fechaHoraPlano(r.at);
+      if (id === "aging") return agingDias(r.at);
+      if (id === "seguimiento") return r.estado === "corregida" ? "Corregida" : "Pendiente";
+      if (id === "nota") return String(r.notaSeguimiento || "").trim();
+      if (id === "pasillo") return r.pasillo || "-";
+      if (id === "cantidad") return r.cantidad == null ? "" : String(r.cantidad);
+      var v = r[id];
+      return v == null || v === "" ? (id === "area" || id === "ubicacion" || id === "codigo" || id === "motivo" ? "—" : "") : String(v);
+    }
+    function pasaColumnas(r) {
+      return ADMIN_COLS.every(function (c) {
+        var sel = adminColFiltros[c.id];
+        if (!sel) return true;
+        return sel.indexOf(valorAdmin(r, c.id)) >= 0;
+      });
+    }
+    function claseCabeza(c) {
+      var on = adminColFiltros[c.id] ? " is-on" : "";
+      return '<th class="' + (c.cls || "") + '"><button type="button" class="filtro-btn' + on + '" data-col="' + c.id + '">' +
+        esc(c.label) + " <i>" + (adminColFiltros[c.id] ? "●" : "▾") + "</i></button></th>";
+    }
+    function opcionesColumna(id, base) {
+      var seen = {};
+      base.forEach(function (r) {
+        var v = valorAdmin(r, id);
+        if (v === "") return;
+        seen[v] = true;
+      });
+      return Object.keys(seen).sort(function (a, b) { return a.localeCompare(b, "es", { numeric: true }); });
+    }
+    function abrirFiltroAdmin(btn, base) {
+      var id = btn.getAttribute("data-col");
+      var menu = document.getElementById("adminFiltroMenu");
+      if (adminFiltroAbierto === id) { menu.hidden = true; adminFiltroAbierto = ""; return; }
+      adminFiltroAbierto = id;
+      var sel = adminColFiltros[id];
+      var opts = opcionesColumna(id, base);
+      menu.innerHTML = '<input type="search" placeholder="Buscar" data-buscar="1">' +
+        '<label><input type="checkbox" data-todos="1"' + (!sel ? " checked" : "") + "> Todos</label>" +
+        opts.map(function (v) {
+          var checked = !sel || sel.indexOf(v) >= 0;
+          return '<label data-opcion="' + esc(v) + '"><input type="checkbox" data-val="' + esc(v) + '"' + (checked ? " checked" : "") + "> " + esc(v) + "</label>";
+        }).join("");
+      var rect = btn.getBoundingClientRect();
+      menu.hidden = false;
+      menu.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 262)) + "px";
+      menu.style.top = Math.min(rect.bottom + 4, window.innerHeight - 80) + "px";
+    }
     function renderAdmin() {
       var todos = load();
       llenarFiltros(todos);
-      var list = filtrarAdmin(todos);
+      var base = filtrarAdmin(todos);
+      var list = base.filter(pasaColumnas);
       var proceso = list.filter(function (r) { return r.estado === "proceso"; }).length;
       var corregidas = list.filter(function (r) { return r.estado === "corregida"; }).length;
       document.getElementById("adminKpis").innerHTML =
         '<article class="kpi"><b>' + list.length + "</b><span>Registros</span></article>" +
         '<article class="kpi"><b>' + proceso + "</b><span>Pendientes</span></article>" +
         '<article class="kpi"><b>' + corregidas + "</b><span>Corregidas</span></article>";
+      document.getElementById("adminHeads").innerHTML = ADMIN_COLS.map(claseCabeza).join("");
       document.getElementById("adminRows").innerHTML = list.length ? list.map(function (r) {
         function celda(campo, html, extra) {
           return '<td class="edit-cell' + (extra || "") + '" data-edit="' + campo + '" data-id="' + esc(r.id) + '" title="Clic para corregir">' + html + "</td>";
         }
         return '<tr><td class="fecha">' + fechaHora(r.at) + '</td><td class="aging' + agingClase(r.at) + '">' + agingDias(r.at) + "</td>" +
-          celda("area", esc(r.area || "—")) + celda("pasillo", esc(r.pasillo || "-"), " num") + celda("ubicacion", esc(r.ubicacion || "—")) + celda("codigo", esc(r.codigo || "—"), " cod") +
-          celda("descripcion", esc(r.descripcion || "")) + celda("cantidad", esc(r.cantidad), " num") +
-          celda("motivo", esc(r.motivo || "—")) +
-          celda("comentario", esc(r.comentario || "")) + celda("dueno", esc(r.dueno || "")) +
-          '<td><div class="row-actions">' +
+          celda("area", esc(r.area || "—"), " area") + celda("pasillo", esc(r.pasillo || "-"), " pasillo num") + celda("ubicacion", esc(r.ubicacion || "—"), " ubic") + celda("codigo", esc(r.codigo || "—"), " cod") +
+          celda("descripcion", esc(r.descripcion || "")) + celda("cantidad", esc(r.cantidad), " cant num") +
+          celda("motivo", esc(r.motivo || "—"), " motivo") +
+          celda("comentario", esc(r.comentario || ""), " coment") + celda("dueno", esc(r.dueno || "")) +
+          '<td class="seg"><div class="row-actions">' +
           '<button type="button" class="status-btn wait' + (r.estado === "proceso" ? " is-on" : "") + '" data-id="' + esc(r.id) + '" data-estado="proceso">Pendiente</button>' +
           '<button type="button" class="status-btn ok' + (r.estado === "corregida" ? " is-on" : "") + '" data-id="' + esc(r.id) + '" data-estado="corregida">Corregida</button>' +
           '<button type="button" class="status-btn del" data-del="' + esc(r.id) + '">Eliminar</button>' +
-          "</div></td></tr>";
-      }).join("") : '<tr><td colspan="12">Sin registros con ese filtro.</td></tr>';
+          '</div></td><td class="nueva"><textarea class="nota-seg" data-nota="' + esc(r.id) + '" maxlength="400">' + esc(r.notaSeguimiento || "") + "</textarea></td></tr>";
+      }).join("") : '<tr><td colspan="13">Sin registros con ese filtro.</td></tr>';
+      document.getElementById("adminHeads").onclick = function (ev) {
+        var btn = ev.target.closest("[data-col]");
+        if (!btn) return;
+        ev.stopPropagation();
+        abrirFiltroAdmin(btn, base);
+      };
     }
     ["adminMes", "adminAnio", "adminArea", "adminEstado", "adminDesde", "adminHasta", "adminDueno"].forEach(function (id) {
       document.getElementById(id).addEventListener("change", renderAdmin);
@@ -1632,7 +1755,14 @@
     }
     function cerrarEditor(cell, r) {
       var campo = cell.getAttribute("data-edit");
-      cell.className = "edit-cell" + (campo === "codigo" ? " cod" : "") + (campo === "cantidad" ? " num" : "");
+      cell.className = "edit-cell" +
+        (campo === "codigo" ? " cod" : "") +
+        (campo === "cantidad" ? " cant num" : "") +
+        (campo === "area" ? " area" : "") +
+        (campo === "pasillo" ? " pasillo num" : "") +
+        (campo === "ubicacion" ? " ubic" : "") +
+        (campo === "motivo" ? " motivo" : "") +
+        (campo === "comentario" ? " coment" : "");
       cell.textContent = textoCelda(r, campo);
       cell.removeAttribute("data-guardando");
     }
@@ -1704,6 +1834,55 @@
         if (ev.key === "Enter" && control.tagName !== "TEXTAREA") { ev.preventDefault(); control.blur(); }
       });
     }
+    document.getElementById("adminFiltroMenu").addEventListener("input", function (ev) {
+      if (ev.target.getAttribute("data-buscar")) {
+        var q = ev.target.value.toLowerCase();
+        document.querySelectorAll("#adminFiltroMenu [data-opcion]").forEach(function (lab) {
+          lab.hidden = lab.getAttribute("data-opcion").toLowerCase().indexOf(q) < 0;
+        });
+        return;
+      }
+      if (!adminFiltroAbierto) return;
+      var base = filtrarAdmin(load());
+      if (ev.target.hasAttribute("data-todos")) {
+        adminColFiltros[adminFiltroAbierto] = ev.target.checked ? null : [];
+      } else if (ev.target.hasAttribute("data-val")) {
+        var actuales = adminColFiltros[adminFiltroAbierto] ? adminColFiltros[adminFiltroAbierto].slice() : opcionesColumna(adminFiltroAbierto, base);
+        var v = ev.target.getAttribute("data-val");
+        if (ev.target.checked && actuales.indexOf(v) < 0) actuales.push(v);
+        if (!ev.target.checked) actuales = actuales.filter(function (x) { return x !== v; });
+        adminColFiltros[adminFiltroAbierto] = actuales.length === opcionesColumna(adminFiltroAbierto, base).length ? null : actuales;
+      } else {
+        return;
+      }
+      var keep = adminFiltroAbierto;
+      renderAdmin();
+      adminFiltroAbierto = "";
+      var btn = document.querySelector('#adminHeads [data-col="' + keep + '"]');
+      if (btn) abrirFiltroAdmin(btn, filtrarAdmin(load()));
+    });
+    document.addEventListener("click", function (ev) {
+      if (ev.target.closest("#adminFiltroMenu") || ev.target.closest("#adminHeads [data-col]")) return;
+      var menu = document.getElementById("adminFiltroMenu");
+      if (menu) menu.hidden = true;
+      adminFiltroAbierto = "";
+    });
+    document.getElementById("adminRows").addEventListener("focusout", function (ev) {
+      var area = ev.target.closest(".nota-seg");
+      if (!area) return;
+      var id = area.getAttribute("data-nota");
+      var valor = String(area.value || "").trim();
+      var list = load();
+      var cambio = false;
+      list.forEach(function (r) {
+        if (r.id === id && String(r.notaSeguimiento || "") !== valor) {
+          r.notaSeguimiento = valor;
+          r.updatedAt = new Date().toISOString();
+          cambio = true;
+        }
+      });
+      if (cambio) publicar(list);
+    });
     document.getElementById("adminRows").addEventListener("click", function (ev) {
       if (ev.target.closest("select, textarea, input")) return;
       var del = ev.target.closest("[data-del]");

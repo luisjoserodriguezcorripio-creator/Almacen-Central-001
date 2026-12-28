@@ -140,12 +140,13 @@
     return parts[2] + '/' + parts[1];
   }
 
-  var TV_BUILD = 'tv43';
+  var TV_BUILD = 'tv45';
   var filtroAbierto = '';
   var filtroBusqueda = {};
   var filtroScroll = 0;
   var filtroFoco = null;
   var filtroPuntero = false;
+  var pdfEnCurso = false;
 
   /**
    * Primera fecha real de carga (historial → listo_despacho).
@@ -617,7 +618,7 @@
   }
 
   function filtroEscribiendo() {
-    if (filtroPuntero) return true;
+    if (filtroPuntero || pdfEnCurso) return true;
     var active = global.document && global.document.activeElement;
     return !!(active && mountEl && mountEl.contains(active) && active.getAttribute('data-filter-search'));
   }
@@ -652,6 +653,140 @@
     filtroAbierto = '';
     lastSig = '';
     renderMount(share, data);
+  }
+
+  function nombrePdfEstatus() {
+    var d = new Date();
+    function z(n) { return (n < 10 ? '0' : '') + n; }
+    return 'Estatus de Jaula ' + z(d.getDate()) + '-' + z(d.getMonth() + 1) + '-' + d.getFullYear() + '.pdf';
+  }
+
+  function cargarScriptPdf(src) {
+    return new Promise(function (resolve, reject) {
+      var existente = document.querySelector('script[src="' + src + '"]');
+      if (existente) {
+        if (existente.getAttribute('data-listo') === '1') resolve();
+        else existente.addEventListener('load', function () { resolve(); });
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = function () {
+        s.setAttribute('data-listo', '1');
+        resolve();
+      };
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  function asegurarLibreriasPdf() {
+    var htmlListo = typeof global.html2canvas === 'function'
+      ? Promise.resolve()
+      : cargarScriptPdf('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js');
+    return htmlListo.then(function () {
+      if (global.jspdf && global.jspdf.jsPDF) return;
+      return cargarScriptPdf('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
+    });
+  }
+
+  function capturarFranjasPdf() {
+    var main = mountEl && mountEl.querySelector('.desp-lista-main-col');
+    var inner = mountEl && mountEl.querySelector('.desp-lista-present-inner');
+    if (!main || !inner) return Promise.reject(new Error('sin tablero'));
+    var estilo = global.getComputedStyle(inner);
+    var copia = main.cloneNode(true);
+    copia.setAttribute('data-pdf-copia', '1');
+    ['--desp-table-fs', '--desp-badge-h', '--desp-etapa-h', '--desp-row-gap', '--desp-side-w', '--desp-fecha-w'].forEach(function (nombre) {
+      copia.style.setProperty(nombre, estilo.getPropertyValue(nombre));
+    });
+    copia.style.position = 'fixed';
+    copia.style.left = '0';
+    copia.style.top = '0';
+    copia.style.width = Math.ceil(main.getBoundingClientRect().width) + 'px';
+    copia.style.height = 'auto';
+    copia.style.maxHeight = 'none';
+    copia.style.overflow = 'visible';
+    copia.style.zIndex = '40';
+    copia.style.background = '#06101f';
+    var wrapCopia = copia.querySelector('.desp-lista-present-table-wrap');
+    if (wrapCopia) {
+      wrapCopia.style.overflow = 'visible';
+      wrapCopia.style.height = 'auto';
+      wrapCopia.style.maxHeight = 'none';
+      wrapCopia.style.flex = 'none';
+    }
+    var footCopia = copia.querySelector('tfoot');
+    if (footCopia) footCopia.style.display = 'none';
+    document.body.appendChild(copia);
+    function quitarCopia() {
+      if (copia && copia.parentNode) copia.parentNode.removeChild(copia);
+    }
+    var anchoCopia = Math.ceil(copia.scrollWidth);
+    var altoCopia = Math.ceil(copia.scrollHeight);
+    return global.html2canvas(copia, {
+      backgroundColor: '#06101f',
+      scale: 2,
+      useCORS: true,
+      logging: false,
+      scrollX: 0,
+      scrollY: 0,
+      width: anchoCopia,
+      height: altoCopia,
+      windowWidth: anchoCopia,
+      windowHeight: altoCopia
+    }).then(function (canvas) {
+      quitarCopia();
+      return canvas;
+    }, function (err) {
+      quitarCopia();
+      throw err;
+    });
+  }
+
+  function bindDescargaPdf() {
+    if (!mountEl) return;
+    var btn = mountEl.querySelector('[data-descargar-pdf]');
+    if (!btn) return;
+    btn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (btn.disabled || pdfEnCurso) return;
+      pdfEnCurso = true;
+      btn.disabled = true;
+      btn.textContent = 'Preparando…';
+      asegurarLibreriasPdf().then(function () {
+        if (!global.html2canvas || !global.jspdf || !global.jspdf.jsPDF) {
+          throw new Error('librerias');
+        }
+        return capturarFranjasPdf();
+      }).then(function (canvas) {
+        var img = canvas.toDataURL('image/jpeg', 0.92);
+        var doc = new global.jspdf.jsPDF({
+          orientation: canvas.width >= canvas.height ? 'landscape' : 'portrait',
+          unit: 'px',
+          format: [canvas.width, canvas.height],
+          hotfixes: ['px_scaling']
+        });
+        doc.addImage(img, 'JPEG', 0, 0, canvas.width, canvas.height);
+        doc.save(nombrePdfEstatus());
+      }).catch(function () {
+        btn.textContent = 'No se pudo';
+        global.setTimeout(function () {
+          if (btn.isConnected) btn.textContent = 'Descargar PDF';
+        }, 1800);
+      }).then(function () {
+        pdfEnCurso = false;
+        var actual = mountEl && mountEl.querySelector('[data-descargar-pdf]');
+        if (actual) {
+          actual.disabled = false;
+          if (actual.textContent === 'Preparando…' || actual.textContent === 'No se pudo') {
+            if (actual.textContent === 'Preparando…') actual.textContent = 'Descargar PDF';
+          }
+        }
+        refreshFromStore();
+      });
+    });
   }
 
   function bindTvFilters(share, data) {
@@ -1022,9 +1157,14 @@
       '<div class="desp-lista-filter-cliente">' + filters.cliente + '</div>' +
       '<div class="desp-lista-filter-camion">' + filters.camion + '</div>' +
       '</div>' +
-      '<div class="desp-lista-filter-pair">' +
+      '<div class="desp-lista-filter-pair desp-lista-filter-pair-idc">' +
       '<div class="desp-lista-filter-jaula">' + filters.jaula + '</div>' +
       '<div class="desp-lista-filter-idc">' + filters.idc + '</div>' +
+      '<div class="desp-lista-filter-pdf">' +
+      '<div class="desp-lista-filter">' +
+      '<div class="desp-lista-filter-label">IDC</div>' +
+      '<button type="button" class="btn-descargar-pdf" data-descargar-pdf>Descargar PDF</button>' +
+      '</div></div>' +
       '</div>' +
       '</div>' +
       renderProdSide(pedidosCargados) +
@@ -1036,6 +1176,7 @@
     });
 
     bindTvFilters(share, data);
+    bindDescargaPdf();
     restaurarFiltroUi();
     fijarEncabezadoTabla();
     var wrapNow = mountEl.querySelector('.desp-lista-present-table-wrap');

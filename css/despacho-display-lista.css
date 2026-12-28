@@ -1187,6 +1187,37 @@ body.desp-display-mode .desp-lista-side-col .desp-lista-filter-pair .desp-lista-
   font-size: 0.68rem;
 }
 
+body.desp-display-mode .desp-lista-filter-pair-idc {
+  grid-template-columns: minmax(68px, 0.7fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+}
+
+body.desp-display-mode .desp-lista-filter-pdf .desp-lista-filter-label {
+  visibility: hidden;
+}
+
+body.desp-display-mode .btn-descargar-pdf {
+  width: 100%;
+  margin: 0;
+  padding: 0.26rem 0.42rem;
+  border-radius: 10px;
+  border: 1px solid rgba(45, 212, 191, 0.55);
+  background: #0f766e;
+  color: #f0fdfa;
+  font-family: "DM Sans", system-ui, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: normal;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+body.desp-display-mode .btn-descargar-pdf:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
 body.desp-display-mode .desp-lista-prod-person {
   border: 1px solid rgba(148, 163, 184, 0.2);
   border-radius: 10px;

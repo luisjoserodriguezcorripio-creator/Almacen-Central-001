@@ -140,7 +140,7 @@
     return parts[2] + '/' + parts[1];
   }
 
-  var TV_BUILD = 'tv40';
+  var TV_BUILD = 'tv41';
   var filtroAbierto = '';
   var filtroBusqueda = {};
   var filtroScroll = 0;
@@ -890,14 +890,20 @@
     }).join('') + '</span>';
   }
 
+  /** Menos de 3 rojo, de 3 a 6 amarillo, 7 o más verde. Sin meta y sin tope. */
+  function tonoProd(n) {
+    if (n < 3) return 'bajo';
+    if (n < 7) return 'medio';
+    return 'alto';
+  }
+
   function renderProdCamionBar(r, max) {
     var c = r.cargado != null ? r.cargado : 0;
     if (c <= 0) return '';
     var width = max > 0 ? Math.max(8, Math.round((c / max) * 100)) : 100;
     return '<div class="desp-lista-prod-stack" role="img" aria-label="' +
-      esc(r.nombre) + ': ' + c + ' camiones cargados">' +
-      '<span class="desp-lista-prod-seg desp-lista-prod-seg--cam" style="width:' + width + '%">' +
-      esc(String(c)) + '</span></div>';
+      esc(r.nombre) + ': ' + c + ' IDC cargados">' +
+      '<span class="desp-lista-prod-seg desp-lista-prod-seg--' + tonoProd(c) + '" style="width:' + width + '%"></span></div>';
   }
 
   function nombreAsignadoTv(p) {
@@ -922,8 +928,8 @@
   function renderProdSide(pedidos) {
     var store = DS();
     if (!store || !store.resumenPorValidador) {
-      return '<aside class="desp-lista-prod-side" aria-label="Productividad validadores">' +
-        '<h2 class="desp-lista-prod-title">Productividad validadores</h2>' +
+      return '<aside class="desp-lista-prod-side" aria-label="Productividad Validadores">' +
+        '<h2 class="desp-lista-prod-title">Productividad Validadores</h2>' +
         '<p class="desp-lista-prod-empty">Sin datos</p></aside>';
     }
     var filas = buildProdFilasCompletas(pedidos).filter(function (r) {
@@ -936,19 +942,19 @@
     });
     var max = filas.reduce(function (m, r) { return Math.max(m, r.cargado || 0); }, 0);
     var cards = filas.map(function (r) {
-      return '<div class="desp-lista-prod-person">' +
+      var n = r.cargado || 0;
+      return '<div class="desp-lista-prod-person desp-lista-prod-person--' + tonoProd(n) + '">' +
+        '<div class="desp-lista-prod-head">' +
         '<div class="desp-lista-prod-name">' + esc(r.nombre) + '</div>' +
+        '<div class="desp-lista-prod-num">' + esc(String(n)) + '</div></div>' +
         renderProdCamionBar(r, max) +
         '</div>';
     }).join('');
     if (!cards) {
       cards = '<p class="desp-lista-prod-empty">Sin IDC cargados.</p>';
     }
-    return '<aside class="desp-lista-prod-side" aria-label="Productividad validadores">' +
-      '<h2 class="desp-lista-prod-title">Productividad validadores</h2>' +
-      '<div class="desp-lista-prod-legend" aria-hidden="true">' +
-      '<span><i class="desp-lista-prod-swatch desp-lista-prod-swatch--cam"></i>Cargado</span>' +
-      '</div>' +
+    return '<aside class="desp-lista-prod-side" aria-label="Productividad Validadores">' +
+      '<h2 class="desp-lista-prod-title">Productividad Validadores</h2>' +
       '<div class="desp-lista-prod-list">' + cards + '</div>' +
       '</aside>';
   }

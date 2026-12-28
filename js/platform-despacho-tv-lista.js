@@ -140,7 +140,7 @@
     return parts[2] + '/' + parts[1];
   }
 
-  var TV_BUILD = 'tv37';
+  var TV_BUILD = 'tv38';
   var filtroAbierto = '';
   var filtroBusqueda = {};
   var filtroScroll = 0;
@@ -622,6 +622,38 @@
     return !!(active && mountEl && mountEl.contains(active) && active.getAttribute('data-filter-search'));
   }
 
+  function asignarFiltro(id, next) {
+    if (id === 'fecha') filterFechas = next;
+    if (id === 'estado') filterEstados = next;
+    if (id === 'jaula') filterJaulas = next;
+    if (id === 'idc') filterIdcs = next;
+    if (id === 'entrega') filterEntregas = next;
+    if (id === 'cliente') filterClientes = next;
+    if (id === 'camion') filterCamiones = next;
+  }
+
+  /** Enter en el buscador: filtra por lo que quedó visible. Vacío = todos; sin coincidencias no cambia nada. */
+  function aplicarBusquedaConEnter(input, share, data) {
+    var id = input.getAttribute('data-filter-search');
+    var menu = input.closest('[data-filter-menu]');
+    if (!menu) return;
+    aplicarBusquedaFiltro(input);
+    var next = null;
+    if (String(input.value || '').trim()) {
+      next = Array.prototype.slice.call(menu.querySelectorAll('.desp-lista-filter-option:not([hidden]) [data-filter-check]'))
+        .map(function (b) { return b.value; })
+        .filter(function (v) { return v !== 'all'; });
+      if (!next.length) return;
+    }
+    asignarFiltro(id, next);
+    input.value = '';
+    filtroBusqueda[id] = '';
+    menu.hidden = true;
+    filtroAbierto = '';
+    lastSig = '';
+    renderMount(share, data);
+  }
+
   function bindTvFilters(share, data) {
     if (!mountEl) return;
     mountEl.querySelectorAll('[data-filter-toggle]').forEach(function (btn) {
@@ -660,13 +692,7 @@
         }
         var selected = items.filter(function (b) { return b.checked; }).map(function (b) { return b.value; });
         var next = (allBox && allBox.checked) ? null : selected;
-        if (id === 'fecha') filterFechas = next;
-        if (id === 'estado') filterEstados = next;
-        if (id === 'jaula') filterJaulas = next;
-        if (id === 'idc') filterIdcs = next;
-        if (id === 'entrega') filterEntregas = next;
-        if (id === 'cliente') filterClientes = next;
-        if (id === 'camion') filterCamiones = next;
+        asignarFiltro(id, next);
         lastSig = '';
         renderMount(share, data);
       });
@@ -675,6 +701,11 @@
       input.addEventListener('input', function () {
         filtroBusqueda[input.getAttribute('data-filter-search')] = input.value;
         aplicarBusquedaFiltro(input);
+      });
+      input.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Enter' || ev.isComposing) return;
+        ev.preventDefault();
+        aplicarBusquedaConEnter(input, share, data);
       });
       input.addEventListener('click', function (ev) { ev.stopPropagation(); });
       input.addEventListener('blur', function () {

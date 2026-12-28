@@ -124,8 +124,8 @@
     #view-admin th.ubic, #view-admin td.ubic, #view-admin th.motivo, #view-admin td.motivo, #view-admin th.coment, #view-admin td.coment { text-align: center; }
     #view-admin .row-actions { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 0.22rem; align-items: stretch; width: 6.3rem; }
     #view-admin .row-actions .status-btn { width: 100%; padding: 0.28rem 0.4rem; }
-    #view-admin td.seg, #view-admin th.seg { width: 8.4rem; min-width: 8.4rem; }
-    #view-admin th.seg .filtro-btn, #view-admin th.nueva .filtro-btn { white-space: nowrap; }
+    #view-admin td.col-seg, #view-admin th.col-seg { width: 8.4rem; min-width: 8.4rem; }
+    #view-admin th.col-seg .filtro-btn, #view-admin th.nueva .filtro-btn { white-space: nowrap; }
     #view-admin th.nueva, #view-admin td.nueva { width: 9.2rem; min-width: 8.4rem; }
     #view-admin .nota-seg {
       display: block; width: 100%; min-height: 5.4rem; border: 1px solid #cbd5e1; border-radius: 8px;
@@ -1358,7 +1358,7 @@
       { id: "motivo", label: "Motivo", cls: "motivo" },
       { id: "comentario", label: "Comentario", cls: "coment" },
       { id: "dueno", label: "Dueño del pasillo" },
-      { id: "seguimiento", label: "Seguimiento", cls: "seg" },
+      { id: "seguimiento", label: "Seguimiento", cls: "col-seg" },
       { id: "nota", label: "Comentarios", cls: "nueva" }
     ];
     var adminColFiltros = {};
@@ -1438,7 +1438,7 @@
           celda("descripcion", esc(r.descripcion || "")) + celda("cantidad", esc(r.cantidad), " cant num") +
           celda("motivo", esc(r.motivo || "—"), " motivo") +
           celda("comentario", esc(r.comentario || ""), " coment") + celda("dueno", esc(r.dueno || "")) +
-          '<td class="seg"><div class="row-actions">' +
+          '<td class="col-seg"><div class="row-actions">' +
           '<button type="button" class="status-btn wait' + (r.estado === "proceso" ? " is-on" : "") + '" data-id="' + esc(r.id) + '" data-estado="proceso">Pendiente</button>' +
           '<button type="button" class="status-btn ok' + (r.estado === "corregida" ? " is-on" : "") + '" data-id="' + esc(r.id) + '" data-estado="corregida">Corregida</button>' +
           '<button type="button" class="status-btn del" data-del="' + esc(r.id) + '">Eliminar</button>' +

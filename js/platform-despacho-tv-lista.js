@@ -140,7 +140,7 @@
     return parts[2] + '/' + parts[1];
   }
 
-  var TV_BUILD = 'tv41';
+  var TV_BUILD = 'tv42';
   var filtroAbierto = '';
   var filtroBusqueda = {};
   var filtroScroll = 0;
@@ -890,17 +890,17 @@
     }).join('') + '</span>';
   }
 
-  /** Menos de 3 rojo, de 3 a 6 amarillo, 7 o más verde. Sin meta y sin tope. */
+  /** Menos de 3 rojo, de 3 a 6 amarillo, 7 o más verde. El ancho de la barra es 10 IDC. */
   function tonoProd(n) {
     if (n < 3) return 'bajo';
     if (n < 7) return 'medio';
     return 'alto';
   }
 
-  function renderProdCamionBar(r, max) {
+  function renderProdCamionBar(r) {
     var c = r.cargado != null ? r.cargado : 0;
     if (c <= 0) return '';
-    var width = max > 0 ? Math.max(8, Math.round((c / max) * 100)) : 100;
+    var width = Math.min(100, Math.round((c / 10) * 100));
     return '<div class="desp-lista-prod-stack" role="img" aria-label="' +
       esc(r.nombre) + ': ' + c + ' IDC cargados">' +
       '<span class="desp-lista-prod-seg desp-lista-prod-seg--' + tonoProd(c) + '" style="width:' + width + '%"></span></div>';
@@ -940,14 +940,13 @@
       if (diff) return diff;
       return String(a.nombre).localeCompare(String(b.nombre), 'es');
     });
-    var max = filas.reduce(function (m, r) { return Math.max(m, r.cargado || 0); }, 0);
     var cards = filas.map(function (r) {
       var n = r.cargado || 0;
       return '<div class="desp-lista-prod-person desp-lista-prod-person--' + tonoProd(n) + '">' +
         '<div class="desp-lista-prod-head">' +
         '<div class="desp-lista-prod-name">' + esc(r.nombre) + '</div>' +
         '<div class="desp-lista-prod-num">' + esc(String(n)) + '</div></div>' +
-        renderProdCamionBar(r, max) +
+        renderProdCamionBar(r) +
         '</div>';
     }).join('');
     if (!cards) {

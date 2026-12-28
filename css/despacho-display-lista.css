@@ -944,9 +944,12 @@ body.desp-display-mode .desp-lista-filter-btn {
 body.desp-display-mode .desp-lista-filter-menu {
   position: absolute;
   z-index: 20;
-  left: 0.55rem;
-  right: 0.55rem;
+  left: 0;
+  right: auto;
   top: calc(100% - 0.2rem);
+  width: max-content;
+  min-width: 100%;
+  max-width: calc(100vw - 1rem);
   background: #0f172a;
   border: 1px solid rgba(148, 163, 184, 0.28);
   border-radius: 10px;
@@ -973,6 +976,7 @@ body.desp-display-mode .desp-lista-filter-option {
   font-size: 0.84rem;
   cursor: pointer;
   color: #e2e8f0;
+  white-space: nowrap;
 }
 
 body.desp-display-mode .desp-lista-filter-option:hover {
@@ -1118,10 +1122,11 @@ body.desp-display-mode .desp-lista-filter-trio .desp-lista-filter-menu {
 }
 
 body.desp-display-mode .desp-lista-filter-cliente .desp-lista-filter-menu {
-  left: 50%;
-  transform: translateX(-50%);
-  min-width: 13rem;
-  max-width: 18rem;
+  left: 0;
+  right: auto;
+  transform: none;
+  min-width: 100%;
+  max-width: calc(100vw - 1rem);
 }
 
 body.desp-display-mode .desp-lista-filter-camion .desp-lista-filter-menu {
@@ -1141,10 +1146,11 @@ body.desp-display-mode .desp-lista-filter-menu {
 }
 
 body.desp-display-mode .desp-lista-filter-idc .desp-lista-filter-menu {
-  left: 0.35rem;
-  right: 0.35rem;
-  min-width: 0;
-  width: auto;
+  left: auto;
+  right: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: calc(100vw - 1rem);
 }
 
 body.desp-display-mode .desp-lista-filter-idc .desp-lista-filter-option {

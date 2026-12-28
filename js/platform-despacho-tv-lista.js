@@ -140,7 +140,7 @@
     return parts[2] + '/' + parts[1];
   }
 
-  var TV_BUILD = 'tv45';
+  var TV_BUILD = 'tv46';
   var filtroAbierto = '';
   var filtroBusqueda = {};
   var filtroScroll = 0;
@@ -850,8 +850,29 @@
     reservarEspacioMenu();
   }
 
+  function ajustarMenuFiltro() {
+    if (!mountEl) return;
+    var menu = mountEl.querySelector('[data-filter-menu]:not([hidden])');
+    if (!menu) return;
+    var filtro = menu.closest('.desp-lista-filter');
+    var anchoFiltro = filtro ? Math.ceil(filtro.getBoundingClientRect().width) : 0;
+    menu.style.right = 'auto';
+    menu.style.left = '0px';
+    menu.style.transform = 'none';
+    menu.style.width = 'max-content';
+    menu.style.minWidth = anchoFiltro ? anchoFiltro + 'px' : '100%';
+    menu.style.maxWidth = Math.max(160, global.innerWidth - 16) + 'px';
+    var rect = menu.getBoundingClientRect();
+    var margen = 8;
+    var desplazamiento = 0;
+    if (rect.right > global.innerWidth - margen) desplazamiento = (global.innerWidth - margen) - rect.right;
+    if (rect.left + desplazamiento < margen) desplazamiento = margen - rect.left;
+    if (desplazamiento) menu.style.left = Math.round(desplazamiento) + 'px';
+  }
+
   function reservarEspacioMenu() {
     if (!mountEl) return;
+    ajustarMenuFiltro();
     var prod = mountEl.querySelector('.desp-lista-prod-side');
     var abierto = mountEl.querySelector('[data-filter-menu]:not([hidden])');
     if (!prod) return;

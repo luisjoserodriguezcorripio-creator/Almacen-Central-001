@@ -140,7 +140,7 @@
     return parts[2] + '/' + parts[1];
   }
 
-  var TV_BUILD = 'tv38';
+  var TV_BUILD = 'tv39';
   var filtroAbierto = '';
   var filtroBusqueda = {};
   var filtroScroll = 0;
@@ -738,7 +738,7 @@
     if (!counts) return '';
     var syncLbl = updatedAt ? fmtDtLista(updatedAt) : '—';
     return '<tfoot><tr class="desp-lista-present-foot">' +
-      '<td colspan="8">' +
+      '<td colspan="9">' +
       '<span class="desp-lista-present-foot-item">IDC visibles: <strong>' + esc(String(counts.total || 0)) + '</strong></span>' +
       '<span class="desp-lista-present-foot-item">Pendiente: <strong>' + esc(String(counts.pendiente_carga || 0)) + '</strong></span>' +
       '<span class="desp-lista-present-foot-item">Validado: <strong>' + esc(String(counts.en_validacion || 0)) + '</strong></span>' +
@@ -753,7 +753,7 @@
         filterClientes || filterCamiones)
         ? 'Sin IDC con ese filtro.'
         : 'Sin IDC registrados todavía.';
-      return '<tr><td colspan="8" class="desp-lista-present-empty">' + vacio + '</td></tr>';
+      return '<tr><td colspan="9" class="desp-lista-present-empty">' + vacio + '</td></tr>';
     }
     return pedidos.map(function (p) {
       var store = DS();
@@ -776,6 +776,7 @@
         '<td class="desp-lista-present-jaula">' + esc(p.jaula || '—') + '</td>' +
         '<td class="desp-lista-present-validador">' +
         '<span class="desp-lista-present-validador-pill">' + esc(validador) + '</span></td>' +
+        '<td class="desp-lista-present-camion">' + esc(camionClave(p)) + '</td>' +
         '<td class="desp-lista-present-carga">' + esc(fechaEntrega) + '</td>' +
         '<td class="desp-lista-present-estado-cell-only">' + estadoHtml(p.estado) + '</td>' +
         '</tr>';
@@ -978,11 +979,11 @@
       '<colgroup><col class="desp-lista-present-col-reg"><col class="desp-lista-present-col-aging">' +
       '<col class="desp-lista-present-col-idc">' +
       '<col class="desp-lista-present-col-cliente"><col class="desp-lista-present-col-jaula">' +
-      '<col class="desp-lista-present-col-validador"><col class="desp-lista-present-col-carga">' +
+      '<col class="desp-lista-present-col-validador"><col class="desp-lista-present-col-camion"><col class="desp-lista-present-col-carga">' +
       '<col class="desp-lista-present-col-estado"></colgroup>' +
       '<thead><tr>' +
       '<th>Registro IDC</th><th class="desp-lista-present-th-aging">Aging</th>' +
-      '<th>IDC</th><th>Cliente</th><th>Jaula</th><th>Validador</th>' +
+      '<th>IDC</th><th>Cliente</th><th>Jaula</th><th>Validador</th><th class="desp-lista-present-th-camion" title="Tipo de camión">Camión</th>' +
       '<th class="desp-lista-present-th-entrega">Entrega</th><th class="desp-lista-present-th-estado">Estado</th>' +
       '</tr></thead>' +
       '<tbody>' + renderTableRows(pedidos) + '</tbody>' +

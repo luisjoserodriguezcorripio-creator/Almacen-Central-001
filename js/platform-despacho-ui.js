@@ -1418,7 +1418,7 @@
       '<header class="desp-panel-head">' +
       '<div><span class="desp-eyebrow">Validador</span>' +
       '<h3 id="despValTitle">Seguimiento validador</h3>' +
-      '<p class="desp-panel-sub">Marque estados y registre la carga. Puede actualizar IDC, cliente, jaula y fecha de entrega; queda el usuario de la sesión.</p></div>' +
+      '<p class="desp-panel-sub">Marque estados y registre la carga. Puede actualizar IDC, cliente, jaula, tipo de camión y fecha de entrega; queda el usuario de la sesión.</p></div>' +
       '<span class="desp-live-badge" title="Sincronización activa"><span class="desp-live-dot"></span> En vivo</span>' +
       '</header>' +
       '<div class="desp-filters">' +
@@ -1510,7 +1510,11 @@
       '<div class="desp-val-board-meta"><span>Tipo de camión:</span> ' + esc(tipoCamionDe(p) || '-') + '</div>' +
       '<div class="desp-val-board-by">' + esc(datosBy) + '</div>' +
       (canValidate
-        ? '<button type="button" class="btn btn-ghost desp-btn-edit-datos" data-pedido-id="' + esc(p.id) + '">Cambiar datos</button>'
+        ? '<div class="desp-val-board-btns">' +
+          '<button type="button" class="btn btn-ghost desp-btn-edit-camion" data-pedido-id="' + esc(p.id) + '">' +
+          (tipoCamionDe(p) ? 'Cambiar camión' : 'Asignar camión') + '</button>' +
+          '<button type="button" class="btn btn-ghost desp-btn-edit-datos" data-pedido-id="' + esc(p.id) + '">Cambiar datos</button>' +
+          '</div>'
         : '') +
       '</div>' +
       '<div class="desp-val-board-box desp-val-board-box--estado"><span class="desp-val-board-k">Estado</span>' + estadoBadge(p.estado) + '</div>' +
@@ -1834,6 +1838,55 @@
       if (fechaInput) fechaInput.focus();
     }
 
+    function abrirCamion(pedido) {
+      var cambio = ultimoHistorial(pedido, 'Tipo de camión:');
+      body.innerHTML =
+        '<h4 id="despEditTitle">Tipo de camión en que saldrá el IDC</h4>' +
+        '<p class="desp-edit-sub">' + esc(formatIdc(pedido.idc)) + ' · ' + esc(fmtCliente(pedido)) + ' · Jaula ' + esc(pedido.jaula || '—') + '</p>' +
+        '<form id="despEditCamionForm" class="desp-edit-form" autocomplete="off">' +
+        '<label class="desp-field"><span>Tipo de camión</span><select id="despEditCamionTipo" class="desp-estado-select">' +
+        opcionesTipoCamion(tipoCamionDe(pedido), 'Sin tipo') + '</select></label>' +
+        (cambio
+          ? '<p class="desp-edit-user">Último cambio: <strong>' + esc(cambio.usuario || '—') + '</strong> · ' + esc(fmtDt(cambio.at)) + '</p>'
+          : '') +
+        '<p class="desp-edit-user">Usuario en sesión: <strong>' + esc(userName || '—') + '</strong></p>' +
+        '<p class="desp-edit-error" id="despEditError"></p>' +
+        '<div class="desp-edit-actions">' +
+        '<button type="button" class="btn btn-ghost" id="despEditCancel">Cancelar</button>' +
+        '<button type="submit" class="btn btn-primary">Guardar camión</button>' +
+        '</div></form>';
+      overlay.hidden = false;
+      overlay.setAttribute('aria-hidden', 'false');
+      var form = body.querySelector('#despEditCamionForm');
+      var cancel = body.querySelector('#despEditCancel');
+      var tipoSel = body.querySelector('#despEditCamionTipo');
+      if (cancel) cancel.addEventListener('click', function () { cerrarEditOverlay(host); });
+      if (form) {
+        form.addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          var res = DS.actualizarTipoCamion(pedido.id, tipoSel ? tipoSel.value : '', userName, 'validador');
+          if (!res.ok) {
+            var err = body.querySelector('#despEditError');
+            if (err) err.textContent = res.error;
+            toast(res.error, 'warn');
+            return;
+          }
+          toast(res.unchanged
+            ? 'El tipo de camión ya estaba así'
+            : formatIdc(res.pedido.idc) + ' · Tipo de camión: ' + (res.pedido.tipoCamion || 'sin tipo'),
+          res.unchanged ? 'info' : 'success');
+          render(host, res.data, opts);
+        });
+      }
+      if (tipoSel) tipoSel.focus();
+    }
+
+    host.querySelectorAll('.desp-btn-edit-camion').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var pedido = pedidoPorId(data, btn.getAttribute('data-pedido-id'));
+        if (pedido) abrirCamion(pedido);
+      });
+    });
     host.querySelectorAll('.desp-btn-edit-datos').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var pedido = pedidoPorId(data, btn.getAttribute('data-pedido-id'));

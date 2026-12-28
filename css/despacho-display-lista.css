@@ -340,7 +340,8 @@ body.desp-display-mode .desp-lista-present-col-aging { width: 7%; }
 body.desp-display-mode .desp-lista-present-col-idc { width: 12%; }
 body.desp-display-mode .desp-lista-present-col-cliente { width: 20%; }
 body.desp-display-mode .desp-lista-present-col-jaula { width: 7%; }
-body.desp-display-mode .desp-lista-present-col-validador { width: 12%; }
+body.desp-display-mode .desp-lista-present-col-validador { width: 7.5%; }
+body.desp-display-mode .desp-lista-present-col-camion { width: 4.5%; }
 body.desp-display-mode .desp-lista-present-col-carga { width: 15%; }
 body.desp-display-mode .desp-lista-present-col-estado { width: 14%; }
 
@@ -395,6 +396,36 @@ body.desp-display-mode .desp-lista-present-carga {
   text-align: center;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+body.desp-display-mode .desp-lista-present-th-camion,
+body.desp-display-mode .desp-lista-present-camion {
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+body.desp-display-mode .desp-lista-present-camion {
+  font-weight: 800;
+}
+
+body.desp-display-mode .desp-lista-present-table th.desp-lista-present-th-camion,
+body.desp-display-mode .desp-lista-present-table td.desp-lista-present-camion {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+body.desp-display-mode .desp-lista-present-table th.desp-lista-present-th-camion {
+  letter-spacing: 0;
+}
+
+body.desp-display-mode .desp-lista-present-table td.desp-lista-present-validador {
+  padding-right: 0.1rem !important;
+}
+
+body.desp-display-mode .desp-lista-present-table td.desp-lista-present-validador .desp-lista-present-validador-pill {
+  padding-left: 0.22em;
+  padding-right: 0.22em;
 }
 
 body.desp-display-mode .desp-lista-present-idc {

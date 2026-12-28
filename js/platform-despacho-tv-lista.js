@@ -140,7 +140,7 @@
     return parts[2] + '/' + parts[1];
   }
 
-  var TV_BUILD = 'tv42';
+  var TV_BUILD = 'tv43';
   var filtroAbierto = '';
   var filtroBusqueda = {};
   var filtroScroll = 0;
@@ -903,7 +903,7 @@
     var width = Math.min(100, Math.round((c / 10) * 100));
     return '<div class="desp-lista-prod-stack" role="img" aria-label="' +
       esc(r.nombre) + ': ' + c + ' IDC cargados">' +
-      '<span class="desp-lista-prod-seg desp-lista-prod-seg--' + tonoProd(c) + '" style="width:' + width + '%"></span></div>';
+      '<span class="desp-lista-prod-seg desp-lista-prod-seg--' + tonoProd(c) + '" data-prod-w="' + width + '"></span></div>';
   }
 
   function nombreAsignadoTv(p) {
@@ -1029,6 +1029,11 @@
       '</div>' +
       renderProdSide(pedidosCargados) +
       '</div></div></div>';
+
+    /* La pantalla bloquea style="" en el HTML; el ancho se aplica desde el script. */
+    mountEl.querySelectorAll('[data-prod-w]').forEach(function (el) {
+      el.style.width = el.getAttribute('data-prod-w') + '%';
+    });
 
     bindTvFilters(share, data);
     restaurarFiltroUi();

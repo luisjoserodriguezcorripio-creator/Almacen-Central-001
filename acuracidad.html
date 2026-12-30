@@ -256,29 +256,43 @@
     .multi-panel input { width: 1.05rem; height: 1.05rem; accent-color: #14b8a6; }
     .tv-todos { margin-top: 0.9rem; }
     .tv-tabla-todos td, .tv-tabla-todos th { text-align: left; padding: 0.5rem 0.6rem; vertical-align: top; }
-    .tv-tabla-todos th { vertical-align: middle; }
+    .tv-tabla-todos th { vertical-align: middle; padding: 0.5rem 0.3rem; }
+    .tv-tabla-todos td { padding-left: 0.3rem; padding-right: 0.3rem; }
+    .tv-tabla-todos th:first-child, .tv-tabla-todos td:first-child { padding-left: 0.6rem; }
     .tv-col-filtro {
-      display: inline-flex; align-items: center; gap: 0.3rem; margin: -0.25rem -0.35rem;
-      padding: 0.22rem 0.35rem; border: 1px solid #334155; border-radius: 7px; background: #1e293b;
-      color: #e2e8f0; font: inherit; font-weight: 800; letter-spacing: inherit; text-transform: inherit;
-      white-space: nowrap; cursor: pointer;
+      position: relative; display: flex; align-items: center; justify-content: space-between; gap: 0.2rem;
+      width: clamp(5.5rem, 6.4vw, 7rem); height: 2rem; margin: 0;
+      padding: 0 0.4rem; border: 1px solid #334155; border-radius: 7px; background: #1e293b;
+      color: #e2e8f0; font: inherit; font-size: clamp(0.56rem, 0.62vw, 0.66rem); font-weight: 800; line-height: 1.1;
+      letter-spacing: 0.01em; text-transform: inherit; text-align: left; cursor: pointer;
     }
     .tv-col-filtro:hover, .tv-col-filtro[aria-expanded="true"] { border-color: #14b8a6; color: #fff; }
     .tv-col-filtro.is-on { background: #0f766e; border-color: #2dd4bf; color: #fff; }
-    .tv-col-filtro i { font-style: normal; white-space: nowrap; }
-    .tv-col-filtro[data-tv-col="pasillo"] { white-space: normal; text-align: left; }
+    .tv-col-filtro i { font-style: normal; flex: 0 0 auto; }
+    .tv-col-filtro b {
+      position: absolute; top: -0.45rem; right: -0.3rem; min-width: 1rem; height: 1rem; padding: 0 0.2rem;
+      border-radius: 999px; background: #5eead4; color: #042f2e; font-size: 0.6rem; line-height: 1rem; text-align: center;
+    }
+    .tv-col-filtro b[hidden] { display: none; }
+    @media (max-width: 1500px) {
+      .tv-tabla-todos th, .tv-tabla-todos td { padding-left: 0.2rem; padding-right: 0.2rem; }
+      .tv-tabla-todos td.fecha { white-space: normal; }
+      #view-tv .tv-tabla-todos td.cod { font-size: 0.8rem; letter-spacing: 0; }
+      .tv-col-filtro { width: 5.2rem; padding: 0 0.3rem; gap: 0.1rem; font-size: 0.54rem; letter-spacing: 0; }
+    }
     .tv-todos-info { display: inline-flex; align-items: center; gap: 0.6rem; }
     #tvLimpiarCols { border: 1px solid #2dd4bf; border-radius: 7px; background: transparent; color: #5eead4; font-size: 0.72rem; font-weight: 800; padding: 0.2rem 0.55rem; cursor: pointer; }
     #tvLimpiarCols[hidden] { display: none; }
     #tvFiltroMenu {
       position: fixed; z-index: 40; display: flex; flex-direction: column; gap: 0.3rem;
-      width: max-content; min-width: 12.5rem; max-width: min(24rem, calc(100vw - 16px)); max-height: 22rem;
+      width: min(18rem, calc(100vw - 16px)); max-height: 22rem;
       background: #0b1220; border: 1px solid #334155; border-radius: 12px; padding: 0.45rem;
       box-shadow: 0 16px 32px rgba(0, 0, 0, 0.55);
     }
     #tvFiltroMenu[hidden], #tvFiltroMenu [hidden] { display: none; }
     #tvFiltroMenu input[type="search"] { flex: 0 0 auto; width: 100%; height: 36px; border: 1px solid #334155; border-radius: 8px; background: #0f172a; color: #f8fafc; padding: 0 0.6rem; font-size: 0.88rem; }
-    #tvFiltroLista { overflow-y: auto; min-height: 0; }
+    #tvFiltroLista { overflow-y: auto; overflow-x: hidden; min-height: 0; }
+    #tvFiltroLista label span { min-width: 0; overflow-wrap: anywhere; }
     #tvFiltroMenu label { display: flex; align-items: center; gap: 0.55rem; padding: 0.42rem 0.45rem; border-radius: 8px; color: #e2e8f0; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
     #tvFiltroMenu label:hover { background: #1e293b; }
     #tvFiltroMenu input[type="checkbox"] { width: 1.05rem; height: 1.05rem; flex: 0 0 1.05rem; margin: 0; padding: 0; accent-color: #14b8a6; }
@@ -1896,13 +1910,18 @@
     }
 
     /* ---------- TV · filtros en el encabezado de la tabla ---------- */
-    var TV_COLS_FILTRO = { pasillo: "Nº Pasillo", ubicacion: "Ubicación", dueno: "Dueño", estado: "Estado" };
+    var TV_COLS_FILTRO = {
+      fecha: "Fecha y hora", aging: "Aging", area: "Área", pasillo: "Nº Pasillo", ubicacion: "Ubicación", codigo: "Código",
+      descripcion: "Descripción", cantidad: "Cant.", motivo: "Motivo", comentario: "Comentario", dueno: "Dueño", estado: "Estado"
+    };
     var tvColFiltros = {};
     var tvColAbierta = "";
     var tvBase = [];
     var tvTablaFirma = "";
     function tvTextoCol(r, col) {
       if (col === "estado") return r.estado === "corregida" ? "Corregida" : "Pendiente";
+      if (col === "fecha") return fechaHoraTxt(r.at);
+      if (col === "aging") return r.estado === "corregida" ? "—" : agingDias(r.at);
       if (col === "pasillo") return String(r.pasillo || "-").trim() || "-";
       return String(r[col] == null ? "" : r[col]).trim() || "—";
     }
@@ -1918,7 +1937,7 @@
     }
     function tvCabezaCol(col) {
       return '<th><button type="button" class="tv-col-filtro" data-tv-col="' + col + '" aria-haspopup="dialog" aria-expanded="false" title="Filtrar por ' + esc(TV_COLS_FILTRO[col]) + '">' +
-        esc(TV_COLS_FILTRO[col]) + ' <i aria-hidden="true">▾</i></button></th>';
+        "<span>" + esc(TV_COLS_FILTRO[col]) + '</span><i aria-hidden="true">▾</i><b hidden></b></button></th>';
     }
     /* Evita que la página salte cuando la tabla se acorta al filtrar. */
     function tvSostenerTabla() {
@@ -1946,8 +1965,7 @@
       }
       var cuerpo = cont.querySelector("tbody");
       if (!cuerpo) {
-        cont.innerHTML = '<table class="tv-tabla-todos"><thead><tr><th>#</th><th>Fecha y hora</th><th>Aging</th><th>Área</th>' + tvCabezaCol("pasillo") + tvCabezaCol("ubicacion") +
-          "<th>Código</th><th>Descripción</th><th>Cant.</th><th>Motivo</th><th>Comentario</th>" + tvCabezaCol("dueno") + tvCabezaCol("estado") + "</tr></thead><tbody></tbody></table>";
+        cont.innerHTML = '<table class="tv-tabla-todos"><thead><tr><th>#</th>' + Object.keys(TV_COLS_FILTRO).map(tvCabezaCol).join("") + "</tr></thead><tbody></tbody></table>";
         cuerpo = cont.querySelector("tbody");
         tvTablaFirma = "";
       }
@@ -1956,12 +1974,14 @@
         var n = (tvColFiltros[col] || []).length;
         btn.classList.toggle("is-on", n > 0);
         btn.setAttribute("aria-expanded", tvColAbierta === col ? "true" : "false");
-        btn.querySelector("i").textContent = n ? "(" + n + ") ▾" : "▾";
+        var marca = btn.querySelector("b");
+        marca.hidden = !n;
+        marca.textContent = n ? String(n) : "";
       });
       var html = todosOrd.length
         ? todosOrd.map(function (r, i) {
             var pend = r.estado !== "corregida";
-            return "<tr><td>" + (i + 1) + '</td><td style="white-space:nowrap">' + esc(fechaHoraTxt(r.at)) + "</td>" +
+            return "<tr><td>" + (i + 1) + '</td><td class="fecha">' + esc(fechaHoraTxt(r.at)) + "</td>" +
               "<td" + (pend ? ' class="aging' + agingClase(r.at) + '"' : "") + ">" + (pend ? agingDias(r.at) : "—") + "</td>" +
               "<td>" + esc(r.area) + "</td><td>" + esc(r.pasillo || "-") + "</td><td>" + esc(r.ubicacion) + '</td><td class="cod">' + esc(r.codigo) + "</td>" +
               "<td>" + esc(r.descripcion) + "</td><td>" + esc(r.cantidad) + "</td><td>" + esc(r.motivo || "—") + "</td><td>" + esc(r.comentario) + "</td><td>" + esc(r.dueno) + "</td>" +
@@ -1985,7 +2005,6 @@
           arriba = r.top - alto - 6 >= 8 ? r.top - alto - 6 : Math.max(8, window.innerHeight - alto - 8);
         }
         tvFiltroOffset = arriba - r.top;
-        menu.style.minWidth = ancho + "px";
       }
       menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - ancho - 8)) + "px";
       menu.style.top = (r.top + tvFiltroOffset) + "px";
@@ -2025,21 +2044,20 @@
       sel.forEach(function (k) {
         if (!Object.prototype.hasOwnProperty.call(vistos, k)) opciones.push({ k: k, t: k.toUpperCase() });
       });
-      opciones.sort(function (a, b) {
+      if (col !== "fecha") opciones.sort(function (a, b) { // tvBase ya viene de la fecha más reciente a la más antigua
         if (col === "estado") return b.t.localeCompare(a.t, "es");
         var aVacio = a.t === "-" || a.t === "—", bVacio = b.t === "-" || b.t === "—";
         if (aVacio !== bVacio) return aVacio ? 1 : -1;
         return a.t.localeCompare(b.t, "es", { numeric: true, sensitivity: "base" });
       });
       document.getElementById("tvFiltroLista").innerHTML = opciones.map(function (o) {
-        return '<label><input type="checkbox" value="' + esc(o.k) + '"> ' + esc(o.t) + "</label>";
+        return '<label><input type="checkbox" value="' + esc(o.k) + '"><span>' + esc(o.t) + "</span></label>";
       }).join("");
       var busca = document.getElementById("tvFiltroBusca");
       busca.value = "";
       busca.hidden = col === "estado";
       menu.setAttribute("aria-label", "Filtrar por " + TV_COLS_FILTRO[col]);
       tvColAbierta = col;
-      menu.style.minWidth = "";
       menu.hidden = false;
       tvMarcarFiltro();
       tvBuscarFiltro();

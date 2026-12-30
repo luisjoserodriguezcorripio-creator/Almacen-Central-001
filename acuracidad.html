@@ -628,17 +628,17 @@
     var DUENOS = [
       "Michael Rosario", "Eduardo Santana", "Cesar Roman", "Yunior De La Rosa", "Landy Correa", "Orlando Ramirez",
       "José Mendez", "Eduardo Lora", "Raul Martinez", "Franklin Montero", "Ramon Medrano", "Kelvin Perez",
-      "José Luis", "José Polanco", "Robert Diaz", "José Andres", "Gerardo Mesa", "Felix Familia", "Yadeli Gerardo",
+      "José Luis", "José Polanco", "Robert Diaz", "José Andres", "Gerardo Mesa", "Felix Familia", "Yadelis Alcantara",
       "Aneudy Martinez", "Randy Feliz", "Rodrigo Zaya", "Roqui Garcia", "Enmanuel Vicioso", "Yeison Perez",
       "Handerson Ogando", "Richard Martinez", "Pedro Rodriguez", "Rolando Corportan", "Ezequiel Correa",
       "José Severino", "Julio Lugo", "Nelson Flete", "Cesar", "Anthony", "Jerez", "Ravelo", "Luis Valdez",
-      "José Modesto", "Miguel Sanchez", "Santos Nolasco", "Eliezer Beltré", "Yadelis Alcantara"
+      "José Modesto", "Miguel Sanchez", "Santos Nolasco", "Eliezer Beltré"
     ];
     DUENOS.sort(function (a, b) { return a.localeCompare(b, "es", { sensitivity: "base" }); });
     // Responsables según la tabla de pasillos y zonas.
     var TURNO_A = [
       "Michael Rosario", "Cesar Roman", "Landy Correa", "José Mendez", "Eduardo Lora", "Franklin Montero", "Kelvin Perez",
-      "José Luis", "Robert Diaz", "José Andres", "Gerardo Mesa", "Yadeli Gerardo", "Aneudy Martinez", "Randy Feliz",
+      "José Luis", "Robert Diaz", "José Andres", "Gerardo Mesa", "Yadelis Alcantara", "Aneudy Martinez", "Randy Feliz",
       "Roqui Garcia", "Enmanuel Vicioso", "Yeison Perez", "Richard Martinez", "Rolando Corportan", "Ezequiel Correa",
       "Julio Lugo", "Cesar", "Anthony", "Luis Valdez", "Miguel Sanchez", "Santos Nolasco"
     ];
@@ -1029,7 +1029,7 @@
         };
         if (turnoSel && primeros.length) html += '<li class="grupo" role="presentation">Turno ' + turnoSel + "</li>";
         primeros.forEach(function (n, i) { html += li(n, i); });
-        if (turnoSel && otros.length) html += '<li class="grupo otros" role="presentation">' + (primeros.length || otros.some(function (n) { return TURNO_A.indexOf(n) < 0 && TURNO_B.indexOf(n) < 0; }) ? "Otros responsables" : "Responsables de otros turnos") + "</li>";
+        if (turnoSel && otros.length) html += '<li class="grupo otros" role="presentation">' + (primeros.length ? "Otros responsables" : "Responsables de otros turnos") + "</li>";
         otros.forEach(function (n, i) { html += li(n, primeros.length + i); });
         comboList.innerHTML = html;
       }

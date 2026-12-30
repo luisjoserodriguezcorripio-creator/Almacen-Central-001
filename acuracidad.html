@@ -337,6 +337,38 @@
     .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
     @media (max-width: 900px) { .grid3 { grid-template-columns: 1fr; } }
     @media (max-width: 900px) { .split, .pair { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr; } }
+    #ajustes { z-index: 45; }
+    #ajustes [hidden] { display: none !important; }
+    .aj-box { background: #fff; border-radius: 16px; width: min(46rem, 100%); height: min(44rem, calc(100vh - 2rem)); display: flex; flex-direction: column; gap: 0.7rem; padding: 1.1rem 1.2rem; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35); }
+    .aj-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    .aj-head h2 { margin: 0; font-size: 1.2rem; }
+    .aj-box .seg button { flex: 1 1 auto; min-width: 0; padding: 0.45rem 0.7rem; }
+    .aj-ayuda { margin: 0; color: var(--muted); font-size: 0.84rem; line-height: 1.4; }
+    .aj-nuevo { display: flex; gap: 0.5rem; }
+    .aj-nuevo input { flex: 1 1 auto; min-width: 0; }
+    .aj-box select { width: 8.5rem; flex: 0 0 8.5rem; }
+    .aj-nuevo button { flex: 0 0 auto; }
+    .aj-msg { margin: 0; font-size: 0.86rem; font-weight: 700; color: #047857; }
+    .aj-msg:empty { display: none; }
+    .aj-msg.mal { color: #b91c1c; }
+    .aj-msg.espera { color: #b45309; }
+    .aj-lista { flex: 1 1 auto; min-height: 0; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .aj-grupo { padding: 0.5rem 0.8rem; background: #f8fafc; color: var(--muted); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid var(--line); }
+    .aj-fila { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.8rem; border-bottom: 1px solid var(--line); min-height: 3rem; }
+    .aj-fila:last-child { border-bottom: 0; }
+    .aj-fila.editando { background: #f0fdfa; flex-wrap: wrap; }
+    .aj-fila input, .aj-fila select { height: 36px; font-size: 0.9rem; }
+    .aj-fila input { flex: 1 1 10rem; min-width: 0; }
+    .aj-nom { flex: 1 1 auto; min-width: 0; font-weight: 700; font-size: 0.93rem; overflow-wrap: anywhere; }
+    .aj-turno { background: #ccfbf1; color: #115e59; border-radius: 999px; padding: 0.1rem 0.55rem; font-size: 0.74rem; font-weight: 800; white-space: nowrap; }
+    .aj-turno.b { background: #e0e7ff; color: #3730a3; }
+    .aj-uso { color: var(--muted); font-size: 0.8rem; white-space: nowrap; min-width: 5.6rem; text-align: right; }
+    .aj-acc { display: flex; gap: 0.35rem; flex: 0 0 auto; }
+    .aj-acc .status-btn { padding: 0.4rem 0.65rem; font-size: 0.8rem; }
+    .aj-acc .status-btn.ok-aj { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .aj-vacio { margin: 0; padding: 1.5rem 1rem; text-align: center; color: var(--muted); font-size: 0.9rem; }
+    #ajustes button:disabled { opacity: 0.55; cursor: wait; }
+    @media (max-width: 600px) { .aj-fila { flex-wrap: wrap; } .aj-acc { margin-left: auto; } .aj-nuevo { flex-wrap: wrap; } }
   </style>
 </head>
 <body>
@@ -396,7 +428,7 @@
             <select id="pasillo"></select>
           </label>
           <label class="field"><span>Ubicación</span>
-            <input id="ubicacion" type="text" placeholder="Ejemplo: A-12-03" maxlength="20" autocomplete="off">
+            <input id="ubicacion" type="text" list="listaUbicaciones" placeholder="Ejemplo: A-12-03" maxlength="20" autocomplete="off">
           </label>
           <label class="field sku-wrap"><span>Código</span>
             <div class="sku-box">
@@ -543,6 +575,7 @@
           <p class="muted" style="margin:0.2rem 0 0">Clic en cualquier dato para corregir un error.</p>
         </div>
         <div class="top-actions">
+          <button type="button" class="ghost" id="goAjustes" aria-haspopup="dialog">⚙ Ajustes</button>
           <button type="button" class="btn-tv" id="goTv">Ver TV · Indicadores</button>
           <button type="button" class="ghost" id="adminOut">Salir</button>
         </div>
@@ -578,6 +611,34 @@
 
   <div id="adminFiltroMenu" hidden></div>
 
+  <div class="modal" id="ajustes" hidden>
+    <div class="aj-box" role="dialog" aria-modal="true" aria-labelledby="ajTitulo">
+      <div class="aj-head">
+        <h2 id="ajTitulo">Ajustes</h2>
+        <button type="button" class="ghost" id="ajCerrar">Cerrar</button>
+      </div>
+      <div class="seg" id="ajTabs" role="group" aria-label="Lista a configurar">
+        <button type="button" data-cat="dueno">Dueños de pasillo</button>
+        <button type="button" data-cat="ubicacion">Ubicaciones</button>
+        <button type="button" data-cat="pasillo">Nº Pasillo</button>
+        <button type="button" data-cat="area">Áreas</button>
+      </div>
+      <p class="aj-ayuda" id="ajAyuda"></p>
+      <form class="aj-nuevo" id="ajNuevo" novalidate>
+        <input type="text" id="ajNombre" autocomplete="off" aria-label="Nuevo nombre">
+        <select id="ajTurno" aria-label="Turno">
+          <option value="">Turno</option>
+          <option value="A">Turno A</option>
+          <option value="B">Turno B</option>
+        </select>
+        <button type="submit" class="primary" id="ajAgregar">Agregar</button>
+      </form>
+      <p class="aj-msg" id="ajMsg" role="status"></p>
+      <input type="search" id="ajBusca" placeholder="Buscar en la lista" autocomplete="off" aria-label="Buscar en la lista" style="flex:0 0 auto;height:38px">
+      <div class="aj-lista" id="ajLista"></div>
+    </div>
+  </div>
+
   <div class="modal" id="modal" hidden>
     <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="modalTitulo" aria-describedby="modalTexto">
       <h3 id="modalTitulo"></h3>
@@ -612,15 +673,15 @@
     function derivarPasillo(r) {
       var u = String((r && r.ubicacion) || "").toUpperCase();
       var m = /^P0*(\d{1,2})(?!\d)/.exec(u);
-      if (m && Number(m[1]) >= 1 && Number(m[1]) <= 41) return "P" + Number(m[1]);
+      if (m && PASILLOS.indexOf("P" + Number(m[1])) >= 0) return "P" + Number(m[1]);
       m = /^M[E-]?0*(\d)(?!\d)/.exec(u);
-      if (m && r.area === "Mezzanine" && Number(m[1]) >= 1 && Number(m[1]) <= 3) return "ME" + Number(m[1]);
+      if (m && r.area === "Mezzanine" && PASILLOS.indexOf("ME" + Number(m[1])) >= 0) return "ME" + Number(m[1]);
       return "-";
     }
     function conPasillo(list) {
       list.forEach(function (r) {
         if (!r.pasillo) r.pasillo = derivarPasillo(r);
-        if (r.dueno) r.dueno = unificarDueno(r.dueno);
+        CATS.forEach(function (c) { if (r[c]) r[c] = valorVigente(c, r[c]); });
       });
       return list;
     }
@@ -660,14 +721,74 @@
     function norm(s) {
       return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
     }
-    // Variantes escritas a mano que corresponden al mismo dueño de pasillo.
-    var ALIAS_DUENOS = Object.assign(Object.create(null), {
-      "yadeli alcantara": "Yadelis Alcantara",
-      "yadelis alcantara": "Yadelis Alcantara"
-    });
-    function unificarDueno(nombre) {
-      return ALIAS_DUENOS[norm(nombre).replace(/\s+/g, " ")] || nombre;
+    /* ---------- Listas configurables (Ajustes del admin) ---------- */
+    var CATS = ["dueno", "ubicacion", "pasillo", "area"];
+    var KEY_AJ = KEY + "-ajustes";
+    var NUBE_AJ = "platform/acuracidad-ajustes";
+    function limpiarNombre(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim(); }
+    function claveCat(s) { return norm(limpiarNombre(s)); }
+    function ordenNatural(a, b) { return a.localeCompare(b, "es", { numeric: true, sensitivity: "base" }); }
+    function ordenPasillo(a, b) {
+      var rango = function (n) { return /^P\d+$/.test(n) ? 0 : (/^ME\d+$/.test(n) ? 1 : 2); };
+      return rango(a) - rango(b) || ordenNatural(a, b);
     }
+    var AJ_BASE = {
+      v: 1, rev: "base",
+      dueno: DUENOS.map(function (n) { return { n: n, t: TURNO_B.indexOf(n) >= 0 ? "B" : "A" }; }),
+      area: AREAS.slice(),
+      pasillo: PASILLOS.filter(function (n) { return n !== "-"; }),
+      ubicacion: [], ocultas: [],
+      cambios: [
+        { c: "dueno", de: "yadeli alcantara", a: "Yadelis Alcantara" },
+        { c: "dueno", de: "yadelis alcantara", a: "Yadelis Alcantara" }
+      ]
+    };
+    // Firebase omite las listas vacías y a veces las devuelve como objeto.
+    function comoLista(x) {
+      if (Array.isArray(x)) return x.filter(function (v) { return v != null; });
+      if (x && typeof x === "object") return Object.keys(x).map(function (k) { return x[k]; }).filter(function (v) { return v != null; });
+      return [];
+    }
+    function ajValido(d) { return !!d && typeof d === "object" && !Array.isArray(d) && d.v === 1 && !!d.rev; }
+    function ajNormal(d) {
+      if (!ajValido(d)) d = AJ_BASE;
+      var textos = function (x) { return comoLista(x).map(limpiarNombre).filter(Boolean); };
+      var areas = textos(d.area);
+      return {
+        v: 1, rev: String(d.rev),
+        dueno: comoLista(d.dueno).filter(function (o) { return o && limpiarNombre(o.n); }).map(function (o) { return { n: limpiarNombre(o.n), t: o.t === "B" ? "B" : "A" }; }),
+        area: areas.length ? areas : AJ_BASE.area.slice(),
+        pasillo: textos(d.pasillo).filter(function (n) { return n !== "-"; }),
+        ubicacion: textos(d.ubicacion),
+        ocultas: textos(d.ocultas).map(claveCat),
+        cambios: comoLista(d.cambios).filter(function (o) { return o && CATS.indexOf(o.c) >= 0 && o.de && o.a; })
+          .map(function (o) { return { c: o.c, de: claveCat(o.de), a: limpiarNombre(o.a) }; })
+      };
+    }
+    var ajustes = null;
+    var ALIAS = {};
+    var UBIC_OCULTAS = {};
+    function aplicarAjustes(d) {
+      ajustes = ajNormal(d);
+      DUENOS = ajustes.dueno.map(function (o) { return o.n; }).sort(function (a, b) { return a.localeCompare(b, "es", { sensitivity: "base" }); });
+      TURNO_A = ajustes.dueno.filter(function (o) { return o.t === "A"; }).map(function (o) { return o.n; });
+      TURNO_B = ajustes.dueno.filter(function (o) { return o.t === "B"; }).map(function (o) { return o.n; });
+      AREAS = ajustes.area.slice();
+      PASILLOS = ["-"].concat(ajustes.pasillo.slice().sort(ordenPasillo));
+      ALIAS = {};
+      CATS.forEach(function (c) { ALIAS[c] = Object.create(null); });
+      ajustes.cambios.forEach(function (o) { ALIAS[o.c][o.de] = o.a; });
+      UBIC_OCULTAS = Object.create(null);
+      ajustes.ocultas.forEach(function (k) { UBIC_OCULTAS[k] = true; });
+    }
+    // Nombre corregido desde Ajustes: los registros con el nombre anterior pasan al nuevo.
+    function valorVigente(c, v) { return (ALIAS[c] && ALIAS[c][claveCat(v)]) || v; }
+    function unificarDueno(nombre) { return valorVigente("dueno", nombre); }
+    (function () {
+      var guardado = null;
+      try { guardado = JSON.parse(localStorage.getItem(KEY_AJ) || "null"); } catch (e) { guardado = null; }
+      aplicarAjustes(guardado);
+    })();
     function load() {
       try {
         var raw = localStorage.getItem(KEY);
@@ -781,6 +902,7 @@
           !document.querySelector("#adminRows td.is-editing") &&
           !(document.activeElement && document.activeElement.classList.contains("nota-seg")) &&
           document.getElementById("adminFiltroMenu").hidden) renderAdmin();
+      ajRefrescar();
       if (document.getElementById("view-tv").classList.contains("is-on")) renderTv();
     }
     function empujar(doc) {
@@ -888,7 +1010,21 @@
     }
 
     /* ---------- Formulario ---------- */
-    document.getElementById("pasillo").innerHTML = PASILLOS.map(function (n) { return "<option>" + esc(n) + "</option>"; }).join("");
+    function opcionesHtml(lista, actual) {
+      return lista.map(function (n) { return "<option" + (n === actual ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("");
+    }
+    function conActual(lista, actual) { return actual && lista.indexOf(actual) < 0 ? lista.concat([actual]) : lista; }
+    function llenarListasForm() {
+      var pas = document.getElementById("pasillo");
+      var area = document.getElementById("area");
+      var p = valorVigente("pasillo", pas.value || "-");
+      var a = valorVigente("area", area.value || "");
+      pas.innerHTML = opcionesHtml(PASILLOS);
+      pas.value = PASILLOS.indexOf(p) >= 0 ? p : "-";
+      area.innerHTML = '<option value="">Seleccione el área</option>' + opcionesHtml(AREAS);
+      area.value = AREAS.indexOf(a) >= 0 ? a : "";
+    }
+    llenarListasForm();
     // Al elegir el número de pasillo, la ubicación arranca con "P30-" para escribir solo el resto.
     var prefijoActual = "";
     function prefijoDe(pasillo) { return pasillo && pasillo !== "-" ? pasillo + "-" : ""; }
@@ -907,9 +1043,6 @@
       ub.focus();
       if (ub.setSelectionRange) ub.setSelectionRange(ub.value.length, ub.value.length);
     });
-    document.getElementById("area").insertAdjacentHTML("beforeend", AREAS.map(function (a) {
-      return "<option>" + esc(a) + "</option>";
-    }).join(""));
     document.getElementById("codigo").addEventListener("input", function () {
       var el = this;
       var limpio = el.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
@@ -1014,7 +1147,7 @@
       var delTurno = turnoSel === "A" ? TURNO_A : (turnoSel === "B" ? TURNO_B : []);
       var coincide = function (n) {
         return !q || norm(n).indexOf(q) >= 0 ||
-          Object.keys(ALIAS_DUENOS).some(function (a) { return ALIAS_DUENOS[a] === n && a.indexOf(q) >= 0; });
+          Object.keys(ALIAS.dueno).some(function (a) { return ALIAS.dueno[a] === n && a.indexOf(q) >= 0; });
       };
       var primeros = DUENOS.filter(function (n) { return delTurno.indexOf(n) >= 0 && coincide(n); });
       var otros = DUENOS.filter(function (n) { return delTurno.indexOf(n) < 0 && coincide(n); });
@@ -1109,8 +1242,8 @@
       try {
         var d = JSON.parse(localStorage.getItem(KEY_BORRADOR) || "[]");
         if (!Array.isArray(d)) return [];
-        d.forEach(function (r) { if (!r.at) r.at = new Date().toISOString(); if (!r.pasillo) r.pasillo = derivarPasillo(r); if (r.dueno) r.dueno = unificarDueno(r.dueno); });
-        return d;
+        d.forEach(function (r) { if (!r.at) r.at = new Date().toISOString(); });
+        return conPasillo(d);
       } catch (e) { return []; }
     }
     var borrador = cargarBorrador();
@@ -1150,7 +1283,7 @@
     function leerFormulario() {
       var area = document.getElementById("area").value;
       var pasillo = document.getElementById("pasillo").value;
-      var ubicacion = document.getElementById("ubicacion").value.trim();
+      var ubicacion = valorVigente("ubicacion", document.getElementById("ubicacion").value.trim());
       if (pasillo !== "-" && ubicacion.toUpperCase() === (pasillo + "-")) ubicacion = "";
       var codigo = document.getElementById("codigo").value.trim().toUpperCase();
       var cantidadTxt = document.getElementById("cantidad").value.trim();
@@ -1161,7 +1294,7 @@
       var cantidad = Number(cantidadTxt);
       if (!ubicacion && !codigo && cantidadTxt === "" && !descripcion && !motivo && !comentario) return { vacio: true };
       if (!area) return { error: "Seleccione el área." };
-      if (PASILLOS.indexOf(pasillo) < 0) return { error: "Seleccione el número de pasillo." };
+      if (!pasillo) return { error: "Seleccione el número de pasillo." };
       if (ubicacion.length < 2) return { error: "Escriba la ubicación." };
       if (!CODIGO_RE.test(codigo)) return { error: "El código lleva letras y números, mínimo 4 caracteres." };
       if (descripcion.length < 3) return { error: "Escriba la descripción del material." };
@@ -1219,6 +1352,8 @@
     function entrarEdicion(rec) {
       editando = rec.tmp;
       var n = borrador.indexOf(rec) + 1;
+      document.getElementById("area").innerHTML = '<option value="">Seleccione el área</option>' + opcionesHtml(conActual(AREAS, rec.area));
+      document.getElementById("pasillo").innerHTML = opcionesHtml(conActual(PASILLOS, rec.pasillo || "-"));
       document.getElementById("area").value = rec.area;
       document.getElementById("pasillo").value = rec.pasillo || "-";
       prefijoActual = prefijoDe(rec.pasillo);
@@ -1386,7 +1521,15 @@
       if (!mesSel.options.length) {
         mesSel.innerHTML = '<option value="">Todos</option>' + MESES.map(function (m, i) { return '<option value="' + (i + 1) + '">' + m + "</option>"; }).join("");
         mesSel.value = String(Number(now.month));
-        areaSel.innerHTML = '<option value="">Todas</option>' + AREAS.map(function (a) { return "<option>" + esc(a) + "</option>"; }).join("");
+      }
+      var areasFiltro = AREAS.slice();
+      list.forEach(function (r) { if (r.area && areasFiltro.indexOf(r.area) < 0) areasFiltro.push(r.area); });
+      var firmaAreas = areasFiltro.join("\u0001");
+      if (areaSel.getAttribute("data-firma") !== firmaAreas) {
+        var areaActual = valorVigente("area", areaSel.value || "");
+        areaSel.innerHTML = '<option value="">Todas</option>' + opcionesHtml(areasFiltro);
+        areaSel.setAttribute("data-firma", firmaAreas);
+        areaSel.value = areasFiltro.indexOf(areaActual) >= 0 ? areaActual : "";
       }
       var years = {};
       years[now.year] = true;
@@ -1708,7 +1851,7 @@
     }
     function llenarDuenos(selId, list) {
       var sel = document.getElementById(selId);
-      var actual = sel.value;
+      var actual = unificarDueno(sel.value);
       var nombres = {};
       DUENOS.forEach(function (n) { nombres[n] = true; });
       list.forEach(function (r) { if (r.dueno) nombres[r.dueno] = true; });
@@ -1806,8 +1949,8 @@
       return '<div class="tv-barra"><span class="nom" title="' + esc(nombre) + '">' + esc(nombre) + '</span><span class="pista"><i class="seg-p" style="width:' + wp + '%"></i><i class="seg-c" style="width:' + wc + '%"></i></span><span class="tot">' + cantidadAfuera(p, c) + "</span></div>";
     }
     function etiquetaPasillo(n) {
-      if (n.indexOf("ME") === 0) return "M" + n.slice(2);
-      if (n.charAt(0) === "P") return n.slice(1);
+      if (/^ME\d+$/.test(n)) return "M" + n.slice(2);
+      if (/^P\d+$/.test(n)) return n.slice(1);
       return n;
     }
     function columnasHtml(filas, max) {
@@ -1868,7 +2011,10 @@
       document.getElementById("tvDuenos").innerHTML = filasDueno.length ? filasDueno.map(function (x) { return barraHtml(x.n, x.p, x.c, maxD); }).join("") : '<p class="tv-vacio">Sin registros en este filtro.</p>';
 
       var porPas = contar("pasillo");
-      var filasPas = PASILLOS.filter(function (n) { return n !== "-"; }).map(function (n) {
+      var pasTv = PASILLOS.filter(function (n) { return n !== "-"; });
+      var pasFuera = Object.keys(porPas).filter(function (n) { return n !== "-" && pasTv.indexOf(n) < 0; });
+      if (pasFuera.length) pasTv = pasTv.concat(pasFuera).sort(ordenPasillo);
+      var filasPas = pasTv.map(function (n) {
         var v = porPas[n] || { p: 0, c: 0 };
         return { n: n, etiq: etiquetaPasillo(n), p: v.p, c: v.c };
       });
@@ -2231,12 +2377,13 @@
         var n = Number(valor);
         if (valor === "" || !isFinite(n) || n < 0 || Math.floor(n) !== n) err = "Número entero, puede ser 0.";
         else valor = n;
-      } else if (campo === "pasillo") { if (PASILLOS.indexOf(valor) < 0) err = "Seleccione un número de pasillo."; } else if (campo === "motivo") { if (MOTIVOS.indexOf(valor) < 0) err = "Seleccione el motivo."; } else if (campo === "comentario") { if (valor.length < 5) err = "Escriba el comentario."; }
+      } else if (campo === "pasillo") { if (valor !== rec.pasillo && PASILLOS.indexOf(valor) < 0) err = "Seleccione un número de pasillo."; } else if (campo === "motivo") { if (MOTIVOS.indexOf(valor) < 0) err = "Seleccione el motivo."; } else if (campo === "comentario") { if (valor.length < 5) err = "Escriba el comentario."; }
       else if (campo === "dueno") {
         valor = unificarDueno(valor);
         var enLista = DUENOS.filter(function (x) { return norm(x) === norm(valor); })[0];
         if (enLista) valor = enLista; else if (!NOMBRE_RE.test(valor)) err = "Nombre y apellido.";
       } else if (!valor) err = "Campo requerido.";
+      else if (campo === "ubicacion") valor = valorVigente("ubicacion", valor);
       if (err) {
         var aviso = cell.querySelector(".edit-err");
         if (!aviso) { aviso = document.createElement("span"); aviso.className = "edit-err"; cell.appendChild(aviso); }
@@ -2263,9 +2410,12 @@
       cell.classList.add("is-editing");
       var html;
       if (campo === "area") {
-        html = "<select>" + AREAS.map(function (a) { return "<option" + (a === rec.area ? " selected" : "") + ">" + esc(a) + "</option>"; }).join("") + "</select>";
+        html = "<select>" + opcionesHtml(conActual(AREAS, rec.area), rec.area) + "</select>";
       } else if (campo === "pasillo") {
-        html = "<select>" + PASILLOS.map(function (n) { return "<option" + (n === (rec.pasillo || "-") ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "</select>";
+        html = "<select>" + opcionesHtml(conActual(PASILLOS, rec.pasillo || "-"), rec.pasillo || "-") + "</select>";
+      } else if (campo === "ubicacion") {
+        llenarUbicaciones();
+        html = '<input type="text" list="listaUbicaciones" maxlength="20" value="' + esc(rec.ubicacion || "") + '">';
       } else if (campo === "motivo") {
         html = '<select><option value="">Seleccione el motivo</option>' + MOTIVOS.map(function (m) { return "<option" + (m === rec.motivo ? " selected" : "") + ">" + esc(m) + "</option>"; }).join("") + "</select>";
       } else if (campo === "comentario") html = '<textarea maxlength="400">' + esc(rec.comentario || "") + "</textarea>";
@@ -2372,8 +2522,408 @@
       var cell = ev.target.closest("[data-edit]");
       if (cell) abrirEdicion(cell);
     });
+    /* ---------- Ajustes: listas y sincronización ---------- */
+    var AJ_INFO = {
+      dueno: { uno: "dueño de pasillo", ph: "Nombre del nuevo dueño", max: 60, ayuda: "Aparecen en la lista del formulario y en el filtro del admin." },
+      ubicacion: { uno: "ubicación", ph: "Nueva ubicación, ej. P30-12-3", max: 20, ayuda: "Incluye las ubicaciones de los registros. Se sugieren al escribir en el formulario, donde también se puede escribir una nueva." },
+      pasillo: { uno: "número de pasillo", ph: "Nuevo pasillo, ej. P42", max: 8, ayuda: "Aparecen en el formulario y en el gráfico de pasillos. La opción “-” (sin pasillo) siempre está disponible." },
+      area: { uno: "área", ph: "Nombre de la nueva área", max: 30, ayuda: "Aparecen en el formulario, en el filtro del admin y en el gráfico de áreas." }
+    };
+    function ajNombres(d, c) { return c === "dueno" ? d.dueno.map(function (o) { return o.n; }) : d[c].slice(); }
+    function ajBuscar(lista, v) { var k = claveCat(v); return lista.filter(function (n) { return claveCat(n) === k; })[0]; }
+    function ajUso(c, list) {
+      var uso = Object.create(null);
+      (list || load()).forEach(function (r) {
+        var v = limpiarNombre(r[c]);
+        if (!v || (c === "pasillo" && v === "-")) return;
+        var k = claveCat(v);
+        if (!uso[k]) uso[k] = { n: v, total: 0 };
+        uso[k].total++;
+      });
+      return uso;
+    }
+    function ajVigentes(d, c, uso) {
+      var lista = ajNombres(d, c);
+      if (c !== "ubicacion") return lista;
+      var vistos = Object.create(null);
+      lista.forEach(function (n) { vistos[claveCat(n)] = true; });
+      var ocultas = Object.create(null);
+      d.ocultas.forEach(function (k) { ocultas[k] = true; });
+      Object.keys(uso).forEach(function (k) { if (!vistos[k] && !ocultas[k]) lista.push(uso[k].n); });
+      return lista;
+    }
+    function ajPreparar(c, v) {
+      v = limpiarNombre(v);
+      if (c === "ubicacion") return v.toUpperCase();
+      if (c === "pasillo") {
+        v = v.toUpperCase();
+        if (/^\d+$/.test(v)) v = "P" + v;
+        return v.replace(/^(P|ME)0*(\d+)$/, "$1$2");
+      }
+      return v;
+    }
+    function ajValidar(c, v) {
+      if (!v) return "Escriba el nombre.";
+      if (v.length > AJ_INFO[c].max) return "Máximo " + AJ_INFO[c].max + " caracteres.";
+      if (Object.getOwnPropertyNames(Object.prototype).some(function (p) { return p.toLowerCase() === claveCat(v); })) return "Ese nombre no está permitido.";
+      if (c === "dueno") return /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ .'-]+$/.test(v) ? "" : "Use solo letras en el nombre.";
+      if (c === "pasillo") return /^[A-Z0-9][A-Z0-9-]*$/.test(v) ? "" : "Use letras, números o guion, sin espacios. Ejemplo: P42.";
+      if (v.length < 2) return "Escriba al menos 2 caracteres.";
+      return /[<>"]/.test(v) ? "No use los caracteres < > ni comillas." : "";
+    }
+    function ajQuitar(d, c, k) {
+      d[c] = d[c].filter(function (o) { return claveCat(c === "dueno" ? o.n : o) !== k; });
+    }
+    function ajPoner(d, c, n, t) {
+      if (c === "dueno") d.dueno.push({ n: n, t: t === "B" ? "B" : "A" });
+      else d[c].push(n);
+      if (c === "ubicacion") d.ocultas = d.ocultas.filter(function (k) { return k !== claveCat(n); });
+    }
+    /* Aplica un cambio sobre la versión más reciente de los ajustes. */
+    function ajEjecutar(base, op, uso) {
+      var d = ajNormal(base);
+      var c = op.c;
+      var vigentes = ajVigentes(d, c, uso);
+      var kDe = claveCat(op.de), kA = claveCat(op.a);
+      var origen = op.de ? ajBuscar(vigentes, op.de) : "";
+      var fuera = !origen && op.de && c !== "ubicacion" && uso[kDe];
+      if (op.tipo !== "agregar" && !origen && !(fuera && op.tipo === "modificar")) return { error: "“" + op.de + "” ya no está en la lista." };
+      if (op.tipo === "agregar") {
+        var ya = ajBuscar(vigentes, op.a);
+        if (ya) return { error: "“" + ya + "” ya está en la lista." };
+        d.cambios = d.cambios.filter(function (o) { return !(o.c === c && o.de === kA); });
+        ajPoner(d, c, op.a, op.t);
+      } else if (op.tipo === "eliminar") {
+        if (c === "area" && d.area.length <= 1) return { error: "Debe quedar al menos un área." };
+        ajQuitar(d, c, kDe);
+        if (c === "ubicacion" && d.ocultas.indexOf(kDe) < 0) d.ocultas.push(kDe);
+      } else {
+        var destino = kA !== kDe ? ajBuscar(vigentes, op.a) : "";
+        if (destino && !op.unir) return { error: "“" + destino + "” ya está en la lista." };
+        var nuevo = destino || op.a;
+        if (destino) {
+          ajQuitar(d, c, kDe);
+          if (c === "ubicacion" && !ajBuscar(d.ubicacion, destino)) ajPoner(d, c, destino);
+        } else if (origen && ajBuscar(ajNombres(d, c), origen)) {
+          d[c] = d[c].map(function (o) {
+            if (claveCat(c === "dueno" ? o.n : o) !== kDe) return o;
+            return c === "dueno" ? { n: nuevo, t: op.t === "B" ? "B" : "A" } : nuevo;
+          });
+        } else if (c === "ubicacion") ajPoner(d, c, nuevo);
+        if (c === "ubicacion") d.ocultas = d.ocultas.filter(function (k) { return k !== kA && k !== kDe; });
+        if (nuevo !== (origen || op.de)) {
+          d.cambios = d.cambios.filter(function (o) { return !(o.c === c && (o.de === kDe || o.de === kA)); })
+            .map(function (o) { return o.c === c && claveCat(o.a) === kDe ? { c: c, de: o.de, a: nuevo } : o; });
+          d.cambios.push({ c: c, de: kDe, a: nuevo });
+          if (kA !== kDe) d.cambios.push({ c: c, de: kA, a: nuevo });
+        }
+      }
+      d.rev = op.rev;
+      return { doc: d };
+    }
+
+    function opcionesDatalist(lista) { return lista.map(function (n) { return '<option value="' + esc(n) + '">'; }).join(""); }
+    document.body.insertAdjacentHTML("beforeend", '<datalist id="listaDuenos">' + opcionesDatalist(DUENOS) + '</datalist><datalist id="listaUbicaciones"></datalist>');
+    function llenarUbicaciones() {
+      var dl = document.getElementById("listaUbicaciones");
+      var lista = ajVigentes(ajustes, "ubicacion", ajUso("ubicacion")).sort(ordenNatural);
+      var firmaDl = lista.join("\u0001");
+      if (dl.getAttribute("data-firma") === firmaDl) return;
+      dl.setAttribute("data-firma", firmaDl);
+      dl.innerHTML = opcionesDatalist(lista);
+    }
+    document.getElementById("ubicacion").addEventListener("focus", llenarUbicaciones);
+
+    function ajAdoptar(d) {
+      var nuevo = ajNormal(d);
+      if (nuevo.rev === ajustes.rev) return;
+      aplicarAjustes(nuevo);
+      try { localStorage.setItem(KEY_AJ, JSON.stringify(ajustes)); } catch (e) { /* noop */ }
+      llenarListasForm();
+      prefijoActual = prefijoDe(document.getElementById("pasillo").value);
+      var ub = document.getElementById("ubicacion");
+      if (ub.value) ub.value = valorVigente("ubicacion", ub.value);
+      if (comboInput.value) { comboInput.value = unificarDueno(comboInput.value); avisoDueno(); }
+      if (!comboList.hidden) cerrarCombo();
+      document.getElementById("listaDuenos").innerHTML = opcionesDatalist(DUENOS);
+      llenarUbicaciones();
+      if (borrador.length) { conPasillo(borrador); guardarBorrador(); pintarBorrador(); }
+      CATS.forEach(function (c) {
+        var unicos = function (arr) { return arr.filter(function (v, i) { return arr.indexOf(v) === i; }); };
+        if (adminColFiltros[c]) adminColFiltros[c] = unicos(adminColFiltros[c].map(function (v) { return valorVigente(c, v); }));
+        if (tvColFiltros[c]) tvColFiltros[c] = unicos(tvColFiltros[c].map(function (v) { return norm(valorVigente(c, v)); }));
+      });
+      if (document.getElementById("view-admin").classList.contains("is-on") && !document.querySelector("#adminRows td.is-editing")) renderAdmin();
+      if (document.getElementById("view-tv").classList.contains("is-on")) renderTv();
+      ajRefrescar();
+    }
+
+    var ajListo = false;
+    var ajLeyendo = null;
+    var ajGuardando = false;
+    var ajGen = 0;
+    function ajLeer() {
+      var bridge = window.PlatformFirebaseBridge;
+      if (!bridge || !bridge.ensureReady || !bridge.pullResult) return Promise.resolve(false);
+      if (ajLeyendo) return ajLeyendo;
+      var gen = ajGen;
+      ajLeyendo = bridge.ensureReady().then(function (db) {
+        return db ? bridge.pullResult(NUBE_AJ) : null;
+      }).then(function (res) {
+        if (!res || !res.ok) return false;
+        if (gen === ajGen && !ajGuardando) {
+          if (res.value != null && !ajValido(res.value)) return false;
+          ajAdoptar(res.value);
+          ajListo = true;
+        }
+        return true;
+      }).catch(function () { return false; }).then(function (ok) { ajLeyendo = null; return ok; });
+      return ajLeyendo;
+    }
+    /* Antes de reutilizar un nombre anterior, deja guardado en sus registros el nombre corregido. */
+    function ajFijarRegistros(c, k) {
+      var crudo = [];
+      try { crudo = JSON.parse(localStorage.getItem(KEY) || "[]") || []; } catch (e) { crudo = []; }
+      var ids = Object.create(null);
+      var hay = false;
+      crudo.forEach(function (r) {
+        if (!r || !r[c] || claveCat(r[c]) !== k) return;
+        if (valorVigente(c, r[c]) !== r[c]) { ids[r.id] = true; hay = true; }
+      });
+      if (!hay) return Promise.resolve(true);
+      var marca = new Date().toISOString();
+      var list = load();
+      list.forEach(function (r) { if (ids[r.id]) r.updatedAt = marca; });
+      return publicar(list);
+    }
+    function ajGuardar(op) {
+      var bridge = window.PlatformFirebaseBridge;
+      var uso = ajUso(op.c);
+      op.rev = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      var previo = ajEjecutar(ajustes, op, uso);
+      if (previo.error) return Promise.resolve(previo);
+      var fallo = "";
+      function mezclar(remoto) {
+        fallo = "";
+        try {
+          if (!ajValido(remoto)) { fallo = "Los ajustes guardados no se pudieron leer."; return remoto; }
+          var r = ajEjecutar(remoto, op, uso);
+          if (r.error) { fallo = r.error; return remoto; }
+          return r.doc;
+        } catch (e) { fallo = "No se pudo aplicar el cambio."; return remoto; }
+      }
+      var kA = claveCat(op.a);
+      var reusar = op.tipo !== "eliminar" && ALIAS[op.c][kA] && claveCat(ALIAS[op.c][kA]) !== kA &&
+        !(op.tipo === "modificar" && claveCat(ALIAS[op.c][kA]) === claveCat(op.de));
+      ajGuardando = true;
+      ajGen++;
+      return (reusar ? ajFijarRegistros(op.c, kA) : Promise.resolve(true)).then(function (ok) {
+        if (!ok) return { ok: false };
+        return bridge.pushCas(NUBE_AJ, previo.doc, mezclar);
+      }).catch(function () { return { ok: false }; }).then(function (r) {
+        ajGuardando = false;
+        ajGen++;
+        if (!r || !r.ok || !r.data) return { error: "No se pudo guardar. Revise la conexión e intente de nuevo." };
+        ajAdoptar(r.data);
+        if (fallo || r.data.rev !== op.rev) return { error: fallo || "No se pudo guardar. Intente de nuevo." };
+        return { ok: true };
+      });
+    }
+
+    /* ---------- Ajustes: ventana ---------- */
+    var ajModal = document.getElementById("ajustes");
+    var ajListaEl = document.getElementById("ajLista");
+    var ajNombre = document.getElementById("ajNombre");
+    var ajTurno = document.getElementById("ajTurno");
+    var ajBusca = document.getElementById("ajBusca");
+    var ajCat = "dueno";
+    var ajEdit = null;   // { n, fuera }
+    var ajOcupado = false;
+    function ajAviso(texto, tipo) {
+      var el = document.getElementById("ajMsg");
+      el.textContent = texto || "";
+      el.className = "aj-msg" + (tipo ? " " + tipo : "");
+    }
+    function ajRegistros(n) { return n + (n === 1 ? " registro" : " registros"); }
+    function ajTurnoDe(n) { return TURNO_B.indexOf(n) >= 0 ? "B" : "A"; }
+    function ajBoton(acc, n, texto, cls) {
+      return '<button type="button" class="status-btn ' + (cls || "") + '" data-acc="' + acc + '" data-n="' + esc(n) + '">' + texto + "</button>";
+    }
+    function ajFila(n, total, fuera) {
+      if (ajEdit && ajEdit.n === n) {
+        var t = ajTurnoDe(n);
+        return '<div class="aj-fila editando"><input type="text" id="ajEditNombre" maxlength="' + AJ_INFO[ajCat].max + '" value="' + esc(n) + '" autocomplete="off" aria-label="Modificar nombre">' +
+          (ajCat === "dueno" && !fuera ? '<select id="ajEditTurno" aria-label="Turno"><option value="A"' + (t === "A" ? " selected" : "") + '>Turno A</option><option value="B"' + (t === "B" ? " selected" : "") + ">Turno B</option></select>" : "") +
+          '<div class="aj-acc">' + ajBoton("guardar", n, "Guardar", "ok-aj") + ajBoton("cancelar", n, "Cancelar") + "</div></div>";
+      }
+      var turno = ajCat === "dueno" && !fuera ? '<span class="aj-turno' + (ajTurnoDe(n) === "B" ? " b" : "") + '">Turno ' + ajTurnoDe(n) + "</span>" : "";
+      return '<div class="aj-fila"><span class="aj-nom">' + esc(n) + "</span>" + turno + '<span class="aj-uso">' + ajRegistros(total) + '</span><div class="aj-acc">' +
+        (fuera ? ajBoton("incluir", n, "Agregar a la lista") : "") + ajBoton("modificar", n, "Modificar", "edit") +
+        (fuera ? "" : ajBoton("eliminar", n, "Eliminar", "del")) + "</div></div>";
+    }
+    function ajPintar() {
+      var uso = ajUso(ajCat);
+      var q = claveCat(ajBusca.value);
+      var pasa = function (n) { return !q || claveCat(n).indexOf(q) >= 0; };
+      var total = function (n) { var u = uso[claveCat(n)]; return u ? u.total : 0; };
+      var lista = ajCat === "dueno" ? DUENOS : ajCat === "pasillo" ? PASILLOS.slice(1) : ajCat === "area" ? AREAS : ajVigentes(ajustes, "ubicacion", uso).sort(ordenNatural);
+      var dentro = Object.create(null);
+      lista.forEach(function (n) { dentro[claveCat(n)] = true; });
+      var fuera = ajCat === "ubicacion" ? [] : Object.keys(uso).filter(function (k) { return !dentro[k]; }).map(function (k) { return uso[k].n; }).sort(ordenNatural);
+      var vis = lista.filter(pasa), visF = fuera.filter(pasa);
+      var html = vis.map(function (n) { return ajFila(n, total(n), false); }).join("");
+      if (visF.length) html += '<div class="aj-grupo">En registros, pero fuera de la lista</div>' + visF.map(function (n) { return ajFila(n, total(n), true); }).join("");
+      ajListaEl.innerHTML = html || '<p class="aj-vacio">' + (q ? "Sin coincidencias." : "La lista está vacía.") + "</p>";
+      ajBloquear(ajOcupado);
+    }
+    function ajRefrescar() {
+      if (ajModal && !ajModal.hidden && !ajEdit && !ajOcupado) ajPintar();
+    }
+    function ajBloquear(on) {
+      ajOcupado = on;
+      ajModal.querySelectorAll("#ajAgregar, #ajTabs button, #ajLista button").forEach(function (b) { b.disabled = on; });
+    }
+    function ajElegir(c) {
+      ajCat = c;
+      ajEdit = null;
+      ajModal.querySelectorAll("#ajTabs button").forEach(function (b) {
+        var on = b.getAttribute("data-cat") === c;
+        b.classList.toggle("is-on", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      document.getElementById("ajAyuda").textContent = AJ_INFO[c].ayuda + " Al modificar, los registros existentes toman el nombre nuevo. Al eliminar, sale de la lista y los registros se conservan.";
+      ajNombre.value = "";
+      ajNombre.placeholder = AJ_INFO[c].ph;
+      ajNombre.maxLength = AJ_INFO[c].max;
+      ajTurno.value = "";
+      ajTurno.hidden = c !== "dueno";
+      ajBusca.value = "";
+      ajAviso("");
+      ajPintar();
+      ajListaEl.scrollTop = 0;
+    }
+    function ajCerrar() {
+      if (ajOcupado) return;
+      ajModal.hidden = true;
+      ajEdit = null;
+      document.getElementById("goAjustes").focus();
+    }
+    function ajAplicar(op, exito, alTerminar) {
+      if (!adminOn || ajOcupado) return;
+      ajBloquear(true);
+      ajAviso("Guardando…", "espera");
+      (ajListo && nubeLista ? Promise.resolve(true) : ajLeer()).then(function () {
+        if (!ajListo || !nubeLista) return { error: "Sin conexión con la nube. Intente de nuevo en unos segundos." };
+        return ajGuardar(op);
+      }).then(function (r) {
+        ajBloquear(false);
+        if (r.error) { ajAviso(r.error, "mal"); return; }
+        ajEdit = null;
+        if (alTerminar) alTerminar();
+        ajAviso(exito);
+        ajPintar();
+      });
+    }
+    function ajAgregar(valor, turno, alTerminar) {
+      var c = ajCat;
+      var v = ajPreparar(c, valor);
+      var err = ajValidar(c, v);
+      if (!err && c === "dueno" && !turno) err = "Seleccione el turno.";
+      if (!err) { var ya = ajBuscar(ajVigentes(ajustes, c, ajUso(c)), v); if (ya) err = "“" + ya + "” ya está en la lista."; }
+      if (err) { ajAviso(err, "mal"); return; }
+      var op = { tipo: "agregar", c: c, a: v, t: turno };
+      var hacer = function () { ajAplicar(op, "Se agregó “" + v + "”.", alTerminar); };
+      var previo = valorVigente(c, v);
+      if (claveCat(previo) !== claveCat(v)) {
+        confirmar("Agregar de nuevo", "“" + v + "” se cambió antes por “" + previo + "”. Los registros anteriores seguirán con “" + previo + "” y “" + v + "” volverá a la lista por separado.").then(function (ok) { if (ok) hacer(); });
+      } else hacer();
+    }
+    function ajModificar() {
+      if (!ajEdit || ajOcupado) return;
+      var c = ajCat, de = ajEdit.n, fuera = ajEdit.fuera;
+      var escrito = limpiarNombre(document.getElementById("ajEditNombre").value);
+      var selT = document.getElementById("ajEditTurno");
+      var t = selT ? selT.value : "";
+      var v = escrito === de ? de : ajPreparar(c, escrito);
+      if (v === de && (!selT || t === ajTurnoDe(de))) { ajEdit = null; ajAviso(""); ajPintar(); return; }
+      var uso = ajUso(c);
+      var destino = claveCat(v) !== claveCat(de) ? ajBuscar(ajVigentes(ajustes, c, uso), v) : "";
+      var err = v === de || destino ? "" : ajValidar(c, v);
+      if (err) { ajAviso(err, "mal"); return; }
+      var n = uso[claveCat(de)] ? uso[claveCat(de)].total : 0;
+      var op = { tipo: "modificar", c: c, de: de, a: destino || v, t: t, unir: !!destino };
+      var exito = destino ? "“" + de + "” se unificó con “" + destino + "”." : "Se guardó “" + v + "”.";
+      var hacer = function () { ajAplicar(op, exito); };
+      var cambio = n ? " Se " + (n === 1 ? "actualizará " : "actualizarán ") + ajRegistros(n) + "." : "";
+      if (destino) {
+        confirmar("Unificar", "“" + destino + "” ya existe. ¿Desea unificar “" + de + "” con “" + destino + "”?" + cambio).then(function (ok) { if (ok) hacer(); });
+      } else if (n && v !== de) {
+        confirmar("Modificar " + AJ_INFO[c].uno, "¿Cambiar “" + de + "” por “" + v + "”?" + cambio + (fuera ? " Seguirá fuera de la lista." : "")).then(function (ok) { if (ok) hacer(); });
+      } else hacer();
+    }
+    function ajEliminar(n) {
+      var c = ajCat;
+      if (c === "area" && AREAS.length <= 1) { ajAviso("Debe quedar al menos un área.", "mal"); return; }
+      var u = ajUso(c)[claveCat(n)];
+      var extra = u ? " " + (u.total === 1 ? "El registro que lo usa se conserva." : "Los " + u.total + " registros que lo usan se conservan.") : "";
+      confirmar("Eliminar " + AJ_INFO[c].uno, "¿Eliminar “" + n + "” de la lista?" + extra).then(function (ok) {
+        if (ok) ajAplicar({ tipo: "eliminar", c: c, de: n }, "Se eliminó “" + n + "” de la lista.");
+      });
+    }
+    document.getElementById("goAjustes").addEventListener("click", function () {
+      if (!adminOn) return;
+      ajModal.hidden = false;
+      ajElegir("dueno");
+      ajNombre.focus();
+      ajLeer().then(function (ok) {
+        if (!ok && !ajModal.hidden) ajAviso("Sin conexión con la nube. Los cambios no se podrán guardar hasta que vuelva.", "mal");
+      });
+    });
+    document.getElementById("ajCerrar").addEventListener("click", ajCerrar);
+    document.getElementById("ajTabs").addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-cat]");
+      if (b && !ajOcupado) ajElegir(b.getAttribute("data-cat"));
+    });
+    document.getElementById("ajNuevo").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      ajAgregar(ajNombre.value, ajCat === "dueno" ? ajTurno.value : "", function () { ajNombre.value = ""; ajBusca.value = ""; ajNombre.focus(); });
+    });
+    ajBusca.addEventListener("input", function () { ajEdit = null; ajPintar(); });
+    ajListaEl.addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-acc]");
+      if (!b || ajOcupado) return;
+      var acc = b.getAttribute("data-acc"), n = b.getAttribute("data-n");
+      if (acc === "modificar") {
+        ajEdit = { n: n, fuera: !ajBuscar(ajVigentes(ajustes, ajCat, ajUso(ajCat)), n) };
+        ajAviso("");
+        ajPintar();
+        var inp = document.getElementById("ajEditNombre");
+        if (inp) { inp.focus(); inp.select(); }
+      } else if (acc === "cancelar") { ajEdit = null; ajAviso(""); ajPintar(); }
+      else if (acc === "guardar") ajModificar();
+      else if (acc === "eliminar") ajEliminar(n);
+      else if (acc === "incluir") {
+        if (ajCat === "dueno") {
+          ajTurno.value = "";
+          ajNombre.value = n;
+          ajAviso("Seleccione el turno de “" + n + "” y presione Agregar.", "espera");
+          ajTurno.focus();
+        } else ajAgregar(n, "");
+      }
+    });
+    ajModal.addEventListener("keydown", function (ev) {
+      if (ev.target.closest && ev.target.closest(".aj-fila.editando")) {
+        if (ev.key === "Enter" && ev.target.tagName === "INPUT") { ev.preventDefault(); ajModificar(); return; }
+        if (ev.key === "Escape" && !ajOcupado) { ev.preventDefault(); ajEdit = null; ajAviso(""); ajPintar(); return; }
+      }
+      if (ev.key === "Escape") { ev.preventDefault(); ajCerrar(); }
+    });
+    ajLeer();
+    window.setInterval(function () { if (!document.hidden && !ajGuardando) ajLeer(); }, 5000);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) ajLeer(); });
+    window.addEventListener("online", ajLeer);
+
     iniciarVivo();
-    document.body.insertAdjacentHTML("beforeend", '<datalist id="listaDuenos">' + DUENOS.map(function (n) { return '<option value="' + esc(n) + '">'; }).join("") + "</datalist>");
   </script>
 </body>
 </html>

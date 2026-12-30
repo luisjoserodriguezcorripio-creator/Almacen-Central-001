@@ -618,7 +618,10 @@
       return "-";
     }
     function conPasillo(list) {
-      list.forEach(function (r) { if (!r.pasillo) r.pasillo = derivarPasillo(r); });
+      list.forEach(function (r) {
+        if (!r.pasillo) r.pasillo = derivarPasillo(r);
+        if (r.dueno) r.dueno = unificarDueno(r.dueno);
+      });
       return list;
     }
     // Responsables de pasillos y zonas (Turno A y Turno B), sin repetir.
@@ -629,7 +632,7 @@
       "Aneudy Martinez", "Randy Feliz", "Rodrigo Zaya", "Roqui Garcia", "Enmanuel Vicioso", "Yeison Perez",
       "Handerson Ogando", "Richard Martinez", "Pedro Rodriguez", "Rolando Corportan", "Ezequiel Correa",
       "José Severino", "Julio Lugo", "Nelson Flete", "Cesar", "Anthony", "Jerez", "Ravelo", "Luis Valdez",
-      "José Modesto", "Miguel Sanchez", "Santos Nolasco", "Eliezer Beltré"
+      "José Modesto", "Miguel Sanchez", "Santos Nolasco", "Eliezer Beltré", "Yadelis Alcantara"
     ];
     DUENOS.sort(function (a, b) { return a.localeCompare(b, "es", { sensitivity: "base" }); });
     // Responsables según la tabla de pasillos y zonas.
@@ -656,6 +659,14 @@
     }
     function norm(s) {
       return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+    }
+    // Variantes escritas a mano que corresponden al mismo dueño de pasillo.
+    var ALIAS_DUENOS = Object.assign(Object.create(null), {
+      "yadeli alcantara": "Yadelis Alcantara",
+      "yadelis alcantara": "Yadelis Alcantara"
+    });
+    function unificarDueno(nombre) {
+      return ALIAS_DUENOS[norm(nombre).replace(/\s+/g, " ")] || nombre;
     }
     function load() {
       try {
@@ -1001,7 +1012,10 @@
     function pintarCombo(todos) {
       var q = todos ? "" : norm(comboInput.value);
       var delTurno = turnoSel === "A" ? TURNO_A : (turnoSel === "B" ? TURNO_B : []);
-      var coincide = function (n) { return !q || norm(n).indexOf(q) >= 0; };
+      var coincide = function (n) {
+        return !q || norm(n).indexOf(q) >= 0 ||
+          Object.keys(ALIAS_DUENOS).some(function (a) { return ALIAS_DUENOS[a] === n && a.indexOf(q) >= 0; });
+      };
       var primeros = DUENOS.filter(function (n) { return delTurno.indexOf(n) >= 0 && coincide(n); });
       var otros = DUENOS.filter(function (n) { return delTurno.indexOf(n) < 0 && coincide(n); });
       comboItems = primeros.concat(otros);
@@ -1015,7 +1029,7 @@
         };
         if (turnoSel && primeros.length) html += '<li class="grupo" role="presentation">Turno ' + turnoSel + "</li>";
         primeros.forEach(function (n, i) { html += li(n, i); });
-        if (turnoSel && otros.length) html += '<li class="grupo otros" role="presentation">' + (primeros.length ? "Otros responsables" : "Responsables de otros turnos") + "</li>";
+        if (turnoSel && otros.length) html += '<li class="grupo otros" role="presentation">' + (primeros.length || otros.some(function (n) { return TURNO_A.indexOf(n) < 0 && TURNO_B.indexOf(n) < 0; }) ? "Otros responsables" : "Responsables de otros turnos") + "</li>";
         otros.forEach(function (n, i) { html += li(n, primeros.length + i); });
         comboList.innerHTML = html;
       }
@@ -1032,7 +1046,7 @@
       avisoDueno();
     }
     function avisoDueno() {
-      var v = norm(comboInput.value);
+      var v = norm(unificarDueno(comboInput.value));
       if (!v) { comboHint.textContent = ""; return; }
       var existe = DUENOS.some(function (n) { return norm(n) === v; });
       comboHint.textContent = existe ? "Dueño de pasillo del listado." : "Nombre fuera del listado: se registrará como lo escribió.";
@@ -1095,7 +1109,7 @@
       try {
         var d = JSON.parse(localStorage.getItem(KEY_BORRADOR) || "[]");
         if (!Array.isArray(d)) return [];
-        d.forEach(function (r) { if (!r.at) r.at = new Date().toISOString(); if (!r.pasillo) r.pasillo = derivarPasillo(r); });
+        d.forEach(function (r) { if (!r.at) r.at = new Date().toISOString(); if (!r.pasillo) r.pasillo = derivarPasillo(r); if (r.dueno) r.dueno = unificarDueno(r.dueno); });
         return d;
       } catch (e) { return []; }
     }
@@ -1143,7 +1157,7 @@
       var descripcion = document.getElementById("descripcion").value.trim();
       var motivo = document.getElementById("motivo").value;
       var comentario = document.getElementById("comentario").value.trim();
-      var dueno = comboInput.value.replace(/\s+/g, " ").trim();
+      var dueno = unificarDueno(comboInput.value.replace(/\s+/g, " ").trim());
       var cantidad = Number(cantidadTxt);
       if (!ubicacion && !codigo && cantidadTxt === "" && !descripcion && !motivo && !comentario) return { vacio: true };
       if (!area) return { error: "Seleccione el área." };
@@ -1848,10 +1862,10 @@
       var porDueno = contar("dueno");
       var filasDueno = Object.keys(porDueno).map(function (n) { return { n: n, p: porDueno[n].p, c: porDueno[n].c }; })
         .sort(function (a, b) { return (b.p + b.c) - (a.p + a.c) || (b.p - a.p) || a.n.localeCompare(b.n, "es"); });
-      var topN = 8;
+      // Se muestran todos los dueños con registros, sin recortar la lista.
       var maxD = Math.max.apply(null, filasDueno.map(function (x) { return x.p + x.c; }).concat([1]));
-      document.getElementById("tvDuenoNota").textContent = filasDueno.length > topN ? "Top " + topN + " de " + filasDueno.length : "";
-      document.getElementById("tvDuenos").innerHTML = filasDueno.length ? filasDueno.slice(0, topN).map(function (x) { return barraHtml(x.n, x.p, x.c, maxD); }).join("") : '<p class="tv-vacio">Sin registros en este filtro.</p>';
+      document.getElementById("tvDuenoNota").textContent = filasDueno.length ? filasDueno.length + (filasDueno.length === 1 ? " dueño" : " dueños") : "";
+      document.getElementById("tvDuenos").innerHTML = filasDueno.length ? filasDueno.map(function (x) { return barraHtml(x.n, x.p, x.c, maxD); }).join("") : '<p class="tv-vacio">Sin registros en este filtro.</p>';
 
       var porPas = contar("pasillo");
       var filasPas = PASILLOS.filter(function (n) { return n !== "-"; }).map(function (n) {
@@ -2219,6 +2233,7 @@
         else valor = n;
       } else if (campo === "pasillo") { if (PASILLOS.indexOf(valor) < 0) err = "Seleccione un número de pasillo."; } else if (campo === "motivo") { if (MOTIVOS.indexOf(valor) < 0) err = "Seleccione el motivo."; } else if (campo === "comentario") { if (valor.length < 5) err = "Escriba el comentario."; }
       else if (campo === "dueno") {
+        valor = unificarDueno(valor);
         var enLista = DUENOS.filter(function (x) { return norm(x) === norm(valor); })[0];
         if (enLista) valor = enLista; else if (!NOMBRE_RE.test(valor)) err = "Nombre y apellido.";
       } else if (!valor) err = "Campo requerido.";

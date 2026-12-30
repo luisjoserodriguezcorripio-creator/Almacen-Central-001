@@ -234,6 +234,7 @@
     #pdfAcuracidadHoja th { background: #f8fafc; color: #475569; font-size: 10px; text-transform: uppercase; }
     #pdfAcuracidadHoja td.num { text-align: center; white-space: nowrap; }
     .top-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+    .top-actions button { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding-top: 0; padding-bottom: 0; line-height: 1; white-space: nowrap; }
     .btn-tv { background: #0f172a; color: #fff; border: 1px solid #0f172a; border-radius: 10px; padding: 0.55rem 0.95rem; font-weight: 800; font-size: 0.9rem; cursor: pointer; }
     #view-tv { background: #070b14; color: #f8fafc; }
     #view-tv .shell { max-width: none; width: 100%; padding: 1rem 1.4rem 1.4rem; }
@@ -575,8 +576,8 @@
           <p class="muted" style="margin:0.2rem 0 0">Clic en cualquier dato para corregir un error.</p>
         </div>
         <div class="top-actions">
-          <button type="button" class="ghost" id="goAjustes" aria-haspopup="dialog">⚙ Ajustes</button>
           <button type="button" class="btn-tv" id="goTv">Ver TV · Indicadores</button>
+          <button type="button" class="ghost" id="goAjustes" aria-haspopup="dialog">⚙ Ajustes</button>
           <button type="button" class="ghost" id="adminOut">Salir</button>
         </div>
       </div>

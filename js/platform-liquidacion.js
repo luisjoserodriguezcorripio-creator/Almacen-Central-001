@@ -224,7 +224,8 @@
 
   function valorSv(factura) {
     var rec = state.sv && state.sv[claveSv(factura)];
-    return rec && (rec.v === 'si' || rec.v === 'no') ? rec.v : '';
+    if (!rec || rec.deleted) return '';
+    return rec.v === 'si' || rec.v === 'no' ? rec.v : '';
   }
 
   function textoSv(v) {
@@ -237,6 +238,7 @@
       Object.keys(mapa).forEach(function (k) {
         var rec = mapa[k];
         if (!rec || typeof rec !== 'object') return;
+        if (!rec.deleted && rec.v !== 'si' && rec.v !== 'no') return;
         var prev = out[k];
         if (!prev || String(rec.updatedAt || '') >= String(prev.updatedAt || '')) out[k] = rec;
       });
@@ -1666,11 +1668,11 @@
     var v = f.sv || '';
     if (!puedeCotejar()) {
       if (!v) return '<td class="liq-sv"></td>';
-      return '<td class="liq-sv"><span class="liq-sv-valor is-' + v + '">' + textoSv(v) + '</span></td>';
+      return '<td class="liq-sv"><span class="liq-sv-fijo is-' + v + '">' + textoSv(v) + '</span></td>';
     }
-    return '<td class="liq-sv"><span class="liq-sv-op">' +
-      '<button type="button" class="' + (v === 'si' ? 'is-si' : '') + '" data-act="sv" data-valor="si" data-factura="' + esc(f.factura) + '" aria-pressed="' + (v === 'si' ? 'true' : 'false') + '" aria-label="Marcar Sí">Sí</button>' +
-      '<button type="button" class="' + (v === 'no' ? 'is-no' : '') + '" data-act="sv" data-valor="no" data-factura="' + esc(f.factura) + '" aria-pressed="' + (v === 'no' ? 'true' : 'false') + '" aria-label="Marcar No">No</button>' +
+    return '<td class="liq-sv"><span class="liq-sv-op" data-sv-fila="' + esc(f.factura) + '">' +
+      '<button type="button" class="liq-sv-btn is-si' + (v === 'si' ? ' is-on' : '') + '" data-act="sv" data-valor="si" data-factura="' + esc(f.factura) + '" aria-pressed="' + (v === 'si' ? 'true' : 'false') + '">Sí</button>' +
+      '<button type="button" class="liq-sv-btn is-no' + (v === 'no' ? ' is-on' : '') + '" data-act="sv" data-valor="no" data-factura="' + esc(f.factura) + '" aria-pressed="' + (v === 'no' ? 'true' : 'false') + '">No</button>' +
       '</span></td>';
   }
 
@@ -2242,7 +2244,7 @@
       '</div>' +
       tablaMonitor() +
       (despacho
-        ? '<div class="liq-actions"><button type="button" data-act="imprimir-monitor">Imprimir monitor</button><button type="button" class="is-ghost" data-act="imprimir-monitor-sel">Imprimir seleccionadas</button><span class="liq-sel-total" id="liqSelTotal">Seleccionadas: ' + miles(Object.keys(view.marcadas || {}).length) + '</span></div><p class="liq-lead">Toque Sí o No. Si se equivoca, toque otra vez el mismo para descotejar.</p>' + msgHtml()
+        ? '<div class="liq-actions"><button type="button" data-act="imprimir-monitor">Imprimir monitor</button><button type="button" class="is-ghost" data-act="imprimir-monitor-sel">Imprimir seleccionadas</button><span class="liq-sel-total" id="liqSelTotal">Seleccionadas: ' + miles(Object.keys(view.marcadas || {}).length) + '</span></div><p class="liq-lead">Sí queda en verde y No en rojo. Si te equivocas, toca otra vez el mismo valor o presiona Supr para quitarlo.</p>' + msgHtml()
         : '') +
       '</section></section>' +
       (despacho ? '' : '<section class="liq-franja">' +
@@ -4090,21 +4092,65 @@
     });
   }
 
+  function limpiarColaSv(key) {
+    function queda(item) {
+      if (!item) return false;
+      if (item.path === PATH + '/sv/' + key) return false;
+      if (item.patch && item.path === PATH + '/sv' && item.data && Object.prototype.hasOwnProperty.call(item.data, key)) return false;
+      return true;
+    }
+    salida = salida.filter(queda);
+    outbox = outbox.filter(queda);
+    guardarOutbox();
+  }
+
+  function enfocarSv(factura) {
+    view.svFoco = factura || '';
+    if (!factura) return;
+    var btn = global.document.querySelector('.liq-sv-btn[data-factura="' + factura + '"]');
+    if (btn) focoSinMover(btn);
+  }
+
   function guardarSv(factura, valor) {
     if (!puedeCotejar()) return;
     factura = normFactura(factura);
-    if (!factura || (valor !== 'si' && valor !== 'no' && valor !== '')) return;
+    if (!factura || (valor !== 'si' && valor !== 'no')) return;
+    if (valorSv(factura) === valor) {
+      borrarSv(factura);
+      return;
+    }
     var user = currentUser();
     var key = claveSv(factura);
-    var rec = valor
-      ? { factura: factura, v: valor, u: user ? user.username : '', updatedAt: nowIso() }
-      : { factura: factura, v: '', deleted: true, u: user ? user.username : '', updatedAt: nowIso() };
+    var rec = { factura: factura, v: valor, u: user ? user.username : '', updatedAt: nowIso() };
     if (!state.sv) state.sv = {};
     state.sv[key] = rec;
+    view.svAbierta = '';
+    view.svFoco = factura;
     view.monitorSucio = true;
+    limpiarColaSv(key);
     encolar(PATH + '/sv/' + key, rec);
     pushCloud();
     aplicarFiltroMonitor();
+    enfocarSv(factura);
+  }
+
+  function borrarSv(factura) {
+    if (!puedeCotejar()) return;
+    factura = normFactura(factura);
+    if (!factura || !valorSv(factura)) return;
+    var user = currentUser();
+    var key = claveSv(factura);
+    var marca = {};
+    marca[key] = null;
+    if (!state.sv) state.sv = {};
+    state.sv[key] = { factura: factura, v: '', deleted: true, u: user ? user.username : '', updatedAt: nowIso() };
+    view.svFoco = factura;
+    view.monitorSucio = true;
+    limpiarColaSv(key);
+    encolar(PATH + '/sv', marca, true);
+    pushCloud();
+    aplicarFiltroMonitor();
+    enfocarSv(factura);
   }
 
   function imprimirMonitorSv(soloMarcadas) {
@@ -4142,10 +4188,7 @@
     if (!btn || !app.contains(btn)) return;
     var act = btn.getAttribute('data-act');
     if (act === 'sv') {
-      if (!puedeCotejar()) return;
-      var facSv = btn.getAttribute('data-factura');
-      var valorSvBtn = btn.getAttribute('data-valor');
-      guardarSv(facSv, valorSv(facSv) === valorSvBtn ? '' : valorSvBtn);
+      guardarSv(btn.getAttribute('data-factura'), btn.getAttribute('data-valor'));
       return;
     }
     if (act === 'imprimir-monitor' || act === 'imprimir-monitor-sel') {
@@ -4788,6 +4831,18 @@
 
   function onKey(ev) {
     var el = ev.target;
+    if (puedeCotejar() && (ev.key === 'Delete' || ev.key === 'Del')) {
+      var tag = el && el.tagName;
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+        var filaSv = el && el.closest ? el.closest('[data-sv-fila]') : null;
+        var facturaSv = filaSv ? filaSv.getAttribute('data-sv-fila') : view.svFoco;
+        if (facturaSv && valorSv(facturaSv)) {
+          ev.preventDefault();
+          borrarSv(facturaSv);
+          return;
+        }
+      }
+    }
     if (el && el.id === 'liqIdc' && !el.readOnly && !esRecibidor()) {
       var start = el.selectionStart || 0;
       var end = el.selectionEnd || 0;

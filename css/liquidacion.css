@@ -549,20 +549,18 @@ body.liq-app.is-monitor .liq-monitor-box .liq-table-wrap {
 .liq-monitor.liq-con-sv col:nth-child(19) { width: 8rem; }
 .liq-monitor.liq-con-sv col:nth-child(20) { width: 14rem; }
 .liq-monitor td.liq-sv { overflow: visible; }
-.liq-sv-valor {
-  display: inline-block; min-width: 2.2rem; border-radius: 999px; padding: 0 0.4rem; font-weight: 800; line-height: 1.25rem;
+.liq-sv-op { display: inline-flex; gap: 3px; align-items: center; justify-content: center; }
+.liq-sv-btn {
+  min-width: 2.1rem; height: 1.35rem; border-radius: 999px; border: 1px solid; background: #fff;
+  font: inherit; font-size: 0.72rem; font-weight: 800; line-height: 1; cursor: pointer; padding: 0 0.35rem;
 }
-.liq-sv-valor.is-si { color: #fff; background: #047857; }
-.liq-sv-valor.is-no { color: #fff; background: #b91c1c; }
-.liq-sv-op { display: inline-flex; gap: 4px; align-items: center; justify-content: center; }
-.liq-sv-op button {
-  min-width: 2.15rem; height: 1.3rem; border-radius: 999px; padding: 0 0.35rem;
-  font: inherit; font-size: 0.72rem; font-weight: 800; line-height: 1.15rem; cursor: pointer;
-}
-.liq-sv-op button[data-valor="si"] { border: 1px solid #047857; color: #047857; background: #ecfdf5; }
-.liq-sv-op button[data-valor="no"] { border: 1px solid #b91c1c; color: #b91c1c; background: #fef2f2; }
-.liq-sv-op button.is-si { background: #047857; border-color: #047857; color: #fff; }
-.liq-sv-op button.is-no { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.liq-sv-btn.is-si { color: #047857; border-color: #6ee7b7; }
+.liq-sv-btn.is-no { color: #b91c1c; border-color: #fca5a5; }
+.liq-sv-btn.is-si.is-on { background: #047857; border-color: #047857; color: #fff; }
+.liq-sv-btn.is-no.is-on { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.liq-sv-fijo { font-weight: 800; }
+.liq-sv-fijo.is-si { color: #047857; }
+.liq-sv-fijo.is-no { color: #b91c1c; }
 .liq-monitor td.liq-col-sem,
 .liq-monitor th.liq-col-sem { overflow: visible; }
 .liq-sem {

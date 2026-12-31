@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auditorías · Almacén Central 001</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --bg: #eef2f7;
+      --teal: #0f766e;
+      --ok: #059669;
+      --wait: #d97706;
+      --bad: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "DM Sans", sans-serif; background: var(--bg); color: var(--ink); }
+    button, input, select, textarea { font-family: inherit; }
+    .banner { background: #0f172a; color: #e2e8f0; font-size: 0.82rem; padding: 0.45rem 1rem; text-align: center; }
+    .banner strong { color: #fff; }
+    .view { display: none; min-height: 100vh; }
+    .view.is-on { display: block; }
+    .shell { max-width: 1080px; margin: 0 auto; padding: 1.25rem 1rem 2rem; }
+    .shell.wide { max-width: none; width: 100%; padding-left: 1.15rem; padding-right: 1.15rem; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+    .top h1 { margin: 0; font-size: 1.35rem; }
+    .ghost, .primary, .danger, .status-btn { border: 0; border-radius: 10px; padding: 0.55rem 0.85rem; font-weight: 700; cursor: pointer; }
+    .ghost { background: #fff; color: #0f172a; border: 1px solid var(--line); }
+    .primary { background: var(--ok); color: #fff; }
+    .danger { background: #fff; color: var(--bad); border: 1px solid #fecaca; }
+    .acciones-fila { display: flex; flex-direction: column; align-items: stretch; gap: 0.35rem; width: 6.8rem; }
+    .acciones-fila .ghost, .acciones-fila .danger { width: 100%; height: 34px; padding: 0 0.7rem; box-sizing: border-box; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+    .home-col { display: flex; flex-direction: column; gap: 1rem; }
+    .choice {
+      background: linear-gradient(145deg, #121826 0%, #0c121c 100%);
+      border: 1px solid rgba(212, 160, 23, 0.42);
+      border-radius: 16px; padding: 1.35rem 1.25rem; text-align: left; cursor: pointer;
+      color: #f8fafc; height: 220px; min-height: 220px;
+      display: flex; flex-direction: column;
+    }
+    .choice .ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; margin-bottom: 0.75rem; color: #fff; }
+    .choice.report .ico { background: linear-gradient(145deg, #115e59, #0d9488); }
+    .choice.dash .ico { background: linear-gradient(145deg, #7c2d12, #ea580c); }
+    .choice.admin .ico { background: linear-gradient(145deg, #1e3a8a, #2563eb); }
+    .choice.temp .ico { background: linear-gradient(145deg, #1d4ed8, #38bdf8); }
+    .choice b { display: block; font-size: 1.2rem; margin-bottom: 0.35rem; }
+    .choice span { color: #cbd5e1; font-size: 0.92rem; line-height: 1.4; }
+    .choice em { display: block; margin-top: auto; padding-top: 0.9rem; font-style: normal; font-weight: 800; color: #f5c451; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.05rem; }
+    .card h2 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+    .muted { color: var(--muted); font-size: 0.86rem; margin: 0 0 0.8rem; }
+    .field { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.75rem; }
+    [hidden] { display: none !important; }
+    .field > span { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+    input, select, textarea {
+      width: 100%; height: 42px; border-radius: 10px; border: 1px solid #cbd5e1;
+      padding: 0 0.75rem; font-size: 0.95rem; background: #fff; color: var(--ink);
+    }
+    textarea { height: 84px; padding: 0.65rem 0.75rem; resize: vertical; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; }
+    .grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.7rem; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+    .pregunta { border: 1px solid var(--line); border-radius: 12px; padding: 0.75rem; margin-bottom: 0.6rem; background: #f8fafc; }
+    .pregunta b { display: block; font-size: 0.92rem; margin-bottom: 0.45rem; }
+    .pregunta small { color: var(--muted); font-weight: 700; }
+    .notas { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+    .notas button { min-width: 72px; height: 38px; border-radius: 9px; border: 1px solid var(--line); background: #fff; font-weight: 800; cursor: pointer; padding: 0 0.8rem; }
+    .notas button.is-on { background: #0f766e; border-color: #0f766e; color: #fff; }
+    .scorebar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 0.75rem 0.9rem; margin: 0.4rem 0 0.8rem; }
+    .scorebar strong { font-size: 1.4rem; }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.7rem; margin-bottom: 0.9rem; }
+    .kpi { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 0.8rem 0.9rem; }
+    .kpi span { display: block; color: var(--muted); font-size: 0.72rem; font-weight: 800; text-transform: uppercase; }
+    .kpi strong { display: block; margin-top: 0.15rem; font-size: 1.55rem; }
+    .kpi small { color: var(--muted); }
+    .bars { display: flex; flex-direction: column; gap: 0.45rem; }
+    .bar { display: grid; grid-template-columns: 7.5rem 1fr 3.2rem; gap: 0.5rem; align-items: center; font-size: 0.86rem; }
+    .bar i { display: block; height: 10px; border-radius: 99px; background: #0f766e; }
+    .bar .track { background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); background: #f8fafc; }
+    .admin-filters { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: end; margin-bottom: 0.8rem; }
+    .admin-filters label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.72rem; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+    .admin-filters input, .admin-filters select { width: auto; min-width: 9rem; height: 38px; }
+    .pill { display: inline-block; border-radius: 99px; padding: 0.12rem 0.5rem; font-size: 0.75rem; font-weight: 800; white-space: nowrap; }
+    .col-puntos, .col-pct { white-space: nowrap; }
+    .col-pasillo { white-space: nowrap; min-width: 7.2rem; }
+    .col-preguntas { white-space: nowrap; min-width: 17.5rem; }
+    .col-resultado { white-space: nowrap; min-width: 8.6rem; }
+    .pill.ok { background: #d1fae5; color: #047857; }
+    .pill.warn { background: #ffedd5; color: #c2410c; }
+    .pill.bad { background: #fee2e2; color: #b91c1c; }
+    .scorebar.is-bad { background: #fef2f2; border-color: #fecaca; }
+    .scorebar.is-ok { background: #ecfdf5; border-color: #a7f3d0; }
+    .zona { border: 1px solid var(--line); border-radius: 14px; padding: 0.8rem; background: #fff; }
+    .zona h3 { margin: 0 0 0.2rem; font-size: 1rem; }
+    .zona .rango { color: var(--muted); font-size: 0.8rem; margin: 0 0 0.5rem; }
+    .zonas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; }
+    .acciones { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.4rem; }
+    .err { color: var(--bad); font-weight: 700; min-height: 1.1rem; }
+    .okmsg { color: var(--ok); font-weight: 700; }
+    .detalle { margin-top: 0.8rem; }
+    .top-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+    .admin-tabs { display: flex; gap: 0.45rem; flex-wrap: wrap; margin: 0 0 0.9rem; }
+    .admin-tabs button { border: 1px solid var(--line); background: #fff; color: #0f172a; border-radius: 10px; padding: 0.55rem 0.9rem; font-weight: 800; cursor: pointer; }
+    .admin-tabs button.is-on { background: #0f766e; border-color: #0f766e; color: #fff; }
+    @media (max-width: 860px) {
+      .split, .grid3, .grid4, .grid2, .kpis, .zonas { grid-template-columns: 1fr; }
+      .bar { grid-template-columns: 5.5rem 1fr 2.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="banner"><strong>Auditorías.</strong> Los registros de 5S y temperatura se guardan y se ven en vivo. <span id="vivoEstado">conectando…</span></div>
+
+  <section class="view is-on" id="view-home">
+    <div class="shell">
+      <div class="top">
+        <div>
+          <p class="muted" style="margin:0">Almacén Central</p>
+          <h1>Auditorías</h1>
+        </div>
+        <a class="ghost" href="index.html" style="text-decoration:none">Volver</a>
+      </div>
+      <p class="muted">Elige el bloque. Cada uno tiene registro, dashboard y acceso de administrador, con el mismo formato del cíclico de acuracidad.</p>
+      <div class="split">
+        <button type="button" class="choice report" data-go="5s-home">
+          <span class="ico">5S</span>
+          <b>Auditoría 5S</b>
+          <span>El auditor elige su nombre y audita un grupo de pasillos de frente o un área. Cada auditoría deja una puntuación.</span>
+          <em>Abrir 5S →</em>
+        </button>
+        <button type="button" class="choice temp" data-go="temp-home">
+          <span class="ico">°C</span>
+          <b>Temperatura</b>
+          <span>Registro diario de Nave 1, Nave 2, Nave 3, Cuarto frío 1 y Cuarto frío 2. Control y seguimiento.</span>
+          <em>Abrir temperatura →</em>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-5s-home">
+    <div class="shell">
+      <div class="top">
+        <div>
+          <p class="muted" style="margin:0">Auditorías</p>
+          <h1>Auditoría 5S</h1>
+        </div>
+        <button type="button" class="ghost" data-go="home">Volver</button>
+      </div>
+      <div class="split">
+        <div class="home-col">
+          <button type="button" class="choice report" data-go="5s-form">
+            <span class="ico">5S</span>
+            <b>Auditar pasillo o área</b>
+            <span>Nombre del auditor, el grupo de pasillos de frente o un área, y las 9 preguntas.</span>
+            <em>Comenzar auditoría →</em>
+          </button>
+          <button type="button" class="choice dash" data-go="5s-dash">
+            <span class="ico">DB</span>
+            <b>Ver Dashboard</b>
+            <span>Promedio 5S, auditorías del día, pasillos y áreas. No pide clave.</span>
+            <em>Ver dashboard →</em>
+          </button>
+        </div>
+        <button type="button" class="choice admin" data-go="5s-login">
+          <span class="ico">AD</span>
+          <b>Admin · seguimiento</b>
+          <span>Entra con clave, revisa cada auditoría y da seguimiento, igual que en el cíclico.</span>
+          <em>Entrar como admin →</em>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-5s-form">
+    <div class="shell">
+      <div class="top">
+        <div>
+          <p class="muted" style="margin:0">Auditorías · 5S</p>
+          <h1>Auditar pasillo o área</h1>
+        </div>
+        <button type="button" class="ghost" data-go="5s-home">Volver</button>
+      </div>
+      <form class="card" id="form5s">
+        <p class="muted">El auditor elige su nombre de la lista y el área. Los pasillos de frente se auditan juntos: P1 y P2, P3 y P4, hasta P39 y P40. P41 queda solo. Luego responde Sí o No en las 9 preguntas. La meta es 95%. Cada fallo resta 5 puntos sobre 100, así que con 1 fallo la puntuación queda en 95 y la auditoría aprueba.</p>
+        <div class="grid3">
+          <label class="field"><span>Auditor</span><select id="auditor5s"></select></label>
+          <label class="field"><span>Área</span><select id="area5s"></select></label>
+          <label class="field"><span>Pasillo</span><select id="pasillo5s"></select></label>
+        </div>
+        <div id="preguntas5s"></div>
+        <div class="scorebar" id="scorebar5s"><span>Puntuación de la auditoría · meta 95%</span><strong id="score5s">0 / 100 · 0%</strong></div>
+        <label class="field"><span>Comentario</span><textarea id="comentario5s" maxlength="400" placeholder="Hallazgo o acción a seguir"></textarea></label>
+        <p class="err" id="err5s"></p>
+        <p class="okmsg" id="ok5s"></p>
+        <button type="submit" class="primary">Guardar auditoría</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="view" id="view-5s-dash">
+    <div class="shell wide">
+      <div class="top">
+        <div>
+          <p class="muted" style="margin:0">Auditorías · 5S</p>
+          <h1>Dashboard 5S</h1>
+        </div>
+        <button type="button" class="ghost" data-go="5s-home">Volver</button>
+      </div>
+      <div class="kpis" id="kpis5s"></div>
+      <div class="grid2">
+        <section class="card"><h2>Puntuación por área</h2><div class="bars" id="barsArea5s"></div></section>
+        <section class="card"><h2>Puntuación por pasillo</h2><div class="bars" id="barsPasillo5s"></div></section>
+      </div>
+      <section class="card" style="margin-top:0.8rem">
+        <h2>Últimas auditorías</h2>
+        <div style="overflow:auto"><table class="tabla-5s"><thead><tr><th>Fecha y hora</th><th>Auditor</th><th>Área</th><th class="col-pasillo">Pasillo</th><th class="col-preguntas">Preguntas</th><th>Puntos</th><th>%</th><th class="col-resultado">Resultado</th></tr></thead><tbody id="dashRows5s"></tbody></table></div>
+      </section>
+    </div>
+  </section>
+
+  <section class="view" id="view-5s-login">
+    <div class="shell" style="max-width:460px">
+      <div class="top"><h1>Admin 5S</h1><button type="button" class="ghost" data-go="5s-home">Volver</button></div>
+      <form class="card" id="login5s">
+        <p class="muted">Ingrese la clave de administrador para revisar los registros y dar seguimiento.</p>
+        <label class="field"><span>Clave</span><input id="clave5s" type="password" inputmode="numeric" maxlength="8" placeholder="Clave"></label>
+        <p class="err" id="loginErr5s"></p>
+        <button type="submit" class="primary">Entrar</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="view" id="view-5s-admin">
+    <div class="shell wide">
+      <div class="top">
+        <div>
+          <p class="muted" style="margin:0">Admin · seguimiento de auditoría 5S</p>
+          <h1 id="admin5sTitulo">Registros de Auditoría 5S</h1>
+          <p class="muted" style="margin:0.2rem 0 0" id="admin5sAyuda">Meta 95%. Cada fallo resta 5 puntos. Clic en una fila para ver las preguntas. Use Modificar o Eliminar en la fila.</p>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="ghost" data-go="5s-dash">Ver dashboard</button>
+          <button type="button" class="ghost" data-go="5s-home">Salir</button>
+        </div>
+      </div>
+      <div class="admin-tabs">
+        <button type="button" class="is-on" data-admin5s="registros">Registros</button>
+        <button type="button" data-admin5s="usuarios">Usuarios</button>
+        <button type="button" data-admin5s="preguntas">Preguntas</button>
+      </div>
+      <section id="adminAreaRegistros">
+        <form class="card" id="adminAuditForm" hidden>
+          <h2>Modificar auditoría</h2>
+          <div class="grid3">
+            <label class="field"><span>Auditor</span><select id="editAuditor5s"></select></label>
+            <label class="field"><span>Área</span><select id="editArea5s"></select></label>
+            <label class="field"><span>Pasillo</span><select id="editPasillo5s"></select></label>
+          </div>
+          <div id="editPreguntas5s"></div>
+          <label class="field"><span>Comentario</span><textarea id="editComentario5s" maxlength="400"></textarea></label>
+          <p class="err" id="editErr5s"></p>
+          <div class="acciones">
+            <button type="submit" class="primary">Guardar cambios</button>
+            <button type="button" class="ghost" id="editCancelar5s">Cancelar</button>
+          </div>
+        </form>
+        <div class="kpis" id="adminKpis5s"></div>
+        <div class="admin-filters">
+        <label>Desde <input type="date" id="desde5s"></label>
+        <label>Hasta <input type="date" id="hasta5s"></label>
+          <label>Área <select id="filtroArea5s"></select></label>
+          <label>Auditor <select id="filtroAuditor5s"></select></label>
+        </div>
+        <div class="card" style="padding:0;overflow:auto">
+          <table class="tabla-5s">
+            <thead><tr><th>Fecha y hora</th><th>Auditor</th><th>Área</th><th class="col-pasillo">Pasillo</th><th class="col-preguntas">Preguntas</th><th>Puntos</th><th>%</th><th class="col-resultado">Resultado</th><th>Comentario</th><th></th></tr></thead>
+            <tbody id="adminRows5s"></tbody>
+          </table>
+        </div>
+        <section class="card detalle" id="detalle5s" hidden></section>
+      </section>
+      <section id="adminAreaUsuarios" hidden>
+        <section class="card">
+          <h2>Usuarios auditores</h2>
+          <p class="muted">Agregue, modifique o elimine el nombre de un auditor. Ese nombre es el que se elige al registrar la auditoría.</p>
+          <form id="formUsuario5s" class="grid2">
+            <label class="field"><span>Nombre del auditor</span><input id="nombreUsuario5s" maxlength="60" placeholder="Nombre y apellido" autocomplete="off"></label>
+            <div class="field"><span>&nbsp;</span><div class="acciones"><button type="submit" class="primary" id="guardarUsuario5s">Agregar usuario</button><button type="button" class="ghost" id="cancelarUsuario5s">Cancelar</button></div></div>
+          </form>
+          <p class="err" id="usuarioErr5s"></p>
+          <p class="okmsg" id="usuarioOk5s"></p>
+        </section>
+        <div class="card" style="padding:0;overflow:auto;margin-top:0.8rem">
+          <table>
+            <thead><tr><th>Auditor</th><th>Auditorías</th><th></th></tr></thead>
+            <tbody id="usuariosRows5s"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="card" id="adminAreaPreguntas" hidden>
+        <h2>Preguntas</h2>
+        <p class="muted">Cambie el texto o la respuesta correcta, agregue una pregunta o elimine la que ya no aplique.</p>
+        <div id="listaPreguntasAdmin"></div>
+        <form id="formNuevaPregunta" class="grid3">
+          <label class="field"><span>Nueva pregunta</span><input id="nuevaPreguntaTexto" maxlength="180" placeholder="Escriba la pregunta"></label>
+          <label class="field"><span>Respuesta correcta</span><select id="nuevaPreguntaOk"><option>No</option><option>Sí</option></select></label>
+          <div class="field"><span>&nbsp;</span><button type="submit" class="primary">Agregar pregunta</button></div>
+        </form>
+        <p class="err" id="ajustesErr5s"></p>
+        <p class="okmsg" id="ajustesOk5s"></p>
+      </section>
+    </div>
+  </section>
+
+  <section class="view" id="view-temp-home">
+    <div class="shell">
+      <div class="top">
+        <div>
+          <p class="muted" style="margin:0">Auditorías</p>
+          <h1>Temperatura</h1>
+        </div>
+        <button type="button" class="ghost" data-go="home">Volver</button>
+      </div>
+      <div class="split">
+        <div class="home-col">
+          <button type="button" class="choice temp" data-go="temp-form">
+            <span class="ico">°C</span>
+            <b>Control y seguimiento</b>
+            <span>Coloque la fecha, elija el área y registre la temperatura de ese termómetro.</span>
+            <em>Registrar temperatura →</em>
+          </button>
+          <button type="button" class="choice dash" data-go="temp-dash">
+            <span class="ico">DB</span>
+            <b>Ver Dashboard</b>
+            <span>Lecturas de hoy, zonas fuera de rango y el seguimiento diario.</span>
+            <em>Ver dashboard →</em>
+          </button>
+        </div>
+        <button type="button" class="choice admin" data-go="temp-login">
+          <span class="ico">AD</span>
+          <b>Admin · registros</b>
+          <span>Entra con clave para agregar, modificar o eliminar un registro de temperatura.</span>
+          <em>Entrar como admin →</em>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-temp-form">
+    <div class="shell">
+      <div class="top">
+        <div>
+          <p class="muted" style="margin:0">Auditorías · Temperatura</p>
+          <h1>Control y seguimiento</h1>
+        </div>
+        <button type="button" class="ghost" data-go="temp-home">Volver</button>
+      </div>
+      <form class="card" id="formTemp">
+        <p class="muted">Coloque la fecha, seleccione el área y escriba la temperatura de ese termómetro. Puede usar un día anterior si ese registro no se completó. Solo se guarda la fecha, sin hora.</p>
+        <div class="grid3">
+          <label class="field"><span>Fecha</span><input id="fechaTemp" type="date"></label>
+          <label class="field"><span>Área</span><select id="zonaTemp"></select></label>
+          <label class="field"><span>Temperatura °C</span><input id="celsiusTemp" type="number" step="0.1" placeholder="Ejemplo: 37.0"></label>
+        </div>
+        <article class="zona" id="zonaTempVista" hidden>
+          <h3 id="zonaTempNombre"></h3>
+          <p class="rango" id="zonaTempRango"></p>
+          <div id="zonaTempEstado"></div>
+        </article>
+        <p class="err" id="errTemp"></p>
+        <p class="okmsg" id="okTemp"></p>
+        <div class="acciones"><button type="submit" class="primary">Guardar temperatura</button></div>
+      </form>
+      <section class="card" style="margin-top:0.8rem">
+        <h2>Registrado en esta fecha</h2>
+        <div style="overflow:auto"><table><thead><tr><th>Área</th><th>°C</th><th>Rango</th><th>Estado</th></tr></thead><tbody id="lecturasFechaTemp"></tbody></table></div>
+      </section>
+    </div>
+  </section>
+
+  <section class="view" id="view-temp-dash">
+    <div class="shell wide">
+      <div class="top">
+        <div>
+          <p class="muted" style="margin:0">Auditorías · Temperatura</p>
+          <h1>Dashboard de temperatura</h1>
+        </div>
+        <button type="button" class="ghost" data-go="temp-home">Volver</button>
+      </div>
+      <div class="kpis" id="kpisTemp"></div>
+      <div class="zonas" id="dashZonas"></div>
+      <section class="card" style="margin-top:0.8rem">
+        <h2>Seguimiento de los últimos días</h2>
+        <div style="overflow:auto"><table><thead><tr><th>Fecha</th><th>Zona</th><th>°C</th><th>Rango</th><th>Estado</th></tr></thead><tbody id="dashRowsTemp"></tbody></table></div>
+      </section>
+    </div>
+  </section>
+
+  <section class="view" id="view-temp-login">
+    <div class="shell" style="max-width:460px">
+      <div class="top"><h1>Admin temperatura</h1><button type="button" class="ghost" data-go="temp-home">Volver</button></div>
+      <form class="card" id="loginTemp">
+        <p class="muted">Ingrese la clave de administrador para agregar, modificar o eliminar un registro.</p>
+        <label class="field"><span>Clave</span><input id="claveTemp" type="password" inputmode="numeric" maxlength="8" placeholder="Clave"></label>
+        <p class="err" id="loginErrTemp"></p>
+        <button type="submit" class="primary">Entrar</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="view" id="view-temp-admin">
+    <div class="shell wide">
+      <div class="top">
+        <div>
+          <p class="muted" style="margin:0">Admin · control y seguimiento de temperatura</p>
+          <h1>Registros de temperatura</h1>
+          <p class="muted" style="margin:0.2rem 0 0">Agregue un registro, o use Modificar y Eliminar en la fila.</p>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="primary" id="btnNuevoTemp">Agregar registro</button>
+          <button type="button" class="ghost" data-go="temp-dash">Ver dashboard</button>
+          <button type="button" class="ghost" data-go="temp-home">Salir</button>
+        </div>
+      </div>
+      <form class="card" id="adminTempForm" hidden>
+        <h2 id="adminTempTitulo">Agregar registro</h2>
+        <div class="grid3">
+          <label class="field"><span>Fecha</span><input id="adminFecha" type="date"></label>
+          <label class="field"><span>Zona</span><select id="adminZona"></select></label>
+          <label class="field"><span>Temperatura °C</span><input id="adminCelsius" type="number" step="0.1"></label>
+          <label class="field"><span>Nota</span><input id="adminNota" maxlength="120"></label>
+        </div>
+        <p class="err" id="adminTempErr"></p>
+        <div class="acciones">
+          <button type="submit" class="primary">Guardar</button>
+          <button type="button" class="ghost" id="adminTempCancelar">Cancelar</button>
+        </div>
+      </form>
+      <div class="admin-filters">
+        <label>Desde <input type="date" id="tempDesde"></label>
+        <label>Hasta <input type="date" id="tempHasta"></label>
+        <label>Zona <select id="tempFiltroZona"></select></label>
+      </div>
+      <div class="card" style="padding:0;overflow:auto">
+        <table>
+          <thead><tr><th>Fecha</th><th>Zona</th><th>°C</th><th>Rango</th><th>Estado</th><th>Nota</th><th></th></tr></thead>
+          <tbody id="adminRowsTemp"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    window.PlatformSecurity = window.PlatformSecurity || {};
+    window.PlatformSecurity.configUrl = function () {
+      var path = location.pathname || "";
+      var root = "";
+      if (location.hostname.indexOf("github.io") >= 0) root = "/Almacen-Central-001";
+      return (root || "") + "/data/site-config.json";
+    };
+  </script>
+  <script src="js/platform-firebase-bridge.js?v=7"></script>
+  <script>
+    var AREAS = ["Pasillo", "Mezzanine", "Molada", "Drive", "Frío 1", "Frío 2", "Recuperación", "Jaula CPH", "Devolución"];
+    var PREGUNTAS = [
+      { t: "Existen paletas rotas?", ok: "No" },
+      { t: "El fleje de los productos está suelto o colgando?", ok: "No" },
+      { t: "El pickup dispone de otro producto en vez del que corresponde?", ok: "No" },
+      { t: "Hay existencia de mezcla de producto en una ubicación?", ok: "No" },
+      { t: "El pasillo está sucio con derrame líquido o basuras?", ok: "No" },
+      { t: "Hay evidencia de paletas en el piso obstruyendo el pasillo vacías o con productos?", ok: "No" },
+      { t: "Hay paletas vacías en las ubicaciones?", ok: "No" },
+      { t: "Existe productos debajo de los tramos sueltos o averiados?", ok: "No" },
+      { t: "Se envía la foto por el grupo de 5s evidenciando las 5s del pasillo?", ok: "Sí" }
+    ];
+    var ZONAS = [
+      { id: "nave1", nombre: "Nave 1", min: 35, max: 40 },
+      { id: "nave2", nombre: "Nave 2", min: 35, max: 40 },
+      { id: "nave3", nombre: "Nave 3", min: 35, max: 40 },
+      { id: "frio1", nombre: "Cuarto frío 1", min: 0, max: 4 },
+      { id: "frio2", nombre: "Cuarto frío 2", min: 0, max: 4 }
+    ];
+    var PREGUNTAS_BASE = PREGUNTAS.map(function (q) { return { t: q.t, ok: q.ok }; });
+    var auditores5s = [];
+    var auditorias = [];
+    var lecturas = [];
+    var deleted5s = {};
+    var deletedTemp = {};
+    var ajustesAt = "";
+    var notasActuales = PREGUNTAS.map(function () { return ""; });
+    var editandoTemp = "";
+
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+    function dos(n) { return String(n).padStart(2, "0"); }
+    function selloAhora() {
+      var d = new Date();
+      return {
+        fecha: d.getFullYear() + "-" + dos(d.getMonth() + 1) + "-" + dos(d.getDate()),
+        hora: dos(d.getHours()) + ":" + dos(d.getMinutes())
+      };
+    }
+    function fechaHoy() { return selloAhora().fecha; }
+    function textoFecha(rec) {
+      var partes = String((rec && rec.fecha) || rec || "").split("-");
+      return partes.length === 3 ? partes[2] + "/" + partes[1] + "/" + partes[0] : String((rec && rec.fecha) || rec || "");
+    }
+    function textoFechaHora(rec) {
+      var fecha = textoFecha(rec);
+      return fecha + (rec.hora ? " " + rec.hora : "");
+    }
+    function textoPasillo(a) {
+      if (a.pasillo2 && a.pasillo2 !== "-" && a.pasillo2 !== a.pasillo) return a.pasillo + " y " + a.pasillo2;
+      return a.pasillo || "-";
+    }
+    function gruposPasillo() {
+      var grupos = ["-"];
+      for (var n = 1; n <= 39; n += 2) grupos.push("P" + n + " y P" + (n + 1));
+      grupos.push("P41");
+      return grupos;
+    }
+    function partirGrupo(valor) {
+      var par = /^P(\d+) y P(\d+)$/.exec(valor || "");
+      if (par) return { pasillo: "P" + par[1], pasillo2: "P" + par[2] };
+      return { pasillo: valor || "-", pasillo2: "-" };
+    }
+    function actualizarCamposPasillo() {
+      var area = document.getElementById("area5s").value;
+      var select = document.getElementById("pasillo5s");
+      if (area === "Pasillo") select.innerHTML = opciones(gruposPasillo());
+      else if (area === "Mezzanine") select.innerHTML = opciones(["-", "ME1", "ME2", "ME3"]);
+      else select.innerHTML = opciones(["-"]);
+    }
+    function correctas(notas) {
+      return PREGUNTAS.reduce(function (n, q, i) {
+        return n + ((notas || [])[i] === q.ok ? 1 : 0);
+      }, 0);
+    }
+    function puntos(notas) {
+      return Math.max(0, 100 - (PREGUNTAS.length - correctas(notas)) * 5);
+    }
+    function pct(notas) {
+      return puntos(notas);
+    }
+    function aprobada(notas) {
+      return puntos(notas) >= 95;
+    }
+    function textoResultado(notas) {
+      return aprobada(notas) ? "Aprobada" : "No aprobada";
+    }
+    function pillNota(notas, texto) {
+      return '<span class="pill ' + (aprobada(notas) ? "ok" : "bad") + '">' + texto + "</span>";
+    }
+    function textoLogradas(notas) {
+      var ok = correctas(notas);
+      var no = PREGUNTAS.length - ok;
+      return ok + " / " + PREGUNTAS.length + " logradas" + (no ? " · " + no + (no === 1 ? " no lograda" : " no logradas") : "");
+    }
+    function zonaDe(id) {
+      return ZONAS.filter(function (z) { return z.id === id; })[0];
+    }
+    function estadoTemp(zonaId, celsius) {
+      var z = zonaDe(zonaId);
+      if (!z || celsius === "" || celsius == null || isNaN(Number(celsius))) return "unknown";
+      var n = Number(celsius);
+      if (n < z.min || n > z.max) return "bad";
+      if (n <= z.min + 1 || n >= z.max - 1) return "warn";
+      return "ok";
+    }
+    function textoEstado(estado) {
+      if (estado === "ok") return "Normal";
+      if (estado === "warn") return "Advertencia";
+      if (estado === "bad") return "Fuera de rango";
+      return "Sin dato";
+    }
+    function pill(estado) {
+      return '<span class="pill ' + (estado === "ok" ? "ok" : estado === "warn" ? "warn" : "bad") + '">' + textoEstado(estado) + "</span>";
+    }
+    function opciones(lista, vacio) {
+      return (vacio ? '<option value="">' + vacio + "</option>" : "") + lista.map(function (v) {
+        return '<option value="' + esc(v) + '">' + esc(v) + "</option>";
+      }).join("");
+    }
+    function ir(id) {
+      document.querySelectorAll(".view").forEach(function (v) { v.classList.remove("is-on"); });
+      document.getElementById("view-" + id).classList.add("is-on");
+      if (id === "5s-form") {
+        pintarSelectAuditores("auditor5s");
+        pintarPreguntas();
+        document.getElementById("err5s").textContent = auditores5s.length ? "" : "El administrador debe agregar los auditores antes de registrar.";
+      }
+      if (id === "5s-dash") pintarDash5s();
+      if (id === "5s-admin") {
+        mostrarAreaAdmin5s("registros");
+        pintarFiltroAuditores();
+        pintarAdmin5s();
+        pintarUsuarios5s();
+        pintarAjustes5s();
+      }
+      if (id === "temp-form") {
+        document.getElementById("okTemp").textContent = "";
+        document.getElementById("errTemp").textContent = "";
+        document.getElementById("fechaTemp").value = fechaHoy();
+        document.getElementById("zonaTemp").value = "";
+        document.getElementById("celsiusTemp").value = "";
+        pintarZonasForm();
+      }
+      if (id === "temp-dash") pintarDashTemp();
+      if (id === "temp-admin") pintarAdminTemp();
+      window.scrollTo(0, 0);
+    }
+    function pintarPreguntas() {
+      document.getElementById("preguntas5s").innerHTML = PREGUNTAS.map(function (q, i) {
+        var botones = ["Sí", "No"].map(function (n) {
+          return '<button type="button" data-preg="' + i + '" data-nota="' + n + '"' + (notasActuales[i] === n ? ' class="is-on"' : "") + ">" + n + "</button>";
+        }).join("");
+        return '<div class="pregunta"><b>' + (i + 1) + ". " + esc(q.t) + '</b><div class="notas">' + botones + "</div></div>";
+      }).join("");
+      var completas = notasActuales.every(function (n) { return n === "Sí" || n === "No"; });
+      var barra = document.getElementById("scorebar5s");
+      barra.classList.remove("is-ok", "is-bad");
+      if (completas) barra.classList.add(aprobada(notasActuales) ? "is-ok" : "is-bad");
+      document.getElementById("score5s").textContent = textoLogradas(notasActuales) + " · " + puntos(notasActuales) + " / 100 · " + pct(notasActuales) + "%" + (completas ? " · " + textoResultado(notasActuales) : "");
+    }
+    function kpiHtml(items) {
+      return items.map(function (k) {
+        return '<article class="kpi"><span>' + esc(k[0]) + "</span><strong>" + esc(k[1]) + "</strong><small>" + esc(k[2]) + "</small></article>";
+      }).join("");
+    }
+    function barras(mapa) {
+      var claves = Object.keys(mapa);
+      if (!claves.length) return '<p class="muted">Sin auditorías.</p>';
+      return claves.map(function (k) {
+        var v = mapa[k];
+        return '<div class="bar"><span>' + esc(k) + '</span><div class="track"><i style="width:' + v + '%"></i></div><b>' + v + "%</b></div>";
+      }).join("");
+    }
+    function promedioPor(campo) {
+      var suma = {}, cuenta = {};
+      auditorias.forEach(function (a) {
+        var k = a[campo] || "-";
+        suma[k] = (suma[k] || 0) + pct(a.notas);
+        cuenta[k] = (cuenta[k] || 0) + 1;
+      });
+      var out = {};
+      Object.keys(suma).forEach(function (k) { out[k] = Math.round(suma[k] / cuenta[k]); });
+      return out;
+    }
+    function promedioPorPasillo() {
+      var copia = auditorias.map(function (a) {
+        return { pasillo: textoPasillo(a), notas: a.notas };
+      });
+      var suma = {}, cuenta = {};
+      copia.forEach(function (a) {
+        var k = a.pasillo || "-";
+        suma[k] = (suma[k] || 0) + pct(a.notas);
+        cuenta[k] = (cuenta[k] || 0) + 1;
+      });
+      var out = {};
+      Object.keys(suma).forEach(function (k) { out[k] = Math.round(suma[k] / cuenta[k]); });
+      return out;
+    }
+    function pintarDash5s() {
+      var hoy = auditorias.filter(function (a) { return a.fecha === fechaHoy(); });
+      var prom = auditorias.length ? Math.round(auditorias.reduce(function (n, a) { return n + pct(a.notas); }, 0) / auditorias.length) : 0;
+      var bajo = auditorias.filter(function (a) { return !aprobada(a.notas); }).length;
+      document.getElementById("kpis5s").innerHTML = kpiHtml([
+        ["Promedio 5S", prom + "%", auditorias.length + " auditorías"],
+        ["Hoy", String(hoy.length), "Auditorías de hoy"],
+        ["No aprobadas", String(bajo), "Requieren seguimiento"],
+        ["Mejor área", mejorArea(), "Promedio más alto"]
+      ]);
+      document.getElementById("barsArea5s").innerHTML = barras(promedioPor("area"));
+      document.getElementById("barsPasillo5s").innerHTML = barras(promedioPorPasillo());
+      document.getElementById("dashRows5s").innerHTML = auditorias.map(function (a) {
+        return "<tr><td>" + esc(textoFechaHora(a)) + "</td><td>" + esc(a.auditor) + "</td><td>" + esc(a.area) + '</td><td class="col-pasillo">' + esc(textoPasillo(a)) + '</td><td class="col-preguntas">' + esc(textoLogradas(a.notas)) + '</td><td class="col-puntos">' + puntos(a.notas) + ' / 100</td><td class="col-pct">' + pillNota(a.notas, pct(a.notas) + "%") + '</td><td class="col-resultado">' + pillNota(a.notas, textoResultado(a.notas)) + "</td></tr>";
+      }).join("") || '<tr><td colspan="8">Sin auditorías.</td></tr>';
+    }
+    function mejorArea() {
+      var mapa = promedioPor("area");
+      var mejor = "-";
+      var valor = -1;
+      Object.keys(mapa).forEach(function (k) {
+        if (mapa[k] > valor) { valor = mapa[k]; mejor = k; }
+      });
+      return mejor;
+    }
+    function auditoriasFiltradas() {
+      var desde = document.getElementById("desde5s").value;
+      var hasta = document.getElementById("hasta5s").value;
+      var area = document.getElementById("filtroArea5s").value;
+      var auditor = document.getElementById("filtroAuditor5s").value;
+      return auditorias.filter(function (a) {
+        if (desde && a.fecha < desde) return false;
+        if (hasta && a.fecha > hasta) return false;
+        if (area && a.area !== area) return false;
+        if (auditor && a.auditor !== auditor) return false;
+        return true;
+      });
+    }
+    function pintarAdmin5s() {
+      var filas = auditoriasFiltradas();
+      var prom = filas.length ? Math.round(filas.reduce(function (n, a) { return n + pct(a.notas); }, 0) / filas.length) : 0;
+      document.getElementById("adminKpis5s").innerHTML = kpiHtml([
+        ["Auditorías", String(filas.length), "En el filtro"],
+        ["Promedio", prom + "%", "Puntuación 5S"],
+        ["No aprobadas", String(filas.filter(function (a) { return !aprobada(a.notas); }).length), "Para seguimiento"],
+        ["Auditores", String(Object.keys(filas.reduce(function (m, a) { m[a.auditor] = 1; return m; }, {})).length), "En el filtro"]
+      ]);
+      document.getElementById("adminRows5s").innerHTML = filas.map(function (a) {
+        return '<tr data-id="' + esc(a.id) + '" style="cursor:pointer"><td>' + esc(textoFechaHora(a)) + "</td><td>" + esc(a.auditor) + "</td><td>" + esc(a.area) + '</td><td class="col-pasillo">' + esc(textoPasillo(a)) + '</td><td class="col-preguntas">' + esc(textoLogradas(a.notas)) + '</td><td class="col-puntos">' + puntos(a.notas) + ' / 100</td><td class="col-pct">' + pillNota(a.notas, pct(a.notas) + "%") + '</td><td class="col-resultado">' + pillNota(a.notas, textoResultado(a.notas)) + "</td><td>" + esc(a.comentario || "—") + '</td><td><div class="acciones-fila"><button type="button" class="ghost" data-mod5s="' + esc(a.id) + '">Modificar</button><button type="button" class="danger" data-del5s="' + esc(a.id) + '">Eliminar</button></div></td></tr>';
+      }).join("") || '<tr><td colspan="10">Sin auditorías en esas fechas.</td></tr>';
+    }
+    function lecturaDe(fecha, zonaId) {
+      return lecturas.filter(function (r) { return r.fecha === fecha && r.zona === zonaId; })[0];
+    }
+    function pintarEstadoTempForm() {
+      var zonaId = document.getElementById("zonaTemp").value;
+      var celsius = document.getElementById("celsiusTemp").value;
+      var z = zonaDe(zonaId);
+      var vista = document.getElementById("zonaTempVista");
+      if (!z) {
+        vista.hidden = true;
+        return;
+      }
+      vista.hidden = false;
+      document.getElementById("zonaTempNombre").textContent = z.nombre;
+      document.getElementById("zonaTempRango").textContent = "Rango " + z.min + "–" + z.max + " °C";
+      var estado = estadoTemp(zonaId, celsius);
+      document.getElementById("zonaTempEstado").innerHTML = celsius === "" ? "" : pill(estado);
+    }
+    function pintarLecturasFechaTemp() {
+      var fecha = document.getElementById("fechaTemp").value || fechaHoy();
+      var filas = ZONAS.map(function (z) {
+        var r = lecturaDe(fecha, z.id);
+        if (!r) return "<tr><td>" + esc(z.nombre) + "</td><td>—</td><td>" + z.min + "–" + z.max + "</td><td><span class=\"muted\">Sin dato</span></td></tr>";
+        return "<tr><td>" + esc(z.nombre) + "</td><td>" + Number(r.celsius).toFixed(1) + "</td><td>" + z.min + "–" + z.max + "</td><td>" + pill(estadoTemp(z.id, r.celsius)) + "</td></tr>";
+      });
+      document.getElementById("lecturasFechaTemp").innerHTML = filas.join("");
+    }
+    function pintarZonasForm() {
+      var fecha = document.getElementById("fechaTemp").value || fechaHoy();
+      var zonaId = document.getElementById("zonaTemp").value;
+      var previa = zonaId ? lecturaDe(fecha, zonaId) : null;
+      var z = zonaDe(zonaId);
+      document.getElementById("celsiusTemp").placeholder = z && z.max <= 4 ? "Ejemplo: 2.0" : "Ejemplo: 37.0";
+      if (previa) document.getElementById("celsiusTemp").value = previa.celsius;
+      pintarEstadoTempForm();
+      pintarLecturasFechaTemp();
+    }
+    function lecturaHoy(zonaId) {
+      return lecturas.filter(function (r) { return r.fecha === fechaHoy() && r.zona === zonaId; })[0];
+    }
+    function pintarDashTemp() {
+      var hoy = lecturas.filter(function (r) { return r.fecha === fechaHoy(); });
+      var fuera = hoy.filter(function (r) { return estadoTemp(r.zona, r.celsius) === "bad"; }).length;
+      var alerta = hoy.filter(function (r) { return estadoTemp(r.zona, r.celsius) === "warn"; }).length;
+      document.getElementById("kpisTemp").innerHTML = kpiHtml([
+        ["Zonas registradas", hoy.length + " / " + ZONAS.length, "Registros de hoy"],
+        ["Fuera de rango", String(fuera), "Requieren acción"],
+        ["Advertencia", String(alerta), "Cerca del límite"],
+        ["Días con registro", String(Object.keys(lecturas.reduce(function (m, r) { m[r.fecha] = 1; return m; }, {})).length), "Con al menos un registro"]
+      ]);
+      document.getElementById("dashZonas").innerHTML = ZONAS.map(function (z) {
+        var r = lecturaHoy(z.id);
+        var estado = r ? estadoTemp(z.id, r.celsius) : "unknown";
+        return '<article class="zona"><h3>' + esc(z.nombre) + '</h3><p class="rango">Rango ' + z.min + "–" + z.max + ' °C</p><strong style="font-size:1.6rem">' + (r ? r.celsius.toFixed(1) + " °C" : "—") + "</strong><div style=\"margin-top:0.4rem\">" + pill(estado) + "</div></article>";
+      }).join("");
+      document.getElementById("dashRowsTemp").innerHTML = lecturas.slice().sort(function (a, b) {
+        return a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0;
+      }).map(function (r) {
+        var z = zonaDe(r.zona);
+        return "<tr><td>" + esc(textoFecha(r)) + "</td><td>" + esc(z.nombre) + "</td><td>" + Number(r.celsius).toFixed(1) + "</td><td>" + z.min + "–" + z.max + "</td><td>" + pill(estadoTemp(r.zona, r.celsius)) + "</td></tr>";
+      }).join("") || '<tr><td colspan="5">Sin registros de temperatura.</td></tr>';
+    }
+    function lecturasFiltradas() {
+      var desde = document.getElementById("tempDesde").value;
+      var hasta = document.getElementById("tempHasta").value;
+      var zona = document.getElementById("tempFiltroZona").value;
+      return lecturas.filter(function (r) {
+        if (desde && r.fecha < desde) return false;
+        if (hasta && r.fecha > hasta) return false;
+        if (zona && r.zona !== zona) return false;
+        return true;
+      });
+    }
+    function pintarAdminTemp() {
+      document.getElementById("adminRowsTemp").innerHTML = lecturasFiltradas().map(function (r) {
+        var z = zonaDe(r.zona);
+        return "<tr><td>" + esc(textoFecha(r)) + "</td><td>" + esc(z.nombre) + "</td><td>" + Number(r.celsius).toFixed(1) + "</td><td>" + z.min + "–" + z.max + "</td><td>" + pill(estadoTemp(r.zona, r.celsius)) + "</td><td>" + esc(r.nota || "—") + '</td><td><div class="acciones-fila"><button type="button" class="ghost" data-edit="' + esc(r.id) + '">Modificar</button><button type="button" class="danger" data-del="' + esc(r.id) + '">Eliminar</button></div></td></tr>';
+      }).join("") || '<tr><td colspan="7">Sin registros en esas fechas.</td></tr>';
+    }
+    function abrirFormTemp(rec) {
+      editandoTemp = rec ? rec.id : "";
+      document.getElementById("adminTempForm").hidden = false;
+      document.getElementById("adminTempTitulo").textContent = rec ? "Modificar registro" : "Agregar registro";
+      document.getElementById("adminFecha").value = rec ? rec.fecha : fechaHoy();
+      document.getElementById("adminZona").value = rec ? rec.zona : "nave1";
+      document.getElementById("adminCelsius").value = rec ? rec.celsius : "";
+      document.getElementById("adminNota").value = rec ? rec.nota : "";
+      document.getElementById("adminTempErr").textContent = "";
+    }
+
+    var editando5s = "";
+    var editandoUsuario5s = "";
+    function nombresAuditores() {
+      return auditores5s.map(function (u) { return u.nombre; });
+    }
+    function pintarSelectAuditores(id, actual) {
+      var lista = nombresAuditores();
+      if (actual && lista.indexOf(actual) < 0) lista = [actual].concat(lista);
+      document.getElementById(id).innerHTML = opciones(lista, "Seleccione el auditor");
+      document.getElementById(id).value = actual || "";
+    }
+    function pintarFiltroAuditores() {
+      var actual = document.getElementById("filtroAuditor5s").value;
+      var mapa = {};
+      nombresAuditores().forEach(function (n) { mapa[n] = 1; });
+      auditorias.forEach(function (a) { mapa[a.auditor] = 1; });
+      document.getElementById("filtroAuditor5s").innerHTML = opciones(Object.keys(mapa), "Todos");
+      if (actual) document.getElementById("filtroAuditor5s").value = actual;
+    }
+    function mostrarAreaAdmin5s(area) {
+      document.getElementById("adminAreaRegistros").hidden = area !== "registros";
+      document.getElementById("adminAreaUsuarios").hidden = area !== "usuarios";
+      document.getElementById("adminAreaPreguntas").hidden = area !== "preguntas";
+      document.querySelectorAll("[data-admin5s]").forEach(function (b) {
+        b.classList.toggle("is-on", b.getAttribute("data-admin5s") === area);
+      });
+      var titulos = {
+        registros: "Registros de Auditoría 5S",
+        usuarios: "Usuarios auditores",
+        preguntas: "Preguntas de Auditoría 5S"
+      };
+      var ayudas = {
+        registros: "Meta 95%. Cada fallo resta 5 puntos. Clic en una fila para ver las preguntas. Use Modificar o Eliminar en la fila.",
+        usuarios: "Agregue, modifique o elimine el nombre de los auditores.",
+        preguntas: "Agregue, modifique o elimine las preguntas y su respuesta correcta."
+      };
+      document.getElementById("admin5sTitulo").textContent = titulos[area];
+      document.getElementById("admin5sAyuda").textContent = ayudas[area];
+    }
+    function limpiarFormUsuario5s() {
+      editandoUsuario5s = "";
+      document.getElementById("nombreUsuario5s").value = "";
+      document.getElementById("guardarUsuario5s").textContent = "Agregar usuario";
+      document.getElementById("usuarioErr5s").textContent = "";
+    }
+    function pintarUsuarios5s() {
+      document.getElementById("usuariosRows5s").innerHTML = auditores5s.map(function (u) {
+        var n = auditorias.filter(function (a) { return a.auditor === u.nombre; }).length;
+        return "<tr><td>" + esc(u.nombre) + "</td><td>" + n + '</td><td><div class="acciones-fila"><button type="button" class="ghost" data-mod-user="' + esc(u.id) + '">Modificar</button><button type="button" class="danger" data-del-user="' + esc(u.id) + '">Eliminar</button></div></td></tr>';
+      }).join("") || '<tr><td colspan="3">Sin usuarios.</td></tr>';
+    }
+    function pintarAjustes5s() {
+      document.getElementById("listaPreguntasAdmin").innerHTML = PREGUNTAS.map(function (q, i) {
+        return '<div class="pregunta"><b>' + (i + 1) + ".</b><label class=\"field\"><span>Pregunta</span><input data-preg-texto=\"" + i + "\" maxlength=\"180\" value=\"" + esc(q.t) + "\"></label><label class=\"field\"><span>Respuesta correcta</span><select data-preg-ok=\"" + i + "\"><option" + (q.ok === "No" ? " selected" : "") + ">No</option><option" + (q.ok === "Sí" ? " selected" : "") + ">Sí</option></select></label><div class=\"acciones\"><button type=\"button\" class=\"ghost\" data-preg-guardar=\"" + i + "\">Guardar pregunta</button> <button type=\"button\" class=\"danger\" data-preg-borrar=\"" + i + "\">Eliminar pregunta</button></div></div>";
+      }).join("");
+    }
+    function opcionesPasilloArea(area) {
+      if (area === "Pasillo") return gruposPasillo();
+      if (area === "Mezzanine") return ["-", "ME1", "ME2", "ME3"];
+      return ["-"];
+    }
+    function pintarEditPasillo() {
+      var area = document.getElementById("editArea5s").value;
+      document.getElementById("editPasillo5s").innerHTML = opciones(opcionesPasilloArea(area));
+    }
+    function abrirEdit5s(rec) {
+      editando5s = rec.id;
+      document.getElementById("adminAuditForm").hidden = false;
+      pintarSelectAuditores("editAuditor5s", rec.auditor);
+      document.getElementById("editArea5s").innerHTML = opciones(AREAS, "Seleccione el área");
+      document.getElementById("editArea5s").value = rec.area;
+      pintarEditPasillo();
+      document.getElementById("editPasillo5s").value = rec.area === "Pasillo" ? textoPasillo(rec) : (rec.pasillo || "-");
+      document.getElementById("editComentario5s").value = rec.comentario || "";
+      document.getElementById("editPreguntas5s").innerHTML = PREGUNTAS.map(function (q, i) {
+        var actual = rec.notas[i] || "";
+        return '<label class="field"><span>' + (i + 1) + ". " + esc(q.t) + '</span><select data-edit-nota="' + i + '"><option value="">Seleccione</option><option' + (actual === "Sí" ? " selected" : "") + '>Sí</option><option' + (actual === "No" ? " selected" : "") + '>No</option></select></label>';
+      }).join("");
+      document.getElementById("editErr5s").textContent = "";
+      document.getElementById("adminAuditForm").scrollIntoView({ block: "start" });
+    }
+
+    document.getElementById("area5s").innerHTML = opciones(AREAS, "Seleccione el área");
+    document.getElementById("area5s").addEventListener("change", actualizarCamposPasillo);
+    actualizarCamposPasillo();
+    document.getElementById("filtroArea5s").innerHTML = opciones(AREAS, "Todas");
+    document.getElementById("zonaTemp").innerHTML = '<option value="">Seleccione el área</option>' + ZONAS.map(function (z) { return '<option value="' + z.id + '">' + esc(z.nombre) + "</option>"; }).join("");
+    document.getElementById("adminZona").innerHTML = ZONAS.map(function (z) { return '<option value="' + z.id + '">' + esc(z.nombre) + "</option>"; }).join("");
+    document.getElementById("tempFiltroZona").innerHTML = '<option value="">Todas</option>' + ZONAS.map(function (z) { return '<option value="' + z.id + '">' + esc(z.nombre) + "</option>"; }).join("");
+
+    document.body.addEventListener("click", function (ev) {
+      var go = ev.target.closest("[data-go]");
+      if (go) ir(go.getAttribute("data-go"));
+      var areaAdmin = ev.target.closest("[data-admin5s]");
+      if (areaAdmin) {
+        var cual = areaAdmin.getAttribute("data-admin5s");
+        mostrarAreaAdmin5s(cual);
+        if (cual === "usuarios") pintarUsuarios5s();
+        if (cual === "preguntas") pintarAjustes5s();
+        if (cual === "registros") pintarAdmin5s();
+        return;
+      }
+      var modUser = ev.target.closest("[data-mod-user]");
+      if (modUser) {
+        var usuario = auditores5s.filter(function (u) { return u.id === modUser.getAttribute("data-mod-user"); })[0];
+        if (!usuario) return;
+        editandoUsuario5s = usuario.id;
+        document.getElementById("nombreUsuario5s").value = usuario.nombre;
+        document.getElementById("guardarUsuario5s").textContent = "Guardar cambios";
+        document.getElementById("usuarioErr5s").textContent = "";
+        document.getElementById("usuarioOk5s").textContent = "";
+        document.getElementById("nombreUsuario5s").focus();
+        return;
+      }
+      var delUser = ev.target.closest("[data-del-user]");
+      if (delUser) {
+        var quitar = auditores5s.filter(function (u) { return u.id === delUser.getAttribute("data-del-user"); })[0];
+        if (!quitar) return;
+        if (auditorias.some(function (a) { return a.auditor === quitar.nombre; })) {
+          document.getElementById("usuarioErr5s").textContent = "No se puede eliminar: ese auditor tiene auditorías registradas.";
+          document.getElementById("usuarioOk5s").textContent = "";
+          return;
+        }
+        auditores5s = auditores5s.filter(function (u) { return u.id !== quitar.id; });
+        if (editandoUsuario5s === quitar.id) limpiarFormUsuario5s();
+        document.getElementById("usuarioErr5s").textContent = "";
+        document.getElementById("usuarioOk5s").textContent = "Usuario eliminado.";
+        pintarUsuarios5s();
+        pintarFiltroAuditores();
+        guardarCambios(true);
+        return;
+      }
+      var nota = ev.target.closest("[data-nota]");
+      if (nota) {
+        notasActuales[Number(nota.getAttribute("data-preg"))] = nota.getAttribute("data-nota");
+        pintarPreguntas();
+      }
+      var mod5s = ev.target.closest("[data-mod5s]");
+      if (mod5s) {
+        var recMod = auditorias.filter(function (a) { return a.id === mod5s.getAttribute("data-mod5s"); })[0];
+        if (recMod) abrirEdit5s(recMod);
+        return;
+      }
+      var del5s = ev.target.closest("[data-del5s]");
+      if (del5s) {
+        deleted5s[del5s.getAttribute("data-del5s")] = ahoraIso();
+        auditorias = auditorias.filter(function (a) { return a.id !== del5s.getAttribute("data-del5s"); });
+        document.getElementById("detalle5s").hidden = true;
+        document.getElementById("adminAuditForm").hidden = true;
+        pintarAdmin5s();
+        pintarUsuarios5s();
+        guardarCambios();
+        return;
+      }
+      var guardarPreg = ev.target.closest("[data-preg-guardar]");
+      if (guardarPreg) {
+        var idx = Number(guardarPreg.getAttribute("data-preg-guardar"));
+        var texto = document.querySelector('[data-preg-texto="' + idx + '"]').value.trim();
+        var ok = document.querySelector('[data-preg-ok="' + idx + '"]').value;
+        if (!texto) { document.getElementById("ajustesErr5s").textContent = "La pregunta no puede quedar vacía."; return; }
+        PREGUNTAS[idx].t = texto;
+        PREGUNTAS[idx].ok = ok;
+        document.getElementById("ajustesErr5s").textContent = "";
+        document.getElementById("ajustesOk5s").textContent = "Pregunta " + (idx + 1) + " guardada.";
+        pintarAjustes5s();
+        pintarAdmin5s();
+        guardarCambios(true);
+        return;
+      }
+      var borrarPreg = ev.target.closest("[data-preg-borrar]");
+      if (borrarPreg) {
+        if (PREGUNTAS.length <= 1) { document.getElementById("ajustesErr5s").textContent = "Debe quedar al menos una pregunta."; return; }
+        PREGUNTAS.splice(Number(borrarPreg.getAttribute("data-preg-borrar")), 1);
+        auditorias.forEach(function (a) {
+          a.notas.splice(Number(borrarPreg.getAttribute("data-preg-borrar")), 1);
+          a.updatedAt = ahoraIso();
+        });
+        notasActuales = PREGUNTAS.map(function () { return ""; });
+        document.getElementById("ajustesErr5s").textContent = "";
+        document.getElementById("ajustesOk5s").textContent = "Pregunta eliminada.";
+        pintarAjustes5s();
+        pintarAdmin5s();
+        guardarCambios(true);
+        return;
+      }
+      var fila = ev.target.closest("#adminRows5s tr[data-id]");
+      if (fila) {
+        var rec = auditorias.filter(function (a) { return a.id === fila.getAttribute("data-id"); })[0];
+        if (!rec) return;
+        var box = document.getElementById("detalle5s");
+        box.hidden = false;
+        box.innerHTML = "<h2>" + esc(rec.area) + " · " + esc(textoPasillo(rec)) + " · " + textoLogradas(rec.notas) + " · " + puntos(rec.notas) + " / 100 · " + pct(rec.notas) + "% · " + textoResultado(rec.notas) + "</h2><p class=\"muted\">" + esc(rec.auditor) + " · " + esc(textoFechaHora(rec)) + "</p>" + PREGUNTAS.map(function (q, i) {
+          var bien = rec.notas[i] === q.ok;
+          return "<p><b>" + (i + 1) + ". " + esc(q.t) + "</b> · Respuesta " + esc(rec.notas[i]) + " · " + (bien ? "Correcta" : "Incorrecta, la correcta es " + q.ok) + "</p>";
+        }).join("") + "<p>" + esc(rec.comentario || "Sin comentario") + "</p>";
+      }
+      var edit = ev.target.closest("[data-edit]");
+      if (edit) {
+        var item = lecturas.filter(function (r) { return r.id === edit.getAttribute("data-edit"); })[0];
+        if (item) abrirFormTemp(item);
+      }
+      var del = ev.target.closest("[data-del]");
+      if (del) {
+        deletedTemp[del.getAttribute("data-del")] = ahoraIso();
+        lecturas = lecturas.filter(function (r) { return r.id !== del.getAttribute("data-del"); });
+        pintarAdminTemp();
+        guardarCambios();
+      }
+    });
+
+    document.getElementById("form5s").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var auditor = document.getElementById("auditor5s").value.trim();
+      var area = document.getElementById("area5s").value;
+      var elegido = document.getElementById("pasillo5s").value || "-";
+      var grupo = area === "Pasillo" ? partirGrupo(elegido) : { pasillo: elegido, pasillo2: "-" };
+      var err = document.getElementById("err5s");
+      if (!auditor) { err.textContent = "Seleccione el auditor."; return; }
+      if (!area) { err.textContent = "Seleccione el área."; return; }
+      if ((area === "Pasillo" || area === "Mezzanine") && elegido === "-") { err.textContent = "Seleccione el pasillo."; return; }
+      if (notasActuales.some(function (n) { return n !== "Sí" && n !== "No"; })) { err.textContent = "Responda Sí o No en todas las preguntas."; return; }
+      err.textContent = "";
+      var sello = selloAhora();
+      auditorias.unshift({
+        id: "a" + Date.now(),
+        fecha: sello.fecha,
+        hora: sello.hora,
+        auditor: auditor,
+        area: area,
+        pasillo: area === "Pasillo" || area === "Mezzanine" ? grupo.pasillo : "-",
+        pasillo2: area === "Pasillo" ? grupo.pasillo2 : "-",
+        notas: notasActuales.slice(),
+        comentario: document.getElementById("comentario5s").value.trim(),
+        updatedAt: ahoraIso()
+      });
+      guardarCambios();
+      document.getElementById("ok5s").textContent = "Auditoría guardada: " + textoLogradas(notasActuales) + " · " + puntos(notasActuales) + " / 100 · " + pct(notasActuales) + "% · " + textoResultado(notasActuales) + ".";
+      notasActuales = PREGUNTAS.map(function () { return ""; });
+      pintarPreguntas();
+    });
+
+    document.getElementById("formUsuario5s").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var nombre = document.getElementById("nombreUsuario5s").value.trim();
+      var err = document.getElementById("usuarioErr5s");
+      if (!nombre) { err.textContent = "Escriba el nombre del auditor."; return; }
+      var repetido = auditores5s.some(function (u) {
+        return u.id !== editandoUsuario5s && u.nombre.toLowerCase() === nombre.toLowerCase();
+      });
+      if (repetido) { err.textContent = "Ese nombre ya está en la lista."; return; }
+      if (editandoUsuario5s) {
+        var actual = auditores5s.filter(function (u) { return u.id === editandoUsuario5s; })[0];
+        if (!actual) return;
+        var anterior = actual.nombre;
+        actual.nombre = nombre;
+        auditorias.forEach(function (a) {
+          if (a.auditor !== anterior) return;
+          a.auditor = nombre;
+          a.updatedAt = ahoraIso();
+        });
+        document.getElementById("usuarioOk5s").textContent = "Usuario modificado.";
+      } else {
+        auditores5s.push({ id: "u" + Date.now(), nombre: nombre });
+        document.getElementById("usuarioOk5s").textContent = "Usuario agregado.";
+      }
+      limpiarFormUsuario5s();
+      pintarUsuarios5s();
+      pintarFiltroAuditores();
+      pintarAdmin5s();
+      guardarCambios(true);
+    });
+    document.getElementById("cancelarUsuario5s").addEventListener("click", function () {
+      limpiarFormUsuario5s();
+      document.getElementById("usuarioOk5s").textContent = "";
+    });
+    document.getElementById("formNuevaPregunta").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var texto = document.getElementById("nuevaPreguntaTexto").value.trim();
+      if (!texto) { document.getElementById("ajustesErr5s").textContent = "Escriba la nueva pregunta."; return; }
+      PREGUNTAS.push({ t: texto, ok: document.getElementById("nuevaPreguntaOk").value });
+      auditorias.forEach(function (a) {
+        a.notas.push("");
+        a.updatedAt = ahoraIso();
+      });
+      notasActuales = PREGUNTAS.map(function () { return ""; });
+      document.getElementById("nuevaPreguntaTexto").value = "";
+      document.getElementById("ajustesErr5s").textContent = "";
+      document.getElementById("ajustesOk5s").textContent = "Pregunta agregada. Las auditorías anteriores quedan sin esa respuesta hasta que se modifiquen.";
+      pintarAjustes5s();
+      pintarAdmin5s();
+      guardarCambios(true);
+    });
+    document.getElementById("editArea5s").innerHTML = opciones(AREAS, "Seleccione el área");
+    document.getElementById("editArea5s").addEventListener("change", pintarEditPasillo);
+    document.getElementById("editCancelar5s").addEventListener("click", function () {
+      document.getElementById("adminAuditForm").hidden = true;
+    });
+    document.getElementById("adminAuditForm").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var rec = auditorias.filter(function (a) { return a.id === editando5s; })[0];
+      var err = document.getElementById("editErr5s");
+      if (!rec) return;
+      var auditor = document.getElementById("editAuditor5s").value.trim();
+      var area = document.getElementById("editArea5s").value;
+      var elegido = document.getElementById("editPasillo5s").value || "-";
+      var notas = PREGUNTAS.map(function (q, i) {
+        var sel = document.querySelector('[data-edit-nota="' + i + '"]');
+        return sel ? sel.value : "";
+      });
+      if (!auditor) { err.textContent = "Seleccione el auditor."; return; }
+      if (!area) { err.textContent = "Seleccione el área."; return; }
+      if ((area === "Pasillo" || area === "Mezzanine") && elegido === "-") { err.textContent = "Seleccione el pasillo."; return; }
+      if (notas.some(function (n) { return n !== "Sí" && n !== "No"; })) { err.textContent = "Responda Sí o No en todas las preguntas."; return; }
+      var grupo = area === "Pasillo" ? partirGrupo(elegido) : { pasillo: elegido, pasillo2: "-" };
+      rec.auditor = auditor;
+      rec.area = area;
+      rec.pasillo = area === "Pasillo" || area === "Mezzanine" ? grupo.pasillo : "-";
+      rec.pasillo2 = area === "Pasillo" ? grupo.pasillo2 : "-";
+      rec.notas = notas;
+      rec.comentario = document.getElementById("editComentario5s").value.trim();
+      rec.updatedAt = ahoraIso();
+      document.getElementById("adminAuditForm").hidden = true;
+      pintarAdmin5s();
+      guardarCambios();
+    });
+
+    document.getElementById("login5s").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      if (document.getElementById("clave5s").value !== "0000") {
+        document.getElementById("loginErr5s").textContent = "Clave incorrecta.";
+        return;
+      }
+      document.getElementById("clave5s").value = "";
+      ir("5s-admin");
+    });
+    ["desde5s", "hasta5s", "filtroArea5s", "filtroAuditor5s"].forEach(function (id) {
+      document.getElementById(id).addEventListener("change", pintarAdmin5s);
+    });
+
+    document.getElementById("fechaTemp").addEventListener("change", function () {
+      document.getElementById("okTemp").textContent = "";
+      document.getElementById("errTemp").textContent = "";
+      document.getElementById("celsiusTemp").value = "";
+      pintarZonasForm();
+    });
+    document.getElementById("zonaTemp").addEventListener("change", function () {
+      document.getElementById("okTemp").textContent = "";
+      document.getElementById("errTemp").textContent = "";
+      document.getElementById("celsiusTemp").value = "";
+      pintarZonasForm();
+    });
+    document.getElementById("celsiusTemp").addEventListener("input", pintarEstadoTempForm);
+    document.getElementById("formTemp").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var fecha = document.getElementById("fechaTemp").value;
+      var zonaId = document.getElementById("zonaTemp").value;
+      var celsius = document.getElementById("celsiusTemp").value;
+      var err = document.getElementById("errTemp");
+      var z = zonaDe(zonaId);
+      if (!fecha) { err.textContent = "Elija la fecha."; return; }
+      if (!z) { err.textContent = "Seleccione el área."; return; }
+      if (celsius === "") { err.textContent = "Escriba la temperatura."; return; }
+      err.textContent = "";
+      var valor = Number(celsius);
+      var previa = lecturaDe(fecha, zonaId);
+      if (previa) { previa.celsius = valor; previa.nota = ""; previa.updatedAt = ahoraIso(); delete previa.hora; delete previa.quien; }
+      else lecturas.unshift({ id: "t" + Date.now() + zonaId, fecha: fecha, zona: zonaId, celsius: valor, nota: "", updatedAt: ahoraIso() });
+      guardarCambios();
+      document.getElementById("okTemp").textContent = "Temperatura guardada: " + z.nombre + " · " + textoFecha(fecha) + " · " + valor.toFixed(1) + " °C.";
+      pintarLecturasFechaTemp();
+      pintarEstadoTempForm();
+    });
+
+    document.getElementById("loginTemp").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      if (document.getElementById("claveTemp").value !== "0000") {
+        document.getElementById("loginErrTemp").textContent = "Clave incorrecta.";
+        return;
+      }
+      document.getElementById("claveTemp").value = "";
+      ir("temp-admin");
+    });
+    document.getElementById("btnNuevoTemp").addEventListener("click", function () { abrirFormTemp(null); });
+    document.getElementById("adminTempCancelar").addEventListener("click", function () {
+      document.getElementById("adminTempForm").hidden = true;
+    });
+    document.getElementById("adminTempForm").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var fecha = document.getElementById("adminFecha").value;
+      var zona = document.getElementById("adminZona").value;
+      var celsius = document.getElementById("adminCelsius").value;
+      if (!fecha || celsius === "") {
+        document.getElementById("adminTempErr").textContent = "Complete la fecha y la temperatura.";
+        return;
+      }
+      if (editandoTemp) {
+        lecturas.forEach(function (r) {
+          if (r.id !== editandoTemp) return;
+          r.fecha = fecha;
+          r.zona = zona;
+          r.celsius = Number(celsius);
+          r.nota = document.getElementById("adminNota").value.trim();
+          r.updatedAt = ahoraIso();
+          delete r.hora;
+          delete r.quien;
+        });
+      } else {
+        lecturas.unshift({
+          id: "t" + Date.now(),
+          fecha: fecha,
+          zona: zona,
+          celsius: Number(celsius),
+          nota: document.getElementById("adminNota").value.trim(),
+          updatedAt: ahoraIso()
+        });
+      }
+      document.getElementById("adminTempForm").hidden = true;
+      pintarAdminTemp();
+      guardarCambios();
+    });
+    ["tempDesde", "tempHasta", "tempFiltroZona"].forEach(function (id) {
+      document.getElementById(id).addEventListener("change", pintarAdminTemp);
+    });
+
+    var KEY = "ac001-auditorias-v1";
+    var NUBE = "platform/auditorias";
+    var nubeLista = false;
+    var firmaNube = "";
+    var sinConfirmar = false;
+    function ahoraIso() { return new Date().toISOString(); }
+    function comoLista(x) {
+      if (Array.isArray(x)) return x.filter(function (v) { return v != null; });
+      if (x && typeof x === "object") return Object.keys(x).map(function (k) { return x[k]; }).filter(function (v) { return v != null; });
+      return [];
+    }
+    function marca(r) { return Date.parse((r && r.updatedAt) || "") || 0; }
+    function mapaBorrados(x) {
+      return x && typeof x === "object" && !Array.isArray(x) ? x : {};
+    }
+    function mergeLista(remoteItems, localItems, remoteDel, localDel) {
+      var items = {};
+      function put(r) {
+        if (!r || !r.id) return;
+        var prev = items[r.id];
+        if (!prev || marca(r) >= marca(prev)) items[r.id] = r;
+      }
+      comoLista(remoteItems).forEach(put);
+      comoLista(localItems).forEach(put);
+      var deleted = {};
+      Object.keys(mapaBorrados(remoteDel)).forEach(function (id) { deleted[id] = remoteDel[id]; });
+      Object.keys(mapaBorrados(localDel)).forEach(function (id) { deleted[id] = localDel[id]; });
+      Object.keys(deleted).forEach(function (id) {
+        var item = items[id];
+        var dt = Date.parse(deleted[id]) || 0;
+        if (!item || dt >= marca(item)) delete items[id];
+        else delete deleted[id];
+      });
+      return { items: Object.keys(items).map(function (k) { return items[k]; }), deleted: deleted };
+    }
+    function preguntasLimpias(lista) {
+      return comoLista(lista).filter(function (q) { return q && q.t; }).map(function (q) {
+        return { t: String(q.t), ok: q.ok === "Sí" ? "Sí" : "No" };
+      });
+    }
+    function auditoresLimpios(lista) {
+      return comoLista(lista).filter(function (u) { return u && u.id && u.nombre; }).map(function (u) {
+        return { id: String(u.id), nombre: String(u.nombre) };
+      });
+    }
+    function documentoActual() {
+      return {
+        v: 1,
+        auditorias: auditorias.slice(),
+        lecturas: lecturas.slice(),
+        auditores: auditores5s.slice(),
+        preguntas: PREGUNTAS.map(function (q) { return { t: q.t, ok: q.ok }; }),
+        deleted5s: Object.assign({}, deleted5s),
+        deletedTemp: Object.assign({}, deletedTemp),
+        ajustesAt: ajustesAt || "",
+        updatedAt: ahoraIso()
+      };
+    }
+    function mergeDocs(remote, local) {
+      remote = remote && typeof remote === "object" ? remote : {};
+      local = local && typeof local === "object" ? local : {};
+      var a = mergeLista(remote.auditorias, local.auditorias, remote.deleted5s, local.deleted5s);
+      var t = mergeLista(remote.lecturas, local.lecturas, remote.deletedTemp, local.deletedTemp);
+      var localAj = Date.parse(local.ajustesAt || "") || 0;
+      var remoteAj = Date.parse(remote.ajustesAt || "") || 0;
+      var usarLocal = localAj >= remoteAj;
+      var preguntas = preguntasLimpias(usarLocal ? local.preguntas : remote.preguntas);
+      if (!preguntas.length) preguntas = preguntasLimpias(usarLocal ? remote.preguntas : local.preguntas);
+      if (!preguntas.length) preguntas = PREGUNTAS_BASE.map(function (q) { return { t: q.t, ok: q.ok }; });
+      var fuenteAj = usarLocal ? local : remote;
+      var otraAj = usarLocal ? remote : local;
+      var auditores = Object.prototype.hasOwnProperty.call(fuenteAj, "auditores") ? auditoresLimpios(fuenteAj.auditores) : auditoresLimpios(otraAj.auditores);
+      return {
+        v: 1,
+        auditorias: a.items,
+        lecturas: t.items,
+        auditores: auditores,
+        preguntas: preguntas,
+        deleted5s: a.deleted,
+        deletedTemp: t.deleted,
+        ajustesAt: usarLocal ? (local.ajustesAt || remote.ajustesAt || "") : (remote.ajustesAt || ""),
+        updatedAt: ahoraIso()
+      };
+    }
+    function firmaDe(doc) {
+      doc = doc || {};
+      return [
+        comoLista(doc.auditorias).map(function (r) { return r.id + "|" + (r.updatedAt || "") + "|" + (r.auditor || ""); }).sort().join("~"),
+        comoLista(doc.lecturas).map(function (r) { return r.id + "|" + (r.updatedAt || "") + "|" + r.celsius; }).sort().join("~"),
+        (doc.ajustesAt || "") + "|" + preguntasLimpias(doc.preguntas).map(function (q) { return q.t + q.ok; }).join("~") + "|" + auditoresLimpios(doc.auditores).map(function (u) { return u.id + u.nombre; }).join("~")
+      ].join("||");
+    }
+    function aplicarDoc(doc) {
+      auditorias = comoLista(doc.auditorias);
+      lecturas = comoLista(doc.lecturas);
+      auditores5s = auditoresLimpios(doc.auditores);
+      var preguntas = preguntasLimpias(doc.preguntas);
+      if (preguntas.length) PREGUNTAS = preguntas;
+      deleted5s = mapaBorrados(doc.deleted5s);
+      deletedTemp = mapaBorrados(doc.deletedTemp);
+      ajustesAt = doc.ajustesAt || "";
+      notasActuales = PREGUNTAS.map(function () { return ""; });
+    }
+    function marcarVivo(texto, ok) {
+      var el = document.getElementById("vivoEstado");
+      if (!el) return;
+      el.textContent = texto;
+      el.style.color = ok ? "#6ee7b7" : "#fbbf24";
+    }
+    function refrescarVistas() {
+      var vista = document.querySelector(".view.is-on");
+      var id = vista ? vista.id : "";
+      if (id === "view-5s-form") pintarSelectAuditores("auditor5s", document.getElementById("auditor5s").value);
+      if (id === "view-5s-dash") pintarDash5s();
+      if (id === "view-5s-admin") {
+        pintarFiltroAuditores();
+        pintarAdmin5s();
+        pintarUsuarios5s();
+        var foco = document.activeElement;
+        if (!document.getElementById("adminAreaPreguntas").hidden && !(foco && document.getElementById("adminAreaPreguntas").contains(foco))) pintarAjustes5s();
+      }
+      if (id === "view-temp-form") pintarLecturasFechaTemp();
+      if (id === "view-temp-dash") pintarDashTemp();
+      if (id === "view-temp-admin" && document.getElementById("adminTempForm").hidden) pintarAdminTemp();
+    }
+    function cargarLocal() {
+      try {
+        var raw = JSON.parse(localStorage.getItem(KEY) || "null");
+        if (raw && typeof raw === "object") aplicarDoc(mergeDocs({}, raw));
+      } catch (e) { /* noop */ }
+    }
+    function guardarLocal(doc) {
+      try { localStorage.setItem(KEY, JSON.stringify(doc)); } catch (e) { /* noop */ }
+    }
+    function empujar(doc) {
+      var bridge = window.PlatformFirebaseBridge;
+      if (!bridge || !bridge.pushCas) { marcarVivo("sin conexión", false); return Promise.resolve(false); }
+      return bridge.ensureReady().then(function (db) {
+        if (!db) { marcarVivo("sin conexión", false); return false; }
+        return bridge.pushCas(NUBE, doc, mergeDocs).then(function (r) {
+          if (r && r.ok && r.data) {
+            aplicarRemoto(r.data);
+            return !sinConfirmar;
+          }
+          marcarVivo("reintentando", false);
+          return false;
+        });
+      }).catch(function () { marcarVivo("reintentando", false); return false; });
+    }
+    function aplicarRemoto(doc) {
+      var local = documentoActual();
+      var merged = mergeDocs(doc, local);
+      sinConfirmar = firmaDe(merged) !== firmaDe(doc || {});
+      nubeLista = true;
+      guardarLocal(merged);
+      marcarVivo(sinConfirmar ? "enviando…" : "en vivo", !sinConfirmar);
+      var sig = firmaDe(merged);
+      if (sig === firmaNube) return;
+      firmaNube = sig;
+      aplicarDoc(merged);
+      refrescarVistas();
+    }
+    function guardarCambios(cambioAjustes) {
+      if (cambioAjustes) ajustesAt = ahoraIso();
+      var doc = documentoActual();
+      guardarLocal(doc);
+      firmaNube = firmaDe(doc);
+      sinConfirmar = true;
+      marcarVivo("enviando…", true);
+      empujar(doc);
+    }
+    function iniciarVivo() {
+      var bridge = window.PlatformFirebaseBridge;
+      if (!bridge || !bridge.ensureReady || !bridge.pullResult) { marcarVivo("sin conexión", false); return; }
+      var ocupado = false;
+      function ciclo() {
+        if (ocupado) return;
+        ocupado = true;
+        bridge.pullResult(NUBE).then(function (res) {
+          if (!res || !res.ok) { marcarVivo("reintentando", false); return; }
+          var remote = res.value && typeof res.value === "object" ? res.value : {};
+          var merged = mergeDocs(remote, documentoActual());
+          if (!nubeLista || firmaDe(merged) !== firmaDe(remote)) return empujar(merged);
+          aplicarRemoto(remote);
+        }).catch(function () { marcarVivo("reintentando", false); }).then(function () { ocupado = false; });
+      }
+      bridge.ensureReady().then(function (db) {
+        if (!db) { marcarVivo("sin conexión", false); return; }
+        ciclo();
+        window.setInterval(ciclo, 2000);
+      }).catch(function () { marcarVivo("sin conexión", false); });
+      window.addEventListener("online", ciclo);
+    }
+    function ponerFechasFiltro() {
+      var hoy = fechaHoy();
+      var desde = hoy.slice(0, 8) + "01";
+      ["desde5s", "tempDesde"].forEach(function (id) { if (!document.getElementById(id).value) document.getElementById(id).value = desde; });
+      ["hasta5s", "tempHasta"].forEach(function (id) { if (!document.getElementById(id).value) document.getElementById(id).value = hoy; });
+    }
+    cargarLocal();
+    ponerFechasFiltro();
+    iniciarVivo();
+  </script>
+</body>
+</html>

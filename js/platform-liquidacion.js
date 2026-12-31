@@ -1478,6 +1478,7 @@
       else svPend += 1;
     });
     var pct = desp ? Math.round((cerradas * 1000) / desp) / 10 : 0;
+    var svPct = fact ? Math.round((svSi * 100) / fact) : 0;
     return {
       fact: fact,
       desp: desp,
@@ -1488,7 +1489,9 @@
       pct: pct.toFixed(1) + '%',
       svSi: svSi,
       svNo: svNo,
-      svPend: svPend
+      svPend: svPend,
+      svPct: svPct + '%',
+      svPctDetalle: miles(svSi) + ' de ' + miles(fact)
     };
   }
 
@@ -1508,6 +1511,8 @@
     poner('liqKpiSvSi', miles(ind.svSi));
     poner('liqKpiSvNo', miles(ind.svNo));
     poner('liqKpiSvPend', miles(ind.svPend));
+    poner('liqKpiSvPct', ind.svPct);
+    poner('liqKpiSvPctDetalle', ind.svPctDetalle);
   }
 
   function pintarUsuariosDespacho() {
@@ -2233,6 +2238,7 @@
       '<article class="liq-kpi is-sv-si"><span>SV Sí</span><strong id="liqKpiSvSi">' + miles(ind.svSi) + '</strong><small>Pasaron por sus manos</small></article>' +
       '<article class="liq-kpi is-sv-no"><span>SV No</span><strong id="liqKpiSvNo">' + miles(ind.svNo) + '</strong><small>No las tiene</small></article>' +
       '<article class="liq-kpi is-sv-pend"><span>SV Pendiente</span><strong id="liqKpiSvPend">' + miles(ind.svPend) + '</strong><small>Pendiente por confirmar</small></article>' +
+      '<article class="liq-kpi is-sv-control"><span>Control de facturas despachadas</span><strong id="liqKpiSvPct">' + ind.svPct + '</strong><small id="liqKpiSvPctDetalle">' + esc(ind.svPctDetalle) + '</small></article>' +
       '</div>';
     var despacho = rolActivo() === 'supervisor_despacho';
     return topbar(despacho ? 'Supervisor de Despacho' : 'Supervisor') +

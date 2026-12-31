@@ -1664,14 +1664,14 @@
 
   function celdaSv(f) {
     var v = f.sv || '';
-    if (!puedeCotejar()) return '<td class="liq-sv">' + esc(textoSv(v)) + '</td>';
-    if (!v || view.svAbierta === f.factura) {
-      var abierto = view.svAbierta === f.factura;
-      return '<td class="liq-sv"><button type="button" class="liq-sv-celda' + (v ? '' : ' is-vacia') + '" data-act="sv-abrir" data-factura="' + esc(f.factura) + '" aria-label="Cotejar factura">' +
-        (abierto ? '<span class="liq-sv-op"><span data-act="sv" data-valor="si" data-factura="' + esc(f.factura) + '">Sí</span><span data-act="sv" data-valor="no" data-factura="' + esc(f.factura) + '">No</span></span>' : '') +
-        '</button></td>';
+    if (!puedeCotejar()) {
+      if (!v) return '<td class="liq-sv"></td>';
+      return '<td class="liq-sv"><span class="liq-sv-valor is-' + v + '">' + textoSv(v) + '</span></td>';
     }
-    return '<td class="liq-sv"><button type="button" class="liq-sv-valor is-' + v + '" data-act="sv-abrir" data-factura="' + esc(f.factura) + '">' + textoSv(v) + '</button></td>';
+    return '<td class="liq-sv"><span class="liq-sv-op">' +
+      '<button type="button" class="' + (v === 'si' ? 'is-si' : '') + '" data-act="sv" data-valor="si" data-factura="' + esc(f.factura) + '" aria-pressed="' + (v === 'si' ? 'true' : 'false') + '" aria-label="Marcar Sí">Sí</button>' +
+      '<button type="button" class="' + (v === 'no' ? 'is-no' : '') + '" data-act="sv" data-valor="no" data-factura="' + esc(f.factura) + '" aria-pressed="' + (v === 'no' ? 'true' : 'false') + '" aria-label="Marcar No">No</button>' +
+      '</span></td>';
   }
 
   function filaMonitorHtml(f) {
@@ -2242,7 +2242,7 @@
       '</div>' +
       tablaMonitor() +
       (despacho
-        ? '<div class="liq-actions"><button type="button" data-act="imprimir-monitor">Imprimir monitor</button><button type="button" class="is-ghost" data-act="imprimir-monitor-sel">Imprimir seleccionadas</button><span class="liq-sel-total" id="liqSelTotal">Seleccionadas: ' + miles(Object.keys(view.marcadas || {}).length) + '</span></div><p class="liq-lead">Si encuentra una factura después, toque SV para cambiar Sí o No.</p>' + msgHtml()
+        ? '<div class="liq-actions"><button type="button" data-act="imprimir-monitor">Imprimir monitor</button><button type="button" class="is-ghost" data-act="imprimir-monitor-sel">Imprimir seleccionadas</button><span class="liq-sel-total" id="liqSelTotal">Seleccionadas: ' + miles(Object.keys(view.marcadas || {}).length) + '</span></div><p class="liq-lead">Toque Sí o No. Si se equivoca, toque otra vez el mismo para descotejar.</p>' + msgHtml()
         : '') +
       '</section></section>' +
       (despacho ? '' : '<section class="liq-franja">' +
@@ -4093,13 +4093,14 @@
   function guardarSv(factura, valor) {
     if (!puedeCotejar()) return;
     factura = normFactura(factura);
-    if (!factura || (valor !== 'si' && valor !== 'no')) return;
+    if (!factura || (valor !== 'si' && valor !== 'no' && valor !== '')) return;
     var user = currentUser();
     var key = claveSv(factura);
-    var rec = { factura: factura, v: valor, u: user ? user.username : '', updatedAt: nowIso() };
+    var rec = valor
+      ? { factura: factura, v: valor, u: user ? user.username : '', updatedAt: nowIso() }
+      : { factura: factura, v: '', deleted: true, u: user ? user.username : '', updatedAt: nowIso() };
     if (!state.sv) state.sv = {};
     state.sv[key] = rec;
-    view.svAbierta = '';
     view.monitorSucio = true;
     encolar(PATH + '/sv/' + key, rec);
     pushCloud();
@@ -4140,15 +4141,11 @@
     var btn = ev.target.closest ? ev.target.closest('[data-act]') : null;
     if (!btn || !app.contains(btn)) return;
     var act = btn.getAttribute('data-act');
-    if (act === 'sv-abrir') {
+    if (act === 'sv') {
       if (!puedeCotejar()) return;
       var facSv = btn.getAttribute('data-factura');
-      view.svAbierta = view.svAbierta === facSv ? '' : facSv;
-      pintarMonitor(true);
-      return;
-    }
-    if (act === 'sv') {
-      guardarSv(btn.getAttribute('data-factura'), btn.getAttribute('data-valor'));
+      var valorSvBtn = btn.getAttribute('data-valor');
+      guardarSv(facSv, valorSv(facSv) === valorSvBtn ? '' : valorSvBtn);
       return;
     }
     if (act === 'imprimir-monitor' || act === 'imprimir-monitor-sel') {

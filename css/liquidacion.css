@@ -536,8 +536,8 @@ body.liq-app.is-monitor .liq-monitor-box .liq-table-wrap {
 .liq-monitor col:nth-child(17) { width: 6.5rem; }
 .liq-monitor col:nth-child(18) { width: 8rem; }
 .liq-monitor col:nth-child(19) { width: 14rem; }
-.liq-monitor.liq-con-sv { width: 150.1rem; }
-.liq-monitor.liq-con-sv col:nth-child(10) { width: 6.4rem; }
+.liq-monitor.liq-con-sv { width: 151.5rem; }
+.liq-monitor.liq-con-sv col:nth-child(10) { width: 7.8rem; }
 .liq-monitor.liq-con-sv col:nth-child(11) { width: 7.2rem; }
 .liq-monitor.liq-con-sv col:nth-child(12) { width: 5.2rem; }
 .liq-monitor.liq-con-sv col:nth-child(13) { width: 6.5rem; }
@@ -549,16 +549,20 @@ body.liq-app.is-monitor .liq-monitor-box .liq-table-wrap {
 .liq-monitor.liq-con-sv col:nth-child(19) { width: 8rem; }
 .liq-monitor.liq-con-sv col:nth-child(20) { width: 14rem; }
 .liq-monitor td.liq-sv { overflow: visible; }
-.liq-sv-celda, .liq-sv-valor {
-  min-width: 2.6rem; min-height: 1.5rem; border: 0; background: transparent; cursor: pointer; font: inherit; font-weight: 800;
+.liq-sv-valor {
+  display: inline-block; min-width: 2.2rem; border-radius: 999px; padding: 0 0.4rem; font-weight: 800; line-height: 1.25rem;
 }
-.liq-sv-celda.is-vacia { width: 100%; }
-.liq-sv-valor.is-si { color: #047857; }
-.liq-sv-valor.is-no { color: #b91c1c; }
-.liq-sv-op { display: inline-flex; gap: 4px; }
-.liq-sv-op span {
-  min-width: 2.2rem; border: 1px solid var(--liq-line); border-radius: 999px; padding: 0.1rem 0.4rem; background: #fff; color: var(--liq-ink);
+.liq-sv-valor.is-si { color: #fff; background: #047857; }
+.liq-sv-valor.is-no { color: #fff; background: #b91c1c; }
+.liq-sv-op { display: inline-flex; gap: 4px; align-items: center; justify-content: center; }
+.liq-sv-op button {
+  min-width: 2.15rem; height: 1.3rem; border-radius: 999px; padding: 0 0.35rem;
+  font: inherit; font-size: 0.72rem; font-weight: 800; line-height: 1.15rem; cursor: pointer;
 }
+.liq-sv-op button[data-valor="si"] { border: 1px solid #047857; color: #047857; background: #ecfdf5; }
+.liq-sv-op button[data-valor="no"] { border: 1px solid #b91c1c; color: #b91c1c; background: #fef2f2; }
+.liq-sv-op button.is-si { background: #047857; border-color: #047857; color: #fff; }
+.liq-sv-op button.is-no { background: #b91c1c; border-color: #b91c1c; color: #fff; }
 .liq-monitor td.liq-col-sem,
 .liq-monitor th.liq-col-sem { overflow: visible; }
 .liq-sem {

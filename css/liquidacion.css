@@ -360,6 +360,13 @@ body.liq-app.is-monitor .liq-kpi.is-recibido strong { color: #047857; }
 body.liq-app.is-monitor .liq-kpi.is-pendiente strong { color: #b91c1c; }
 body.liq-app.is-monitor .liq-kpi.is-efectividad strong { color: #0f2744; }
 body.liq-app.is-monitor .liq-kpi.is-nodespacho strong { color: #b45309; }
+body.liq-app.is-monitor .liq-kpis-sv {
+  margin-top: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+body.liq-app.is-monitor .liq-kpi.is-sv-si strong { color: #047857; }
+body.liq-app.is-monitor .liq-kpi.is-sv-no strong { color: #b91c1c; }
+body.liq-app.is-monitor .liq-kpi.is-sv-pend strong { color: #b45309; }
 body.liq-app.is-monitor .liq-filtros { margin: 6px 0 8px; }
 body.liq-app.is-monitor .liq-monitor-box {
   margin-bottom: 0;
@@ -648,6 +655,7 @@ body.liq-app.is-monitor .liq-monitor-box .liq-table-wrap {
 @media (max-width: 700px) {
   .liq-doors, .liq-kpis { grid-template-columns: 1fr; }
   body.liq-app.is-monitor .liq-kpis { grid-template-columns: 1fr 1fr; }
+  body.liq-app.is-monitor .liq-kpis-sv { grid-template-columns: 1fr; }
   .liq-filtros .liq-buscar { width: 100%; flex-basis: 100%; }
   .liq-topbar { flex-wrap: wrap; }
   .liq-topbar a { margin-left: 0; }

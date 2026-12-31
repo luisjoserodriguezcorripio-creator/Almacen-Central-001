@@ -1464,12 +1464,18 @@
     var pendiente = 0;
     var noDesp = 0;
     var cerradas = 0;
+    var svSi = 0;
+    var svNo = 0;
+    var svPend = 0;
     filas.forEach(function (f) {
       if (f.despachado) desp += 1;
       else noDesp += 1;
       if (f.recibido) rec += 1;
       if (f.despachado && f.recibido) cerradas += 1;
       else if (f.despachado) pendiente += 1;
+      if (f.sv === 'si') svSi += 1;
+      else if (f.sv === 'no') svNo += 1;
+      else svPend += 1;
     });
     var pct = desp ? Math.round((cerradas * 1000) / desp) / 10 : 0;
     return {
@@ -1479,7 +1485,10 @@
       pendiente: pendiente,
       noDesp: noDesp,
       cerradas: cerradas,
-      pct: pct.toFixed(1) + '%'
+      pct: pct.toFixed(1) + '%',
+      svSi: svSi,
+      svNo: svNo,
+      svPend: svPend
     };
   }
 
@@ -1496,6 +1505,9 @@
     poner('liqKpiEfec', ind.pct);
     poner('liqKpiEfecDetalle', miles(ind.cerradas) + ' de ' + miles(ind.desp) + ' despachadas');
     poner('liqKpiNoDesp', miles(ind.noDesp));
+    poner('liqKpiSvSi', miles(ind.svSi));
+    poner('liqKpiSvNo', miles(ind.svNo));
+    poner('liqKpiSvPend', miles(ind.svPend));
   }
 
   function pintarUsuariosDespacho() {
@@ -2216,6 +2228,11 @@
       '<article class="liq-kpi is-pendiente"><span>Pendiente</span><strong id="liqKpiPend">' + miles(ind.pendiente) + '</strong><small>Salieron y no han vuelto</small></article>' +
       '<article class="liq-kpi is-efectividad"><span>Efectividad</span><strong id="liqKpiEfec">' + ind.pct + '</strong><small id="liqKpiEfecDetalle">' + miles(ind.cerradas) + ' de ' + miles(ind.desp) + ' despachadas</small></article>' +
       '<article class="liq-kpi is-nodespacho"><span>No despachadas</span><strong id="liqKpiNoDesp">' + miles(ind.noDesp) + '</strong><small>Facturadas sin salir</small></article>' +
+      '</div>' +
+      '<div class="liq-kpis liq-kpis-sv">' +
+      '<article class="liq-kpi is-sv-si"><span>SV Sí</span><strong id="liqKpiSvSi">' + miles(ind.svSi) + '</strong><small>Pasaron por sus manos</small></article>' +
+      '<article class="liq-kpi is-sv-no"><span>SV No</span><strong id="liqKpiSvNo">' + miles(ind.svNo) + '</strong><small>No las tiene</small></article>' +
+      '<article class="liq-kpi is-sv-pend"><span>SV Pendiente</span><strong id="liqKpiSvPend">' + miles(ind.svPend) + '</strong><small>Pendiente por confirmar</small></article>' +
       '</div>';
     var despacho = rolActivo() === 'supervisor_despacho';
     return topbar(despacho ? 'Supervisor de Despacho' : 'Supervisor') +

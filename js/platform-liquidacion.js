@@ -1012,11 +1012,11 @@
       ['administrador', 'Administrador', 'Usuarios, contraseñas y corrección de registros']
     ];
     if (!hayCuentas()) {
-      return '<p class="liq-lead">Elige el acceso. Una factura queda liquidada cuando está despachada, recibida y sin nota de crédito. Si falta eso, sigue pendiente.</p>' +
+      return '<p class="liq-lead">Elige el acceso. Una factura queda liquidada cuando está recibida o tiene nota de crédito. Si salió y todavía no regresó, sigue en proceso.</p>' +
         '<p class="liq-msg is-err">No se pudieron cargar los accesos. Las cuentas ya existen; no se crea un usuario nuevo desde aquí.</p>' +
         '<div class="liq-actions"><button type="button" data-act="reintentar">Reintentar</button></div>';
     }
-    return '<p class="liq-lead">Elige el acceso. Una factura queda liquidada cuando está despachada, recibida y sin nota de crédito. Si falta eso, sigue pendiente.</p>' +
+    return '<p class="liq-lead">Elige el acceso. Una factura queda liquidada cuando está recibida o tiene nota de crédito. Si salió y todavía no regresó, sigue en proceso.</p>' +
       '<div class="liq-doors">' + doors.map(function (d) {
         return '<button type="button" class="liq-door" data-act="entrar" data-role="' + d[0] + '"><strong>' + esc(d[1]) + '</strong><span>' + esc(d[2]) + '</span></button>';
       }).join('') + '</div>';
@@ -1295,8 +1295,8 @@
       var recibido = !!recPor[factura];
       var nc = !!nota;
       var status = 'rojo';
-      if (despachado && recibido && !nc) status = 'verde';
-      else if ((despachado || recibido) && !nc) status = 'amarillo';
+      if (recibido || nc) status = 'verde';
+      else if (despachado) status = 'amarillo';
       var fecha = fechaVisible(f.fecha);
       var row = {
         almacen: f.almacen || '',

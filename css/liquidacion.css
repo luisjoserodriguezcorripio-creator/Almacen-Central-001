@@ -536,6 +536,29 @@ body.liq-app.is-monitor .liq-monitor-box .liq-table-wrap {
 .liq-monitor col:nth-child(17) { width: 6.5rem; }
 .liq-monitor col:nth-child(18) { width: 8rem; }
 .liq-monitor col:nth-child(19) { width: 14rem; }
+.liq-monitor.liq-con-sv { width: 150.1rem; }
+.liq-monitor.liq-con-sv col:nth-child(10) { width: 6.4rem; }
+.liq-monitor.liq-con-sv col:nth-child(11) { width: 7.2rem; }
+.liq-monitor.liq-con-sv col:nth-child(12) { width: 5.2rem; }
+.liq-monitor.liq-con-sv col:nth-child(13) { width: 6.5rem; }
+.liq-monitor.liq-con-sv col:nth-child(14) { width: 8rem; }
+.liq-monitor.liq-con-sv col:nth-child(15) { width: 11rem; }
+.liq-monitor.liq-con-sv col:nth-child(16) { width: 12rem; }
+.liq-monitor.liq-con-sv col:nth-child(17) { width: 9rem; }
+.liq-monitor.liq-con-sv col:nth-child(18) { width: 6.5rem; }
+.liq-monitor.liq-con-sv col:nth-child(19) { width: 8rem; }
+.liq-monitor.liq-con-sv col:nth-child(20) { width: 14rem; }
+.liq-monitor td.liq-sv { overflow: visible; }
+.liq-sv-celda, .liq-sv-valor {
+  min-width: 2.6rem; min-height: 1.5rem; border: 0; background: transparent; cursor: pointer; font: inherit; font-weight: 800;
+}
+.liq-sv-celda.is-vacia { width: 100%; }
+.liq-sv-valor.is-si { color: #047857; }
+.liq-sv-valor.is-no { color: #b91c1c; }
+.liq-sv-op { display: inline-flex; gap: 4px; }
+.liq-sv-op span {
+  min-width: 2.2rem; border: 1px solid var(--liq-line); border-radius: 999px; padding: 0.1rem 0.4rem; background: #fff; color: var(--liq-ink);
+}
 .liq-monitor td.liq-col-sem,
 .liq-monitor th.liq-col-sem { overflow: visible; }
 .liq-sem {

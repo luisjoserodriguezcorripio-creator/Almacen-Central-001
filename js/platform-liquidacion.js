@@ -13,12 +13,13 @@
     recibidor: 'Recibidor',
     notas_credito: 'Notas de crédito',
     supervisor: 'Supervisor',
+    supervisor_despacho: 'Supervisor de Despacho',
     administrador: 'Administrador'
   };
 
   var app = null;
   var state = emptyState();
-  var view = { screen: 'home', role: '', msg: '', msgOk: false, preview: null, q: '', desde: '', hasta: '', status: '', filtroDesp: '', filtroRec: '', filtroNc: '', marcadas: {} };
+  var view = { screen: 'home', role: '', msg: '', msgOk: false, preview: null, q: '', desde: '', hasta: '', status: '', filtroDesp: '', filtroRec: '', filtroNc: '', filtroSv: '', svAbierta: '', marcadas: {} };
   var CAMIONES = ['T1', 'T2', 'T4', 'Frío'];
   var draft = { idc: '', idcActivo: '', cargas: [], facturas: [], validador: '', chofer: '', compartido: false, chofer2: '', compania: '', cedula: '', conduce: '', tipoCamion: '', comentarios: '', facturaPendiente: '' };
   var tomandoNota = false;
@@ -49,6 +50,7 @@
       recibos: [],
       notas: [],
       facturas: [],
+      sv: {},
       importaciones: [],
       auditoria: [],
       choferes: []
@@ -207,6 +209,41 @@
     return false;
   }
 
+  function veMonitor() {
+    var rol = rolActivo();
+    return rol === 'supervisor' || rol === 'supervisor_despacho';
+  }
+
+  function puedeCotejar() {
+    return rolActivo() === 'supervisor_despacho';
+  }
+
+  function claveSv(factura) {
+    return normFactura(factura).replace(/[.#$\[\]\/]/g, '_');
+  }
+
+  function valorSv(factura) {
+    var rec = state.sv && state.sv[claveSv(factura)];
+    return rec && (rec.v === 'si' || rec.v === 'no') ? rec.v : '';
+  }
+
+  function textoSv(v) {
+    return v === 'si' ? 'Sí' : (v === 'no' ? 'No' : '');
+  }
+
+  function mergeSv(remote, local) {
+    var out = {};
+    [remote || {}, local || {}].forEach(function (mapa) {
+      Object.keys(mapa).forEach(function (k) {
+        var rec = mapa[k];
+        if (!rec || typeof rec !== 'object') return;
+        var prev = out[k];
+        if (!prev || String(rec.updatedAt || '') >= String(prev.updatedAt || '')) out[k] = rec;
+      });
+    });
+    return out;
+  }
+
   function rolActivo() {
     var user = currentUser();
     if (!user) return '';
@@ -248,6 +285,7 @@
     next.recibos = asList(raw.recibos);
     next.notas = asList(raw.notas);
     next.facturas = asList(raw.facturas);
+    next.sv = raw.sv && typeof raw.sv === 'object' && !Array.isArray(raw.sv) ? raw.sv : {};
     next.importaciones = asList(raw.importaciones);
     next.auditoria = asList(raw.auditoria).slice(-400);
     next.choferes = asList(raw.choferes);
@@ -297,6 +335,7 @@
       recibos: union(remote.recibos, local.recibos),
       notas: union(remote.notas, local.notas),
       facturas: union(remote.facturas, local.facturas),
+      sv: mergeSv(remote.sv, local.sv),
       importaciones: union(remote.importaciones, local.importaciones),
       auditoria: (remote.auditoria || []).concat(local.auditoria || []).slice(-400),
       choferes: unionChoferes(remote.choferes, local.choferes)
@@ -578,7 +617,7 @@
 
   function pullFacturasSupervisor(bridge) {
     if (view.archivoListo || facturasBusy || !bridge || !bridge.pull) return;
-    if (rolActivo() !== 'supervisor') return;
+    if (!veMonitor()) return;
     facturasBusy = true;
     var antes = firmaEstado(state);
     bridge.pull(PATH + '/facturas', 120000).then(function (data) {
@@ -591,6 +630,17 @@
       refrescarTrasNube(false, antes);
     }, function () {
       facturasBusy = false;
+    });
+  }
+
+  function pullSv(bridge) {
+    if (!bridge || !bridge.pull || !veMonitor()) return;
+    bridge.pull(PATH + '/sv', 20000).then(function (mapa) {
+      if (!mapa || typeof mapa !== 'object') return;
+      var antes = firmaEstado(state);
+      state.sv = mergeSv(mapa, state.sv);
+      view.monitorSucio = true;
+      if (firmaEstado(state) !== antes && global.document.getElementById('liqMonitor')) aplicarFiltroMonitor();
     });
   }
 
@@ -753,6 +803,7 @@
     pullDiasFijos(bridge);
     pullHistorial(bridge);
     pullFacturasSupervisor(bridge);
+    pullSv(bridge);
     var antes = firmaEstado(state);
     return Promise.all(jobs).then(function () {
       pullBusy = false;
@@ -778,7 +829,14 @@
       return n + '@' + mark;
     }
     st = st || {};
-    return [lado(st.facturas), lado(st.despachos), lado(st.recibos), lado(st.notas), lado(st.users), lado(st.choferes)].join('|');
+    var sv = st.sv || {};
+    var svKeys = Object.keys(sv);
+    var svMark = '';
+    svKeys.forEach(function (k) {
+      var t = (sv[k] && sv[k].updatedAt) || '';
+      if (t > svMark) svMark = t;
+    });
+    return [lado(st.facturas), lado(st.despachos), lado(st.recibos), lado(st.notas), lado(st.users), lado(st.choferes), svKeys.length + '@' + svMark].join('|');
   }
 
   function audit(accion, detalle) {
@@ -1009,6 +1067,7 @@
       ['recibidor', 'Recibidor', 'Piqueo de facturas despachadas del mismo IDC'],
       ['notas_credito', 'Notas de crédito', 'Factura, chofer automático y observaciones'],
       ['supervisor', 'Supervisor', 'Monitor por factura y facturación del sistema'],
+      ['supervisor_despacho', 'Supervisor de Despacho', 'Coteja si tiene cada factura y la entrega al validador'],
       ['administrador', 'Administrador', 'Usuarios, contraseñas y corrección de registros']
     ];
     if (!hayCuentas()) {
@@ -1149,7 +1208,7 @@
     if (view.soloDespachadas) {
       return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-desp-cols" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Fecha</th><th>Hora</th><th>IDC</th><th>Factura</th><th>Usuario</th><th>Validador</th><th>Chofer</th><th>Compartido</th><th>Conductor 2</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
     }
-    return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>Status</th><th class="liq-col-sem">Semáforo</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
+    return '<div class="liq-table-wrap" id="liqMonitorWrap"><table class="liq-table liq-monitor liq-con-sv" id="liqMonitor"><colgroup><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col><col></colgroup><thead><tr><th class="liq-sel"><input type="checkbox" id="liqSelTodos" aria-label="Seleccionar todo"></th><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>SV</th><th>Status</th><th class="liq-col-sem">Semáforo</th><th>IDC</th><th>Validador</th><th>Chofer</th><th>Compañía</th><th>Cédula</th><th>Conduce</th><th>Tipo de camión</th><th>Comentarios</th></tr></thead><tbody id="liqMonitorBody"></tbody></table></div>';
   }
 
   function botonesFacturacion() {
@@ -1262,7 +1321,7 @@
   }
 
   function filasMonitor() {
-    if (view.monitorFilas && !view.monitorSucio && view.monitorFact === state.facturas && view.monitorDesp === state.despachos && view.monitorRec === state.recibos && view.monitorNot === state.notas) {
+    if (view.monitorFilas && !view.monitorSucio && view.monitorFact === state.facturas && view.monitorDesp === state.despachos && view.monitorRec === state.recibos && view.monitorNot === state.notas && view.monitorSv === state.sv && view.monitorEdit === puedeCotejar()) {
       return view.monitorFilas;
     }
     var despPor = {};
@@ -1308,6 +1367,7 @@
         despachado: despachado,
         recibido: recibido,
         nc: nc,
+        sv: valorSv(factura),
         observacion: nota ? (nota.comentario || '') : '',
         status: status,
         estado: textoEstado(status),
@@ -1328,7 +1388,7 @@
         }
       }
       completarDesdeGestion(factura, row);
-      row.busca = fold([row.almacen, row.creadoPor, row.fecha, row.factura, row.ordenVenta, row.estado, row.idc, row.validador, row.chofer, row.compania, row.cedula, row.conduce, row.tipoCamion, row.comentarios, row.observacion].join(' '));
+      row.busca = fold([row.almacen, row.creadoPor, row.fecha, row.factura, row.ordenVenta, row.estado, textoSv(row.sv), row.idc, row.validador, row.chofer, row.compania, row.cedula, row.conduce, row.tipoCamion, row.comentarios, row.observacion].join(' '));
       filas.push(row);
     });
     filas.sort(function (a, b) {
@@ -1341,6 +1401,8 @@
     view.monitorDesp = state.despachos;
     view.monitorRec = state.recibos;
     view.monitorNot = state.notas;
+    view.monitorSv = state.sv;
+    view.monitorEdit = puedeCotejar();
     view.monitorSucio = false;
     return filas;
   }
@@ -1497,6 +1559,7 @@
     var despEl = global.document.getElementById('liqFiltroDesp');
     var recEl = global.document.getElementById('liqFiltroRec');
     var ncEl = global.document.getElementById('liqFiltroNc');
+    var svEl = global.document.getElementById('liqFiltroSv');
     var q = buscar ? buscar.value : view.q;
     var desdeVal = desdeEl ? desdeEl.value : view.desde;
     var hastaVal = hastaEl ? hastaEl.value : view.hasta;
@@ -1504,7 +1567,8 @@
     var filtroDesp = despEl ? despEl.value : '';
     var filtroRec = recEl ? recEl.value : '';
     var filtroNc = ncEl ? ncEl.value : '';
-    var cambio = q !== view.q || desdeVal !== view.desde || hastaVal !== view.hasta || statusVal !== view.status || filtroDesp !== view.filtroDesp || filtroRec !== view.filtroRec || filtroNc !== view.filtroNc;
+    var filtroSv = svEl ? svEl.value : '';
+    var cambio = q !== view.q || desdeVal !== view.desde || hastaVal !== view.hasta || statusVal !== view.status || filtroDesp !== view.filtroDesp || filtroRec !== view.filtroRec || filtroNc !== view.filtroNc || filtroSv !== view.filtroSv;
     var rangoCambio = desdeVal !== view.desde || hastaVal !== view.hasta;
     view.q = q;
     view.desde = desdeVal;
@@ -1513,6 +1577,7 @@
     view.filtroDesp = filtroDesp;
     view.filtroRec = filtroRec;
     view.filtroNc = filtroNc;
+    view.filtroSv = filtroSv;
     var busca = fold(view.q || '');
     var buscaClave = busca.replace(/[^a-z0-9]/g, '');
     var desde = isoAOrden(view.desde);
@@ -1548,6 +1613,9 @@
       if (filtroRec === 'no' && f.recibido) return;
       if (filtroNc === 'si' && !f.nc) return;
       if (filtroNc === 'no' && f.nc) return;
+      if (filtroSv === 'blanco' && f.sv) return;
+      if (filtroSv === 'si' && f.sv !== 'si') return;
+      if (filtroSv === 'no' && f.sv !== 'no') return;
       visibles.push(f);
     });
     view.visibles = visibles;
@@ -1594,6 +1662,18 @@
     return '<td class="liq-col-sem"><span class="liq-sem ' + clase + '" title="' + titulo + '"><i></i><i></i><i></i></span></td>';
   }
 
+  function celdaSv(f) {
+    var v = f.sv || '';
+    if (!puedeCotejar()) return '<td class="liq-sv">' + esc(textoSv(v)) + '</td>';
+    if (!v || view.svAbierta === f.factura) {
+      var abierto = view.svAbierta === f.factura;
+      return '<td class="liq-sv"><button type="button" class="liq-sv-celda' + (v ? '' : ' is-vacia') + '" data-act="sv-abrir" data-factura="' + esc(f.factura) + '" aria-label="Cotejar factura">' +
+        (abierto ? '<span class="liq-sv-op"><span data-act="sv" data-valor="si" data-factura="' + esc(f.factura) + '">Sí</span><span data-act="sv" data-valor="no" data-factura="' + esc(f.factura) + '">No</span></span>' : '') +
+        '</button></td>';
+    }
+    return '<td class="liq-sv"><button type="button" class="liq-sv-valor is-' + v + '" data-act="sv-abrir" data-factura="' + esc(f.factura) + '">' + textoSv(v) + '</button></td>';
+  }
+
   function filaMonitorHtml(f) {
     var marcada = view.marcadas && view.marcadas[f.factura] ? ' checked' : '';
     if (view.soloNotas) {
@@ -1622,6 +1702,7 @@
       '<td class="liq-sel"><input type="checkbox" class="liq-marca" data-factura="' + esc(f.factura) + '" aria-label="Seleccionar"' + marcada + '></td>' +
       '<td>' + esc(f.almacen) + '</td><td>' + esc(f.creadoPor) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.factura) + '</td><td>' + esc(f.ordenVenta) + '</td>' +
       '<td>' + (f.despachado ? 'Sí' : 'No') + '</td><td>' + (f.recibido ? 'Sí' : 'No') + '</td><td>' + nc + '</td>' +
+      celdaSv(f) +
       '<td class="liq-st liq-st-' + f.status + '">' + esc(f.estado) + '</td>' +
       semaforoHtml(f.status) +
       '<td>' + esc(f.idc) + '</td><td>' + esc(f.validador) + '</td><td>' + esc(f.chofer) + '</td><td>' + esc(f.compania) + '</td><td>' + esc(f.cedula) + '</td><td>' + esc(f.conduce) + '</td><td>' + esc(f.tipoCamion) + '</td><td>' + esc(f.comentarios) + '</td></tr>';
@@ -1633,7 +1714,7 @@
     if (!wrap || !body) return;
     var filas = view.visibles || [];
     var total = filas.length;
-    var span = view.soloNotas ? 10 : (view.soloRecibidas ? 11 : (view.soloDespachadas ? 15 : 19));
+    var span = view.soloNotas ? 10 : (view.soloRecibidas ? 11 : (view.soloDespachadas ? 15 : 20));
     if (!total) {
       var vacio = view.cargaFallo
         ? 'Cargando el historial de todos los usuarios…'
@@ -2011,12 +2092,12 @@
         ['Cantidad despachadas', desp],
         ['Cantidad recibidas', rec],
         [],
-        ['Almacén', 'Creado por', 'Fecha', 'Factura', 'Orden de venta', 'Despachado', 'Recibido', 'NC', 'Status', 'IDC', 'Validador', 'Chofer', 'Compañía', 'Cédula', 'Conduce', 'Tipo de camión', 'Comentarios']
+        ['Almacén', 'Creado por', 'Fecha', 'Factura', 'Orden de venta', 'Despachado', 'Recibido', 'NC', 'SV', 'Status', 'IDC', 'Validador', 'Chofer', 'Compañía', 'Cédula', 'Conduce', 'Tipo de camión', 'Comentarios']
       ];
       elegidas.forEach(function (f) {
         filas.push([
           f.almacen, f.creadoPor, f.fecha, f.factura, f.ordenVenta,
-          f.despachado ? 'Sí' : 'No', f.recibido ? 'Sí' : 'No', f.nc ? 'Sí' : 'No', f.estado,
+          f.despachado ? 'Sí' : 'No', f.recibido ? 'Sí' : 'No', f.nc ? 'Sí' : 'No', textoSv(f.sv), f.estado,
           f.idc, f.validador, f.chofer, f.compania, f.cedula, f.conduce, f.tipoCamion, f.comentarios
         ]);
       });
@@ -2134,7 +2215,8 @@
       '<article class="liq-kpi is-efectividad"><span>Efectividad</span><strong id="liqKpiEfec">' + ind.pct + '</strong><small id="liqKpiEfecDetalle">' + miles(ind.cerradas) + ' de ' + miles(ind.desp) + ' despachadas</small></article>' +
       '<article class="liq-kpi is-nodespacho"><span>No despachadas</span><strong id="liqKpiNoDesp">' + miles(ind.noDesp) + '</strong><small>Facturadas sin salir</small></article>' +
       '</div>';
-    return topbar('Supervisor') +
+    var despacho = rolActivo() === 'supervisor_despacho';
+    return topbar(despacho ? 'Supervisor de Despacho' : 'Supervisor') +
       '<section class="liq-vista"><section class="liq-monitor-box">' +
       '<h2>Monitor de liquidación</h2>' +
       tarjetas +
@@ -2151,14 +2233,24 @@
       filtroSiNo('Despachado', 'liqFiltroDesp', view.filtroDesp) +
       filtroSiNo('Recibido', 'liqFiltroRec', view.filtroRec) +
       filtroSiNo('Nota de crédito', 'liqFiltroNc', view.filtroNc) +
+      '<label>SV<select id="liqFiltroSv">' +
+      '<option value="">Todos</option>' +
+      '<option value="blanco"' + (view.filtroSv === 'blanco' ? ' selected' : '') + '>Sin cotejo</option>' +
+      '<option value="si"' + (view.filtroSv === 'si' ? ' selected' : '') + '>Sí</option>' +
+      '<option value="no"' + (view.filtroSv === 'no' ? ' selected' : '') + '>No</option>' +
+      '</select></label>' +
       '</div>' +
-      tablaMonitor() + '</section></section>' +
-      '<section class="liq-franja">' +
+      tablaMonitor() +
+      (despacho
+        ? '<div class="liq-actions"><button type="button" data-act="imprimir-monitor">Imprimir monitor</button><button type="button" class="is-ghost" data-act="imprimir-monitor-sel">Imprimir seleccionadas</button><span class="liq-sel-total" id="liqSelTotal">Seleccionadas: ' + miles(Object.keys(view.marcadas || {}).length) + '</span></div><p class="liq-lead">Si encuentra una factura después, toque SV para cambiar Sí o No.</p>' + msgHtml()
+        : '') +
+      '</section></section>' +
+      (despacho ? '' : '<section class="liq-franja">' +
       '<h2>Facturación del sistema</h2>' +
       '<p class="liq-lead">Descarga el formato, completa la primera hoja y cárgala. Columnas: Almacén, Creado por, Fecha, Factura y Orden de venta.</p>' +
       '<form class="liq-form" data-form="excel"><label>Archivo Excel<input type="file" name="archivo" id="liqExcelArchivo" accept=".xlsx,.xls,.csv" required></label>' +
       botonesFacturacion() +
-      prevHtml + msgHtml() + '</form></section>';
+      prevHtml + msgHtml() + '</form></section>');
   }
 
   function renderAdmin() {
@@ -2210,7 +2302,7 @@
     }
     var user = currentUser();
     var rol = rolActivo();
-    global.document.body.classList.toggle('is-monitor', !!(user && rol === 'supervisor' && view.screen === 'app'));
+    global.document.body.classList.toggle('is-monitor', !!(user && (rol === 'supervisor' || rol === 'supervisor_despacho') && view.screen === 'app'));
     var html;
     if (!user || view.screen === 'home' || view.screen === 'login') {
       if (view.screen === 'login') html = renderLogin();
@@ -2218,7 +2310,7 @@
     } else if (rol === 'despachador') html = renderDespacho();
     else if (rol === 'recibidor') html = renderRecibo();
     else if (rol === 'notas_credito') html = renderNotas();
-    else if (rol === 'supervisor') html = renderSupervisor();
+    else if (rol === 'supervisor' || rol === 'supervisor_despacho') html = renderSupervisor();
     else if (rol === 'administrador') html = renderAdmin();
     else html = renderHome();
     var paginaY = global.scrollY || global.document.documentElement.scrollTop || 0;
@@ -3998,10 +4090,72 @@
     });
   }
 
+  function guardarSv(factura, valor) {
+    if (!puedeCotejar()) return;
+    factura = normFactura(factura);
+    if (!factura || (valor !== 'si' && valor !== 'no')) return;
+    var user = currentUser();
+    var key = claveSv(factura);
+    var rec = { factura: factura, v: valor, u: user ? user.username : '', updatedAt: nowIso() };
+    if (!state.sv) state.sv = {};
+    state.sv[key] = rec;
+    view.svAbierta = '';
+    view.monitorSucio = true;
+    encolar(PATH + '/sv/' + key, rec);
+    pushCloud();
+    aplicarFiltroMonitor();
+  }
+
+  function imprimirMonitorSv(soloMarcadas) {
+    var filas = soloMarcadas ? facturasMarcadasVisibles() : (view.visibles || []).slice();
+    if (!filas.length) {
+      say(soloMarcadas ? 'Selecciona al menos una factura para imprimir.' : 'No hay facturas visibles para imprimir.');
+      render();
+      return;
+    }
+    var momento = ahoraLocal();
+    var actor = currentUser();
+    var cuerpo = filas.map(function (f, i) {
+      return '<tr><td>' + (i + 1) + '</td><td>' + esc(f.almacen) + '</td><td>' + esc(f.creadoPor) + '</td><td>' + esc(f.fecha) + '</td><td>' + esc(f.factura) + '</td><td>' + esc(f.ordenVenta) + '</td><td>' +
+        (f.despachado ? 'Sí' : 'No') + '</td><td>' + (f.recibido ? 'Sí' : 'No') + '</td><td>' + (f.nc ? 'Sí' : 'No') + '</td><td>' + esc(textoSv(f.sv)) + '</td><td>' + esc(f.estado) + '</td><td>' + esc(f.idc) + '</td></tr>';
+    }).join('');
+    var base = String(global.location.href || '').replace(/[^/]*$/, '');
+    var html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Monitor de liquidación</title>' +
+      '<link rel="stylesheet" href="' + esc(base) + 'css/liquidacion-print.css?v=4"></head><body>' +
+      '<h1>Monitor de liquidación</h1>' +
+      '<p>Supervisor de Despacho' + (actor ? ' · ' + esc(actor.name || actor.username) : '') + ' · ' + esc(momento.fecha) + ' ' + esc(momento.hora) + '</p>' +
+      '<p>' + filas.length + (filas.length === 1 ? ' factura' : ' facturas') + (soloMarcadas ? ' seleccionadas' : ' del filtro actual') + '</p>' +
+      '<table><thead><tr><th>#</th><th>Almacén</th><th>Creado por</th><th>Fecha</th><th>Factura</th><th>Orden de venta</th><th>Despachado</th><th>Recibido</th><th>NC</th><th>SV</th><th>Status</th><th>IDC</th></tr></thead><tbody>' +
+      cuerpo + '</tbody></table></body></html>';
+    var ventana = global.open('', 'monitor-sv');
+    if (!ventana) {
+      say('Permite las ventanas emergentes para imprimir el monitor.');
+      render();
+      return;
+    }
+    escribirEImprimir(ventana, html);
+  }
+
   function onClick(ev) {
     var btn = ev.target.closest ? ev.target.closest('[data-act]') : null;
     if (!btn || !app.contains(btn)) return;
     var act = btn.getAttribute('data-act');
+    if (act === 'sv-abrir') {
+      if (!puedeCotejar()) return;
+      var facSv = btn.getAttribute('data-factura');
+      view.svAbierta = view.svAbierta === facSv ? '' : facSv;
+      pintarMonitor(true);
+      return;
+    }
+    if (act === 'sv') {
+      guardarSv(btn.getAttribute('data-factura'), btn.getAttribute('data-valor'));
+      return;
+    }
+    if (act === 'imprimir-monitor' || act === 'imprimir-monitor-sel') {
+      if (!puedeCotejar()) return;
+      imprimirMonitorSv(act === 'imprimir-monitor-sel');
+      return;
+    }
     if (act === 'imprimir-constancia') {
       if (esNotas()) imprimirConstanciaNotas();
       else imprimirConstancia();
@@ -4860,7 +5014,7 @@
       syncSelTodos();
       return;
     }
-    if (el.id === 'liqMonitorBuscar' || el.id === 'liqDesde' || el.id === 'liqHasta' || el.id === 'liqStatus' || el.id === 'liqFiltroDesp' || el.id === 'liqFiltroRec' || el.id === 'liqFiltroNc') aplicarFiltroMonitor();
+    if (el.id === 'liqMonitorBuscar' || el.id === 'liqDesde' || el.id === 'liqHasta' || el.id === 'liqStatus' || el.id === 'liqFiltroDesp' || el.id === 'liqFiltroRec' || el.id === 'liqFiltroNc' || el.id === 'liqFiltroSv') aplicarFiltroMonitor();
   }
 
   function onPaste(ev) {
